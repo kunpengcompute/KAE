@@ -60,13 +60,12 @@ KAE加解密是鲲鹏加速引擎的加解密模块，使用鲲鹏硬加速引�
     - 非对称算法SM2，支持异步模式。
     - 密钥协商算法DH，支持异步模式，支持Key Sizes：768/1024/1536/2048/3072/4096。
 
-- OpenSSL 3.0.x系列目前以Engine机制提供加解密算法能力，已支持SM3/MD5/SM4/AES/RSA算法。
+- OpenSSL 3.0.x通过KAE Provider支持AES、SM4、SM3、MD5、RSA、SM2和DH。安装和测速步骤见[快速入门](./docs/zh/quick_start.md)。
 - Tongsuo 8.4.0目前以Engine机制提供加解密算法能力，已支持SM3/SM4/AES/RSA算法。
 - BoringSSL目前以Engine机制提供加解密算法能力，已支持RSA算法（私钥加密、私钥解密）。
 
 >![](./docs/figures/icon-note.gif) **说明：**
 >
->- 暂不支持Provider机制和更高版本的OpenSSL。
 >- Tongsuo是基于OpenSSL衍生的一个加解密库，接口、用法兼容OpenSSL。
 >- BoringSSL是Google基于早期OpenSSL开发并维护的一个开源加密库，一些接口、用法与OpenSSL有差异。BoringSSL+KAE的使用请参见《用户指南》中的“[通过BoringSSL调用KAE加解密库](./docs/zh/user_guide.md#通过boringssl调用kae加解密库)”章节。
 
@@ -177,7 +176,10 @@ KAESnappy是鲲鹏加速引擎的解压缩模块，使用鲲鹏硬加速模块�
 │   ├── src                                                  # 功能源码
 │   ├── test                                                 # 测试用例
 │   └── build.sh                                             # 构建脚本
-├── KAEOpensslEngine                                         # KAE加解密模块
+├── KAEOpensslProvider                                       # OpenSSL 3.0.x Provider
+│   ├── src                                                  # Provider接口及硬件适配
+│   └── test                                                 # 测试用例
+├── KAEOpensslEngine                                         # Engine兼容模块
 │   ├── patch                                                # 适配补丁
 │   ├── src                                                  # 功能源码
 │   ├── test                                                 # 测试用例
@@ -382,7 +384,14 @@ cat /sys/class/uacce/hisi_*/available_instances
 
 ## 快速入门
 
-安装KAE后如何快速验证KAE加速引擎是否生效，性能是否提升，具体请参见《[快速入门](./docs/zh/quick_start.md)》。
+安装 KAE Provider 后，在运行测速的终端设置模块目录。
+
+```shell
+export OPENSSL_MODULES=/usr/local/lib/provider
+openssl speed -provider kae_provider -evp aes-256-cbc
+```
+
+安装步骤、HPRE 测速和压缩库验证见[快速入门](./docs/zh/quick_start.md)。
 
 ## 文档
 
