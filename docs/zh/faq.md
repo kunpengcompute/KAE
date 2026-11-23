@@ -227,40 +227,9 @@ rpm -qa | grep kernel-devel
     yum install kernel-devel-$(uname -r)
     ```
 
-### 源码编译安装鲲鹏加速引擎时，找不到engine.h文件
+### 编译KAE Provider时找不到OpenSSL头文件
 
-**问题现象描述<a name="zh-cn_topic_0000001217022679_section3941254"></a>**
-
-在源码编译鲲鹏加速引擎的引擎层代码时，提示没有engine.h文件。具体错误信息：“engine.h: No such file or directory”。
-
-![](figures/zh-cn_image_0000002515116452.png)
-
-**关键过程、根本原因分析<a name="zh-cn_topic_0000001217022679_section35471290"></a>**
-
-该错误信息是由于在编译鲲鹏加速引擎的引擎层代码时需要依赖engine.h这个头文件，编译器会去默认路径下面搜索，如果搜索不到且用户没有配置其他搜索路径则会提示这个错误信息。
-
-**结论、解决方案及效果<a name="zh-cn_topic_0000001217022679_section50806158"></a>**
-
-1. 确保已经根据《鲲鹏加速引擎 用户指南》中的“[安装OpenSSL/Tongsuo](./installation_guide.md#安装openssltongsuo)”章节正确安装了OpenSSL。
-2. 找到系统中engine.h文件所在的目录。
-
-    ```shell
-    find / -name engine.h
-    ```
-
-3. 将该目录添加到环境变量C\_INCLUDE\_PATH中。
-
-    ```shell
-    export C_INCLUDE_PATH=查询到的目录:$C_INCLUDE_PATH
-    ```
-
-4. 查询环境变量是否添加成功。
-
-    ```shell
-    echo $C_INCLUDE_PATH
-    ```
-
-    若有engine.h文件所在目录显示则添加成功。
+确认OpenSSL 3.0.x安装目录下有 `include/openssl/provider.h`。使用系统OpenSSL时，安装对应版本的开发包，例如 `openssl-devel`。使用独立安装的OpenSSL时，将其安装路径传给 `bash build.sh ossl_provider /path/to/openssl`。
 
 ### RPM方式安装鲲鹏加速引擎时提示no such device的解决办法
 
@@ -725,115 +694,25 @@ make install
 
 ### 使用openssl req -new -x509命令生成证书失败
 
-**问题现象描述<a name="zh-cn_topic_0000001217022681_section3941254"></a>**
-
-安装了鲲鹏加速引擎后使用**openssl req -new -x509**命令生成证书失败，提示“281461739307968:error:0E06D06C:configuration file routines:NCONF\_get\_string:no value:crypto/conf/conf\_lib.c:273:group=req name=distinguished\_name”。
-
-![](figures/zh-cn_image_0000002515116460.png)
-
-**关键过程、根本原因分析<a name="zh-cn_topic_0000001217022681_section35471290"></a>**
-
-使用OpenSSL生成证书时，会读取OpenSSL安装目录下的配置文件openssl.cnf，如果在执行OpenSSL生成证书的命令时，安装了鲲鹏加速引擎，且按照指导文档配置了以配置文件openssl.cnf的方式使用鲲鹏加速引擎，此时，就会出现该报错。
-
-**结论、解决方案及效果<a name="zh-cn_topic_0000001217022681_section50806158"></a>**
-
-**方法一：不使用配置文件openssl.cnf的方式使用鲲鹏加速引擎，而是使用指定鲲鹏加速引擎路径的方式使用**
-
-1. 取消openssl.cnf的环境变量。
-
-    ```shell
-    unset OPENSSL_CONF
-    ```
-
-2. 指定鲲鹏加速引擎路径。
-
-    ```shell
-    export OPENSSL_ENGINES="/usr/local/lib/engines-1.1"
-    ```
-
-**方法二：不使用鲲鹏加速引擎自定义创建的openssl.cnf，而是使用OpenSSL自带的openssl.cnf文件**
-
-1. 取消鲲鹏加速引擎自定义创建的openssl.cnf的环境变量。
-
-    ```shell
-    unset OPENSSL_CONF
-    ```
-
-2. 在OpenSSL安装目录下的openssl.cnf文件中指定位置（如[**图 1** 在OpenSSL自带的openssl.cnf文件中加入鲲鹏加速引擎配置的位置](#在OpenSSL自带的openssl.cnf文件中加入鲲鹏加速引擎配置的位置)所示）加入鲲鹏加速引擎的配置内容。
-
-    openssl.cnf文件一般在openssl安装目录中的ssl目录下，也可使用命令find / -name "openssl.cnf"查找openssl.cnf文件。
-
-    ```ini
-    openssl_conf=openssl_def
-    [openssl_def]
-    engines=engine_section
-    [engine_section]
-    kae=kae_section
-    [kae_section]
-    engine_id=kae
-    dynamic_path=/usr/local/lib/engines-1.1/kae.so
-    KAE_CMD_ENABLE_ASYNC=1 #可选配置， 0表示不使能异步功能，1表示使能异步功能，默认使能
-    KAE_CMD_ENABLE_SM3=1 #可选配置， 0表示不使能SM3加速功能，1表示使能SM3加速功能 ,默认使能
-    KAE_CMD_ENABLE_SM4=1 #可选配置， 0表示不使能SM4加速功能，1表示使能SM4加速功能，默认使能
-    default_algorithms=ALL #表示所有算法优先查找引擎，若引擎不支持，则切换OpenSSL进行计算
-    init=1 #导出
-    ```
-
-    **图 1** 在OpenSSL自带的openssl.cnf文件中加入鲲鹏加速引擎配置的位置<a name="zh-cn_topic_0000001217022681_fig1917317221555"></a><a id="在OpenSSL自带的openssl.cnf文件中加入鲲鹏加速引擎配置的位置"></a>
-    ![](figures/在OpenSSL自带的openssl-cnf文件中加入鲲鹏加速引擎配置的位置.png "在OpenSSL自带的openssl-cnf文件中加入鲲鹏加速引擎配置的位置")
-
-    此时可正常使用生成证书功能。
+`openssl req` 会从 `openssl.cnf` 读取请求参数。如果 `OPENSSL_CONF` 指向仅包含Provider设置的文件，可能缺少 `[req]` 段或其引用的配置。将[Provider设置](./user_guide.md#通过配置文件加载provider)合入应用原有的OpenSSL配置，再执行该命令。
 
 ### 使用OpenSSL命令调用KAE测试RSA性能，发现性能并没有提升
 
-**问题现象描述<a name="zh-cn_topic_0000001769473497_zh-cn_topic_0000001742708945_section13982317239"></a>**
-
-环境配置：
-
-- 操作系统：openEuler 20.03 LTS for ARM
-- 处理器：2\*鲲鹏920 7260处理器（64 cores，2.6GHz）
-- 内存：8\*32G
-
-使用以下OpenSSL命令调用KAE测试RSA性能，发现性能并没有提升。
+先确认Provider可以加载，再测试RSA。
 
 ```shell
-./openssl speed -elapsed -engine kae rsa2048
+export OPENSSL_MODULES=/usr/local/lib/provider
+openssl list -provider kae_provider -providers
+openssl speed -provider kae_provider rsa2048
 ```
 
-![](figures/0101691461390560185-20230808152935-46439272536571743161987106251656.png)
+测试期间在另一个终端观察HPRE队列。
 
-**关键过程、根本原因分析<a name="zh-cn_topic_0000001769473497_zh-cn_topic_0000001742708945_section31242048897"></a>**
+```shell
+watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
+```
 
-请按照以下步骤排查问题原因：
-
-1. KAE仅支持鲲鹏处理器，且依赖License，请确认硬件环境和License是否已加载。
-2. 确认KAE的安装方式。
-3. 确认OpenSSL环境变量是否配置。
-4. 检查KAE安装是否成功。
-5. 运行命令时，查看是否启用KAE。
-
-**结论、解决方案及效果<a name="zh-cn_topic_0000001769473497_section1511044274711"></a>**
-
-1. KAE仅支持鲲鹏处理器，且依赖License，请确认硬件环境和License是否已加载。
-    - 鲲鹏服务器K系列自带License，因此不需要单独申请，可通过**lspci | grep HPRE**，**lspci | grep ZIP**命令来查看License支持情况。
-    - 非鲲鹏服务器K系列，需要申请License，并导入License，License获取请参见“[安装加速器是否需要先安装License，以及License怎么获取？](#安装加速器是否需要先安装license以及license怎么获取)”章节，申请License安装成功之后，通过**lspci | grep HPRE**，**lspci | grep ZIP**命令确认支持情况。有如下回显内容说明License已加载成功。
-
-        ![](figures/0000000000011111111-20230808164742-64207217660956469509462238557584.png)
-
-        请参考相关产品的License说明确认收费情况。
-
-2. 确认KAE安装方式。
-
-    当前维护版本KAE2.0支持源码安装和RPM包安装。4.19内核场景请使用源码编译安装，且仅支持用户态使用，不支持Linux内核crypto API中的加解密及压缩/解压缩接口、dm-crypt、SM4-XTS等内核态接口。请根据实际情况选择KAE的安装方式，安装步骤请参见《[安装指南](./installation_guide.md)》。
-
-3. 确认OpenSSL环境变量是否配置。
-
-    KAE加解密模块是基于OpenSSL的，且OpenSSL版本要求1.1.1a及以上。
-
-4. 检查KAE安装是否成功。请参见《安装指南》中的“[安装后测试](./installation_guide.md#安装后测试)”章节下的安装后检查内容。
-5. 运行命令时，查看是否启用KAE，方法如下：
-    - 当启用KAE硬件加密时可在加密区相关程序运行时，通过观察加速队列的使用情况来确认加密情况，如KAE使能成功，可通过**cat /sys/class/uacce/hisi\_sec-1/attrs/available\_instances**查看队列消耗。
-    - 当采用软加密（OpenSSL）时可在加密区相关程序运行时，观察是否有相关的热点函数来确认加密情况。通过执行**perf top**命令查看是否存在libcrypto.so.1.1，如果存在libcrypto.so.1.1则说明是采用的软加密。如果需要采用KAE硬件加密，则建议采用源码编译的方式重新编译KAE后，再次执行KAE使能和测试。
+如果队列数始终没有变化，请检查驱动和设备访问权限。队列数下降表示HPRE参与了计算，吞吐还受RSA密钥长度和并发度影响。
 
 ### 虚拟机上安装配置KAE后未生效的解决办法
 
@@ -857,45 +736,7 @@ modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70:
 
 ### 使用openssl.cnf调用KAE前后没有性能变化
 
-**问题现象描述<a name="zh-cn_topic_0000001769473497_zh-cn_topic_0000001742708945_section13982317239"></a>**
-
-已经参考《用户指南》中的“[通过OpenSSL/Tongsuo配置文件openssl.cnf使用KAE](./user_guide.md#通过openssltongsuo配置文件opensslcnf调用kae加解密库)”完成OPENSSL\_CONF的配置，使用**openssl speed -elapsed rsa2048**和**openssl speed -elapsed -engine kae rsa2048**命令调用KAE前后发现性能没有变化。
-
-**关键过程、根本原因分析<a name="zh-cn_topic_0000001769473497_zh-cn_topic_0000001742708945_section31242048897"></a>**
-
-如果已经参考《用户指南》中的“[通过OpenSSL/Tongsuo配置文件openssl.cnf使用KAE](./user_guide.md#通过openssltongsuo配置文件opensslcnf调用kae加解密库)”完成OPENSSL\_CONF的配置， 那么运行**openssl speed -elapsed rsa2048**和**openssl speed -elapsed -engine kae rsa2048**命令时KAE都会被调用，所以性能没有得到提升。
-
-**结论、解决方案及效果<a name="zh-cn_topic_0000001769473497_section1511044274711"></a>**
-
-1. 取消OPENSSL\_CONF的配置。
-
-    ```shell
-    unset OPENSSL_CONF
-    export OPENSSL_ENGINES="/usr/local/lib/engines-1.1"
-    ```
-
-2. 进行RSA性能的测试（未调用KAE）。
-
-    ```shell
-    openssl speed -elapsed rsa2048
-    ```
-
-3. 设置OPENSSL\_CONF环境变量。
-
-    ```shell
-    export OPENSSL_CONF=/home/app/openssl.cnf  
-    ```
-
-    >![](public_sys-resources/icon-note.gif) **说明：** 
-    >该路径为openssl.cnf文件存放路径，请根据实际存放路径填写。
-
-4. 进行RSA性能测试（调用KAE）。
-
-    ```shell
-    openssl speed -elapsed -engine kae rsa2048
-    ```
-
-    使用鲲鹏920 7260处理器时调用KAE前性能大约为750sign/s，调用KAE后性能大约为3000sign/s，可以看到调用KAE前后性能得到了提升。
+如果 `openssl.cnf` 已自动加载KAE，直接运行 `openssl speed rsa2048` 也会优先使用KAE算法。测软件基线时，在不加载KAE的OpenSSL配置下运行相同命令。通过[HPRE队列](./installation_guide.md#性能测试)核对两次运行的硬件使用情况。
 
 ### 程序调用KAE时提示wd pool无法初始化
 
@@ -915,86 +756,24 @@ modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70:
 
 如果关闭SMMU使用KAE，需要保证CMA内存空间充足；否则建议开启SMMU，开启方式请参见[配置BIOS](https://www.hikunpeng.com/document/detail/zh/kunpengcpfs/ecosystemEnable/QEMU-KVM/kunpengkvm_03_0019.html)。
 
-### KAE初始化失败的解决办法
+### KAE Provider加载失败
 
-**问题现象描述<a name="zh-cn_topic_0000002327644517_section189811511193010"></a>**
-
-使用KAE加速OpenSSL时报错或者没有加速效果。
-
-**关键过程、根本原因分析<a name="zh-cn_topic_0000002327644517_section1578172814186"></a>**
-
-- 检查加速器驱动是否加载成功。
-- 检查KAE软连接是否建立成功。
-- 检查OpenSSL引擎库路径的环境变量是否已配置。
-
-**结论、解决方案及效果<a name="zh-cn_topic_0000002327644517_section1049923014301"></a>**
-
-1. 检查加速器驱动是否加载成功。查看uacce.ko、qm.ko、sgl.ko、hisi\_sec2.ko、hisi\_hpre.ko、hisi\_rde.ko、hisi\_zip.ko是否在位。
+1. 使用编译模块时所用的 OpenSSL 3.0.x。运行 `openssl version -m` 可查看默认模块目录。
+2. 确认 `kae_provider.so` 的安装位置，在运行测速的终端设置模块目录。源码安装的默认目录为 `/usr/local/lib/provider`。
 
     ```shell
-    lsmod | grep uacce
+    export OPENSSL_MODULES=/usr/local/lib/provider
+    openssl list -provider kae_provider -providers
     ```
 
-    回显如下表示加载成功。若无对应模块显示，则查看安装过程是否异常，需要重新安装。
-
-    ```output
-    uacce                  262144  2 hisi_hpre,hisi_qm,hisi_sec2,hisi_rde,hisi_zip
-    ```
-
-2. 检查软件安装目录（RPM方式安装时目录为“/usr/lib64”，源码方式安装时目录为“/usr/local/lib”）和OpenSSL安装目录是否有KAE加速引擎库，且建立正确的软连接。
-    1. 查询KAE是否正确安装并建立软连接。
-
-        - 若OpenSSL版本为1.1.1x
-
-            ```shell
-            ll /usr/local/lib/engines-1.1/ | grep kae
-            ```
-
-        - 若OpenSSL版本为3.0.x
-
-            ```shell
-            ll /usr/local/lib/engines-3.0/ | grep kae
-            ```
-
-        如果有正确安装显示如：
-
-        ```output
-        lrwxrwxrwx. 1 root root     22 Nov 12 02:33 kae.so -> kae.so.1.0.1
-        lrwxrwxrwx. 1 root root     22 Nov 12 02:33 kae.so.0 -> kae.so.1.0.1
-        -rwxr-xr-x. 1 root root 112632 May 25  2019 kae.so.1.0.1
-        ```
-
-    2. 查询wd是否正确安装并建立软连接。
-
-        ```shell
-        ll /usr/lib64/ | grep libwd  
-        ```
-
-        如果有正确安装显示如下内容。
-
-        ```output
-        lrwxrwxrwx.  1 root root       14 Nov 12 02:33 libwd.so -> libwd.so.1.0.1
-        lrwxrwxrwx.  1 root root       14 Nov 12 02:33 libwd.so.0 -> libwd.so.1.0.1
-        -rwxr-xr-x.  1 root root   137120 May 25  2019 libwd.so.1.0.1
-        ```
-
-3. 检查OpenSSL引擎库的路径是否通过**export**命令进行设置了。
+    列表中出现 `kae_provider`，表示模块加载成功。
+3. 如果模块文件已存在但仍加载失败，运行 `ldd "$OPENSSL_MODULES/kae_provider.so"` 检查依赖。如果 `libwd.so.2` 或 `libwd_crypto.so.2` 显示 `not found`，将 UADK 库的实际安装目录加入 `LD_LIBRARY_PATH`。以下以 `/usr/local/lib` 为例。
 
     ```shell
-    echo $OPENSSL_ENGINES 
+    export LD_LIBRARY_PATH="/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     ```
 
-    - 若OpenSSL版本为1.1.1x
-
-        ```shell
-        export OPENSSL_ENGINES=/usr/local/lib/engines-1.1
-        ```
-
-    - 若OpenSSL版本为3.0.x
-
-        ```shell
-        export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
-        ```
+    然后重新执行 `openssl list -provider kae_provider -providers`。
 
 ### 安装完加速引擎之后，查找不到加速器设备
 
@@ -1031,7 +810,7 @@ modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70:
     lrwxrwxrwx. 1 root root 0 Nov 17 22:09 hisi_zip-7 -> ../../devices/pci0000:b4/0000:b4:00.0/0000:b5:00.0/uacce/hisi_zip-7
     ```
 
-2. <a name="zh-cn_topic_0000002327644549_li1600175515610"></a>若要使用HPRE或ZIP设备但是在[1](#zh-cn_topic_0000002327644549_li19353192114321)中未查询到，请参见[KAE初始化失败的解决办法](#kae初始化失败的解决办法)排查KAE加速引擎软件是否已正确安装。
+2. <a name="zh-cn_topic_0000002327644549_li1600175515610"></a>若第 [1](#zh-cn_topic_0000002327644549_li19353192114321) 步未列出所需的 HPRE 或 ZIP 设备，请按[源码安装](./installation_guide.md#方式一源码安装)核对 KAE 内核驱动和 UADK 是否正确安装。
 3. <a name="zh-cn_topic_0000002327644549_li1560012551369"></a>若[2](#zh-cn_topic_0000002327644549_li1600175515610)已确认KAE加速引擎软件正确安装，请排查通过**lspci**命令查看物理设备是否存在。
     1. 查看HPRE是否存在。
 
