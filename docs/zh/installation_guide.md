@@ -114,7 +114,8 @@ status:"stable"
 
 KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的Engine版本。
 
->![](public_sys-resources/icon-notice.gif) **须知：**
+>![](public_sys-resources/icon-note.gif) **说明：**
+>
 >若需使用非系统自带的OpenSSL/Tongsuo，请在OpenSSL/Tongsuo安装步骤中指定安装路径，并在后续源码安装的“[6](#方式一源码安装)”步骤传入该路径。
 
 **前提条件<a name="zh-cn_topic_0200576865_section17733210143520"></a>**
@@ -159,7 +160,7 @@ KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的E
 
 **安装步骤<a name="section1426493710530"></a>**
 
->![](public_sys-resources/icon-notice.gif) **须知：**
+>![](public_sys-resources/icon-note.gif) **说明：**
 >
 >安装Provider前用 `openssl version` 确认OpenSSL为3.0.x。已有该版本和对应开发头文件时，可以跳过OpenSSL安装。
 
@@ -217,7 +218,11 @@ KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的E
     openssl version
     ```
 
-    确认命令显示OpenSSL 3.0.x。
+    回显应显示OpenSSL 3.0.x版本。以下以OpenSSL 3.0.16为例。
+
+    ```output
+    OpenSSL 3.0.16 11 Feb 2025 (Library: OpenSSL 3.0.16 11 Feb 2025)
+    ```
 
 ### 镜像方式部署
 
@@ -671,7 +676,8 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
 
 KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密算法需要安装kae-driver和kae-openssl，使用KAEZip相关算法需要安装kae-driver和kae-zip。推荐使用源码的方式来安装KAE2.0，如需在openEuler以外的其他OS上通过RPM包方式安装KAE2.0，则需要通过源码制作RPM包再安装。若需要升级KAE版本，请先卸载旧版本再进行新版本的安装。
 
->![](public_sys-resources/icon-notice.gif) **须知：**
+>![](public_sys-resources/icon-note.gif) **说明：**
+>
 >目前KAE2.0的RPM包是基于指定tag点、特定OS制作的，不具备KAE2.0的最新特性和OS的通用性。
 
 **前提条件<a name="section9968616173616"></a>**

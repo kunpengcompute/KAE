@@ -229,7 +229,24 @@ rpm -qa | grep kernel-devel
 
 ### 编译KAE Provider时找不到OpenSSL头文件
 
-确认OpenSSL 3.0.x安装目录下有 `include/openssl/provider.h`。使用系统OpenSSL时，安装对应版本的开发包，例如 `openssl-devel`。使用独立安装的OpenSSL时，将其安装路径传给 `bash build.sh ossl_provider /path/to/openssl`。
+**问题现象描述<a name="zh-cn_topic_0000001217022679_section3941254"></a>**
+
+编译KAE Provider时，提示找不到 `openssl/provider.h`。
+
+**关键过程、根本原因分析<a name="zh-cn_topic_0000001217022679_section35471290"></a>**
+
+KAE Provider依赖OpenSSL 3.0.x的开发头文件。目标OpenSSL安装目录缺少该头文件，或构建脚本选用了其他版本的OpenSSL。
+
+**结论、解决方案及效果<a name="zh-cn_topic_0000001217022679_section50806158"></a>**
+
+- 使用系统OpenSSL时，安装对应版本的开发包（例如 `openssl-devel`），然后在KAE源码根目录重新执行 `bash build.sh ossl_provider`。
+- 使用独立安装的OpenSSL时，确认安装目录下存在 `include/openssl/provider.h`，然后在KAE源码根目录执行以下命令。安装目录的查找方法请参见《安装指南》中的[设置OpenSSL环境变量](./installation_guide.md#openssl_install_path)。
+
+    ```shell
+    bash build.sh ossl_provider /path/to/openssl
+    ```
+
+编译安装成功后，可在 `/usr/local/lib/provider` 下找到 `kae_provider.so`。
 
 ### RPM方式安装鲲鹏加速引擎时提示no such device的解决办法
 

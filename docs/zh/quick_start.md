@@ -9,14 +9,18 @@ status:"stable"
 
 本文介绍如何在OpenSSL 3.0.x上安装KAE Provider，并用 `openssl speed` 验证SEC和HPRE加速。
 
+## 特性简介
+
+KAE Provider将鲲鹏硬件加速能力接入OpenSSL 3.0.x。应用通过OpenSSL的EVP接口调用KAE Provider。其中，SEC加速AES、SM4、SM3和MD5，HPRE加速RSA、SM2和DH。
+
 ## 环境部署
 
 - 检查[环境要求](./installation_guide.md#环境要求)和[License](./installation_guide.md#获取license)。
-- 安装OpenSSL 3.0.x及其开发头文件。驱动和构建依赖见[源码安装](./installation_guide.md#方式一源码安装)。
+- 安装OpenSSL 3.0.x及其开发头文件。驱动和构建依赖的完整说明请参见《安装指南》中的[源码安装](./installation_guide.md#方式一源码安装)章节。
 
 ## 源码安装
 
-在KAE源码根目录执行。已有可用的KAE驱动时，可以跳过驱动安装。
+本节给出环境准备完成后安装KAE Provider和检查模块加载的命令。请在KAE源码根目录执行。已有可用的KAE驱动时，可以跳过驱动安装。
 
 ```shell
 export KAE_PATH="$PWD"
@@ -34,8 +38,6 @@ export OPENSSL_MODULES=/usr/local/lib/provider
 openssl list -provider kae_provider -providers
 ```
 
-如果还需要运行后面的KAEZlib示例，在源码根目录执行 `sudo bash build.sh zlib`。
-
 ## 使用KAE加解密库
 
 ```shell
@@ -48,8 +50,12 @@ AES-256-CBC 测试 SEC，RSA-2048 测试 HPRE。KAE Provider在默认上下文�
 
 ## 使用KAE压缩库
 
-以KAEZlib压缩库为例，通过与系统自带zlib库的解压缩性能进行对比，展示使用KAEZlib压缩库前后的性能提升效果。
-    
+以KAEZlib为例，对比使用KAEZlib和系统自带zlib的压缩、解压缩性能。运行示例前，在KAE源码根目录编译安装KAEZlib。
+
+```shell
+sudo bash build.sh zlib
+```
+
 1. 进入性能测试目录。
 
     ```bash    

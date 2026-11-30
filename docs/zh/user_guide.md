@@ -32,18 +32,19 @@ int main(void)
     EVP_CIPHER *cipher = EVP_CIPHER_fetch(NULL, "AES-256-CBC", NULL);
     int status = cipher == NULL;
 
-    /* 将cipher传给EVP_EncryptInit_ex2()初始化加密。 */
     EVP_CIPHER_free(cipher);
     OSSL_PROVIDER_unload(kae);
     return status;
 }
 ```
 
+实际加密时，可将获取到的 `cipher` 传给 `EVP_EncryptInit_ex2()` 初始化加密，再释放 `cipher`。
+
 应用使用独立 `OSSL_LIB_CTX` 时，在该上下文中加载 `default` 和 `kae_provider`，并按需将属性 `?provider=kae_provider` 传给EVP fetch接口。
 
 ### 通过配置文件加载Provider
 
-需要在应用启动时自动加载时，将以下Provider和算法属性配置合入应用使用的 `openssl.cnf`。如已有 `openssl_init`、Provider或算法属性配置，将配置项合入对应节。
+若要在应用启动时自动加载KAE Provider，请将以下配置加入应用使用的 `openssl.cnf`。如果文件中已有对应的初始化、Provider或算法属性配置节，将配置项合并到已有的配置节。
 
 ```ini
 openssl_conf = openssl_init
