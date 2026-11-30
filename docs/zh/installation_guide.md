@@ -319,7 +319,21 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
     KAE_PATH="$PWD"
     ```
 
-3. （可选）使用独立安装的OpenSSL时，将其 `bin` 加入 `PATH`，并使用同一安装目录下的动态库。
+3. （可选）使用独立安装的OpenSSL时，将其 `bin` 加入 `PATH`，并使用同一安装目录下的动态库。<a name="openssl_install_path"></a>
+
+    将下方命令中的 `/path/to/openssl` 替换为目标OpenSSL的安装目录。如果目标版本已在 `PATH` 中，执行以下命令查看可执行文件的实际路径。
+
+    ```shell
+    readlink -f "$(command -v openssl)"
+    ```
+
+    去掉回显末尾的 `/bin/openssl` 即可得到安装目录。以下回显对应的安装目录为 `/usr/local/ssl3_0`。
+
+    ```output
+    /usr/local/ssl3_0/bin/openssl
+    ```
+
+    如果目标版本尚未加入 `PATH`，使用安装OpenSSL时通过 `./config --prefix` 指定的目录。
 
     ```shell
     export PATH=/path/to/openssl/bin:$PATH
@@ -979,7 +993,7 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
 
 #### 功能测试
 
-在源码根目录执行。将 `OPENSSL_PREFIX` 设为编译Provider时所用OpenSSL的安装目录。
+在源码根目录执行。将 `OPENSSL_PREFIX` 设为编译Provider时所用OpenSSL的安装目录。例如，使用 `/usr/bin/openssl` 时填写 `/usr`。查找方法见[设置OpenSSL环境变量](#openssl_install_path)。
 
 ```shell
 export OPENSSL_PREFIX=/path/to/openssl
