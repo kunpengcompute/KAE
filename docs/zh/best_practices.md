@@ -12,7 +12,6 @@ KAE部分算法在使用过程中的限制如下所示：
 - AES已在aarch64平台上实现软件指令集加速，硬件加速在中包或大包场景下（包长16K\~256K）异步性能相比OpenSSL才具明显优势，推荐在该场景下使用硬加速。
 - SM4、AES异步模式支持数据长度为256KB及以下，数据长度大于256KB将自动切换同步模式。
 - MD5算法无法防止碰撞攻击，不适用于安全性认证，如SSL公开密钥认证或数字签名等用途。
-- SM3/SM4算法默认开启，用户可以通过openssl.cnf文件开启或关闭这两种算法。
 - 压缩解压算法支持Zlib/Gzip、ZSTD、LZ4及Snappy。
 
 ## 加解密库
@@ -23,7 +22,7 @@ KAE部分算法在使用过程中的限制如下所示：
 
 **环境要求<a name="section1880691084819"></a>**
 
-本案例验证的环境如[**表 1** 硬件要求](#硬件要求)和[**表 2** 操作系统与软件要求](#操作系统与软件要求)所示，其他版本的Nginx、OS也可参考本节内容验证。
+下表记录原Engine案例的测试环境。验证Provider时，使用与KAE Provider相同的OpenSSL 3.0.x构建Nginx。
 
 **表 1** 硬件要求<a id="硬件要求"></a>
 
@@ -76,7 +75,7 @@ KAE部分算法在使用过程中的限制如下所示：
     ps -ef | grep nginx
     ```
 
-3. 请参见《用户指南》中的“[通过OpenSSL/Tongsuo配置文件openssl.cnf使用KAE](./user_guide.md#通过openssltongsuo配置文件opensslcnf调用kae加解密库)”章节确保OpenSSL能够通过OPENSSL\_CONF调用配置文件，识别到KAE。
+3. 按[通过配置文件加载Provider](./user_guide.md#通过配置文件加载provider)配置Nginx使用的OpenSSL。
 4. 启动Nginx。
 
     ```shell
@@ -98,12 +97,12 @@ KAE部分算法在使用过程中的限制如下所示：
 
 **数据对比<a name="section1632969175612"></a>**
 
-从以上测试结果来看，软算测试性能为6939 rps，即每秒请求数为6939个；硬算测试性能为12262 rps，即每秒请求数为12262个。可以发现使用KAE加速后，性能有明显提升。
+原Engine案例记录的软件吞吐量为6939 rps，硬件吞吐量为12262 rps。Provider吞吐量按上述步骤实测。
 
 >![](public_sys-resources/icon-note.gif) **说明：**
 >
 >- 不同算法套件测试得到的性能数据存在差异，请以实际选择的算法套件测试结果为准。
->- 如果用到openssl req -new -x509命令生成证书功能，请参见[使用openssl req -new -x509命令生成证书失败](./faq.md#使用openssl-req--new--x509命令生成证书失败)中的方法二完成openssl.cnf文件的配置。
+>- 使用 `openssl req -new -x509` 生成证书时，请保留原有的请求参数。参见[证书生成问题](./faq.md#使用openssl-req--new--x509命令生成证书失败)。
 
 ### 使用KAE提升SM4-XTS算法性能
 

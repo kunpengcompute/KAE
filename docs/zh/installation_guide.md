@@ -7,7 +7,7 @@ status:"stable"
 
 # 安装指南
 
-本文介绍KAE2.0全栈部署（内核驱动、UADK框架、OpenSSL或Tongsuo engine、KAEZlib、KAEZstd、KAELz4、KAESnappy压缩库）、安装后测试、卸载等内容，覆盖鲲鹏920处理器、鲲鹏920新型号处理器、鲲鹏950处理器三类处理器。
+本文介绍KAE2.0全栈部署（内核驱动、UADK框架、OpenSSL 3.0.x Provider、KAEZlib、KAEZstd、KAELz4、KAESnappy压缩库）、安装后测试、卸载等内容，覆盖鲲鹏920处理器、鲲鹏920新型号处理器、鲲鹏950处理器三类处理器。
 
 ## 环境部署
 
@@ -112,9 +112,10 @@ status:"stable"
 
 ### 安装OpenSSL/Tongsuo
 
-KAE加解密模块是基于OpenSSL的，因此在安装和使用KAE加解密模块前请正确安装OpenSSL。OpenSSL版本要求为1.1.1x系列、3.0.x系列或Tongsuo 8.4.0。
+KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的Engine版本。
 
->![](public_sys-resources/icon-notice.gif) **须知：**
+>![](public_sys-resources/icon-note.gif) **说明：**
+>
 >若需使用非系统自带的OpenSSL/Tongsuo，请在OpenSSL/Tongsuo安装步骤中指定安装路径，并在后续源码安装的“[6](#方式一源码安装)”步骤传入该路径。
 
 **前提条件<a name="zh-cn_topic_0200576865_section17733210143520"></a>**
@@ -159,9 +160,9 @@ KAE加解密模块是基于OpenSSL的，因此在安装和使用KAE加解密模�
 
 **安装步骤<a name="section1426493710530"></a>**
 
->![](public_sys-resources/icon-notice.gif) **须知：**
+>![](public_sys-resources/icon-note.gif) **说明：**
 >
->请先使用**openssl version**命令查询系统中的OpenSSL/Tongsuo版本，若OpenSSL版本为1.1.1x、3.0.x或Tongsuo版本为8.4.0，建议直接进行安装KAE操作，无需重新安装OpenSSL/Tongsuo。
+>安装Provider前用 `openssl version` 确认OpenSSL为3.0.x。已有该版本和对应开发头文件时，可以跳过OpenSSL安装。
 
 1. 使用SSH远程登录工具，将OpenSSL/Tongsuo源码包拷贝到自定义路径下。
 
@@ -185,7 +186,7 @@ KAE加解密模块是基于OpenSSL的，因此在安装和使用KAE加解密模�
         - OpenSSL
 
             ```bash
-            ./config --prefix=/usr/local/ssl1_1_1a
+            ./config --prefix=/usr/local/ssl3_0
             ```
 
         - Tongsuo
@@ -217,10 +218,10 @@ KAE加解密模块是基于OpenSSL的，因此在安装和使用KAE加解密模�
     openssl version
     ```
 
-    显示如下格式内容说明安装成功（以安装OpenSSL 1.1.1a为例）。
+    回显应显示OpenSSL 3.0.x版本。以下以OpenSSL 3.0.16为例。
 
     ```output
-    OpenSSL 1.1.1a 20 Nov 2018 
+    OpenSSL 3.0.16 11 Feb 2025 (Library: OpenSSL 3.0.16 11 Feb 2025)
     ```
 
 ### 镜像方式部署
@@ -254,16 +255,11 @@ KAE提供基于openEuler 22.03 LTS SP3的预构建容器镜像，镜像内已包
 
 通过Dockerfile可快速构建镜像。[Dockerfile](../../.gitcode/dockerfiles/Dockerfile)位于代码仓的“.gitcode/dockerfiles”目录下，用户可根据实际需求修改Dockerfile中的路径参数。
 
-1. 拉取源码。
+1. 获取含 `KAEOpensslProvider` 的KAE源码。
+
+2. 在源码根目录构建镜像。
 
     ```bash
-    git clone https://gitcode.com/boostkit/KAE.git -b kae2
-    ```
-
-2. 进入源码目录，构建镜像。
-
-    ```bash
-    cd KAE
     docker build -f .gitcode/dockerfiles/Dockerfile -t your_image_name:your_image_tag .
     ```
 
@@ -295,36 +291,23 @@ KAE2.0为当前维护版本，支持源码安装和RPM包安装两种方式，�
 
 ## 方式一：源码安装
 
-KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEngine引擎和KAEZlib、KAEZstd、KAELz4、KAESnappy模块，其中KAEKernelDriver内核驱动与UADK为必选项，其他模块按实际需求选择安装。若需要升级KAE版本，请先参考[卸载KAE](#卸载kae)章节卸载旧版本再进行新版本的安装。
+KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslProvider和KAEZlib、KAEZstd、KAELz4、KAESnappy模块，其中KAEKernelDriver内核驱动与UADK为必选项，其他模块按实际需求选择安装。若需要升级KAE版本，请先参考[卸载KAE](#卸载kae)章节卸载旧版本再进行新版本的安装。
 
 **前提条件<a name="section14710172717351"></a>**
 
 - 安装前系统环境已满足[环境要求](#环境要求)中的要求。
-- 使用**openssl version**命令检查OpenSSL是否为1.1.1x或3.0.x系列或者Tongsuo版本是否为8.4.0，若不符合请参考[安装OpenSSL/Tongsuo](#安装openssltongsuo)安装OpenSSL/Tongsuo。
+- 使用 `openssl version` 确认OpenSSL为3.0.x，并安装同版本的开发头文件。
 - 使用以下命令安装相关依赖。
 
     ```bash
     yum install -y make kernel-devel-`uname -r` libtool numactl-devel openssl-devel lz4-devel libzstd-devel chrpath cmake libunwind-devel patch
     ```
 
-- 设置OpenSSL环境变量“OPENSSL\_ENGINES”为KAE动态库所在目录，使OpenSSL能够识别到KAE硬件加速引擎。
-    - OpenSSL 1.1.1x系列：
+- 当Provider安装目录与 `openssl version -m` 显示的默认模块目录不同时，设置 `OPENSSL_MODULES`。
 
-        ```bash
-        export OPENSSL_ENGINES=/usr/local/lib/engines-1.1
-        ```
-
-    - OpenSSL 3.0.x系列：
-
-        ```bash
-        export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
-        ```
-
-    - Tongsuo：
-
-        ```bash
-        export OPENSSL_ENGINES=/usr/local/tongsuo/lib/engines-3.0
-        ```
+    ```shell
+    export OPENSSL_MODULES=/usr/local/lib/provider
+    ```
 
 - 设置LD\_LIBRARY\_PATH环境变量，使KAE能够识别到UADK驱动动态库。
 
@@ -335,21 +318,31 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
 **安装步骤<a name="section1415911025615"></a>**
 
 1. 使用远程登录工具，以root账号进入Linux操作系统命令行界面。
-2. 请参考[KAE软件包的获取与已验证环境](#KAE软件包的获取与已验证环境)下载KAE2.0源码包，将KAE源码包拷贝到自定义路径下并解压。或通过以下命令下载。假设KAE安装到/root目录下，其中KAE_PATH表示KAE的绝对路径。
+2. 获取含 `KAEOpensslProvider` 的KAE源码，解压或检出后进入源码根目录。
 
-    ```bash
-    cd /root
-    git clone https://gitcode.com/boostkit/KAE.git -b kae2
-    KAE_PATH=/root/KAE/ 
+    ```shell
+    KAE_PATH="$PWD"
     ```
 
-3. （可选）一键安装所有模块。
+3. （可选）使用独立安装的OpenSSL时，将其 `bin` 加入 `PATH`，并使用同一安装目录下的动态库。<a name="openssl_install_path"></a>
 
-    当OpenSSL为1.1.1x系列，代码脚本提供一键式安装命令。进入KAE源码包目录，使用**sh build.sh all**命令安装以上所有组件内容。
+    将下方命令中的 `/path/to/openssl` 替换为目标OpenSSL的安装目录。如果目标版本已在 `PATH` 中，执行以下命令查看可执行文件的实际路径。
 
-    ```bash
-    cd $KAE_PATH
-    sh build.sh all
+    ```shell
+    readlink -f "$(command -v openssl)"
+    ```
+
+    去掉回显末尾的 `/bin/openssl` 即可得到安装目录。以下回显对应的安装目录为 `/usr/local/ssl3_0`。
+
+    ```output
+    /usr/local/ssl3_0/bin/openssl
+    ```
+
+    如果目标版本尚未加入 `PATH`，使用安装OpenSSL时通过 `./config --prefix` 指定的目录。
+
+    ```shell
+    export PATH=/path/to/openssl/bin:$PATH
+    export LD_LIBRARY_PATH=/path/to/openssl/lib:/path/to/openssl/lib64:$LD_LIBRARY_PATH
     ```
 
 4. 安装内核驱动。
@@ -443,79 +436,21 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
         -rwxr-xr-x. 1 root root 1342080 Aug 22 17:23 /usr/local/lib/libwd.so.2.5.0
         ```
 
-6. 编译安装KAEOpensslEngine加速引擎。
+6. 编译安装KAE Provider。
 
-    - OpenSSL 1.1.1x系列：
-        - 使用默认路径下的OpenSSL。
-
-            ```bash
-            sh build.sh engine
-            ```
-
-        - 支持使用其他路径下的OpenSSL，如下所示。
-
-            ```bash
-            sh build.sh engine /usr/local/ssl1_1_1w
-            ```
-
-    - OpenSSL 3.0.x系列：
-        - 使用默认路径下的OpenSSL。
-
-            ```bash
-            sh build.sh engine3
-            ```
-
-        - 支持使用其他路径下的OpenSSL，如下所示。
-
-            ```bash
-            sh build.sh engine3 /usr/local/ssl3_0_14
-            ```
-
-    - Tongsuo：
-        - 使用默认路径下的Tongsuo。
-
-            ```bash
-            sh build.sh engine3_tongsuo
-            ```
-
-        - 支持使用其他路径下的Tongsuo，如下所示。
-
-            ```bash
-            sh build.sh engine3_tongsuo /opt/tongsuo
-            ```
-
-    KAE硬件加速引擎动态库文件为libkae.so。动态库文件在“/usr/local/lib/engines-x.x”或“/usr/local/tongsuo/lib/engines-3.0”下。
-
-7. 查看KAE硬件加速引擎是否安装成功。
-
-    - OpenSSL 1.1.1x系列：
-
-        ```bash
-        ll /usr/local/lib/engines-1.1
-        ```
-
-    - OpenSSL 3.0.x系列：
-
-        ```bash
-        ll /usr/local/lib/engines-3.0
-        ```
-
-    - Tongsuo 8.4.0：
-
-        ```bash
-        ll /usr/local/tongsuo/lib/engines-3.0
-        ```
-
-    回显信息如下，表示安装成功。
-
-    ```output
-    total 5644
-    -rw-r--r--. 1 root root 3846524 Aug 22 17:28 kae.a
-    -rwxr-xr-x. 1 root root     995 Aug 22 17:28 kae.la
-    lrwxrwxrwx. 1 root root      12 Aug 22 17:28 kae.so -> kae.so.2.0.0
-    lrwxrwxrwx. 1 root root      12 Aug 22 17:28 kae.so.2 -> kae.so.2.0.0
-    -rwxr-xr-x. 1 root root 1967736 Aug 22 17:28 kae.so.2.0.0
+    ```shell
+    bash build.sh ossl_provider
     ```
+
+    脚本默认使用 `PATH` 中的OpenSSL，也可以用 `bash build.sh ossl_provider /path/to/openssl` 指定安装路径。编译产物为 `KAEOpensslProvider/src/.libs/kae_provider.so`，安装位置为 `/usr/local/lib/provider/kae_provider.so`。
+
+7. 使用编译时选定的OpenSSL检查模块是否能加载。
+
+    ```shell
+    openssl list -provider kae_provider -providers
+    ```
+
+    列表出现 `kae_provider` 表示加载成功。
 
 8. 编译安装KAEZlib加速库。
 
@@ -664,23 +599,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
 
 **安装后检查<a name="section196217415295"></a>**
 
-1. 查看KAEOpensslEngine加速引擎是否生效。
-
-    以验证RSA性能为例，验证步骤请参考[测试同步RSA性能](#测试同步RSA性能)，通过RSA性能命令可以看到指定KAE硬件加速引擎之后，RSA的性能得到明显提升。
-
-    除上述方法外，在执行RSA性能命令过程中，可以在新的终端上同时查看hisi\_hpre设备的硬件队列资源情况。同样，SM3/SM4算法可以查看hisi\_sec2的硬件队列消耗情况。
-
-    ```bash
-    cat /sys/class/uacce/hisi_hpre-*/available_instances
-    ```
-
-    您也可以在执行RSA性能命令过程中通过以下命令每0.1s刷新一次，实时查看hisi\_hpre的硬件队列消耗情况。
-
-    ```bash
-    watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
-    ```
-
-    显示结果从256变为255，说明RSA算法消耗了HPRE加速器一个硬件单元队列，KAEOpensslEngine加速引擎已生效。
+1. 运行[安装后测试](#安装后测试)中的AES和RSA命令，分别检查SEC和HPRE硬件队列。
 
 2. 查看KAEZlib库加速引擎是否生效。通过**ldd**命令查看KAEZlib加速库是否链接到libwd库。
 
@@ -753,9 +672,12 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
 
 ## 方式二：RPM包安装
 
+本节的 `kae-openssl` RPM包适用于OpenSSL 1.1.1x Engine。OpenSSL 3.0.x Provider请使用[源码安装](#方式一源码安装)。
+
 KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密算法需要安装kae-driver和kae-openssl，使用KAEZip相关算法需要安装kae-driver和kae-zip。推荐使用源码的方式来安装KAE2.0，如需在openEuler以外的其他OS上通过RPM包方式安装KAE2.0，则需要通过源码制作RPM包再安装。若需要升级KAE版本，请先卸载旧版本再进行新版本的安装。
 
->![](public_sys-resources/icon-notice.gif) **须知：**
+>![](public_sys-resources/icon-note.gif) **说明：**
+>
 >目前KAE2.0的RPM包是基于指定tag点、特定OS制作的，不具备KAE2.0的最新特性和OS的通用性。
 
 **前提条件<a name="section9968616173616"></a>**
@@ -996,23 +918,11 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
     lrwxrwxrwx.  1 root root 0 Dec  5 18:59 hisi_zip-5 -> ../../devices/pci0000:b4/0000:b4:00.0/0000:b5:00.0/uacce/hisi_zip-5
     ```
 
-3. 查看KAEOpensslEngine加速引擎是否生效。
+3. 使用 `openssl speed -engine kae rsa2048` 验证OpenSSL 1.1.1x Engine RPM包，并在运行期间查看HPRE队列。
 
-    以验证RSA性能为例，验证步骤请参考[测试同步RSA性能](#测试同步RSA性能)，通过RSA性能命令可以看到指定KAE硬件加速引擎之后，RSA的性能得到明显提升。
-
-    除上述方法外，在执行RSA性能命令过程中，可以在新的终端上同时查看hisi\_hpre设备的硬件队列资源情况。同样，SM3/SM4算法可以查看hisi\_sec2的硬件队列消耗情况。
-
-    ```bash
-    cat /sys/class/uacce/hisi_hpre-*/available_instances
-    ```
-
-    您也可以通过以下命令每0.1s刷新一次，实时查看hisi\_hpre的硬件队列消耗情况。
-
-    ```bash
+    ```shell
     watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
     ```
-
-    显示结果从256变为255，说明RSA算法消耗了HPRE加速器一个硬件单元队列，说明KAEOpensslEngine加速引擎已生效。
 
 4. 查看KAEZip库加速引擎是否生效。通过**ldd**命令查看KAEZip加速库是否链接到libwd库。
 
@@ -1087,212 +997,43 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
 
 ### KAE加解密库测试
 
-用户可以通过本节提供的命令测试RSA同步/异步模式、SM3模式、SM4 CBC模式和AES CBC异步模式下调用KAE加解密库前后的性能提升效果。
+#### 功能测试
 
->![](public_sys-resources/icon-note.gif) **说明：** 
->若加解密库为Tongsuo，测试方法与OpenSSL一致。
->本测试数据源自鲲鹏920处理器。
+在源码根目录执行。将 `OPENSSL_PREFIX` 设为编译Provider时所用OpenSSL的安装目录。例如，使用 `/usr/bin/openssl` 时填写 `/usr`。查找方法见[设置OpenSSL环境变量](#openssl_install_path)。
 
-**检查OpenSSL<a name="section33586710151"></a>**
-
-查看OpenSSL版本。
-
-```bash
-openssl version
+```shell
+export OPENSSL_PREFIX=/path/to/openssl
+export OPENSSL_MODULES=/usr/local/lib/provider
+bash KAEOpensslProvider/test/func/run_cipher_stream.sh
+bash KAEOpensslProvider/test/func/run_digest_stream.sh
+bash KAEOpensslProvider/test/func/run_rsa_compat.sh
+bash KAEOpensslProvider/test/func/run_sm2_dh_compat.sh
+bash KAEOpensslProvider/test/func/run_provider_lifecycle.sh
+bash KAEOpensslProvider/test/func/run_provider_parallel.sh
 ```
 
-如果不是安装KAE时的OpenSSL，可以设置如下环境变量来指定OpenSSL。以下命令中“/path/install”为OpenSSL的安装路径。
+脚本覆盖Cipher和Digest流式接口、RSA和SM2/DH兼容性、Provider加载生命周期和并发场景。
 
-```bash
-export PATH=/path/install/bin:$PATH
-export LD_LIBRARY_PATH=/path/install/lib:$LD_LIBRARY_PATH
+#### 性能测试
+
+使用编译 Provider 时所用的 OpenSSL。在测速终端设置 `OPENSSL_MODULES`，使其指向 `kae_provider.so` 所在目录。以下示例使用源码安装的默认路径。
+
+```shell
+export OPENSSL_MODULES=/usr/local/lib/provider
+openssl speed -provider kae_provider -evp aes-256-cbc
+openssl speed -provider kae_provider rsa2048
 ```
 
-**测试同步RSA性能<a id="测试同步RSA性能"></a>**
+同一命令省略 `-provider kae_provider` 可测软件基线，前提是当前OpenSSL配置未自动加载KAE。两组测试都使用 `openssl speed` 的默认参数。
 
-- 使用OpenSSL的软件算法测试RSA性能。
+在另一个终端按算法选择一条命令观察队列。AES、SM4、SM3和MD5查看SEC设备，RSA、SM2和DH查看HPRE设备。
 
-    ```bash
-    openssl speed -elapsed rsa2048
-    ```
+```shell
+watch -n 0.1 cat /sys/class/uacce/hisi_sec2-*/available_instances
+watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
+```
 
-    显示结果如下。
-
-    ```output
-    ...
-                     sign    verify    sign/s verify/s
-    rsa 2048 bits 0.001384s 0.000035s   724.1  28365.8
-    ```
-
-- 使用KAE加速引擎测试RSA性能。
-
-    ```bash
-    openssl speed -elapsed -engine kae rsa2048
-    ```
-
-    显示结果如下。
-
-    ```output
-    ....
-                     sign    verify    sign/s verify/s
-    rsa 2048 bits 0.000355s 0.000022s   2819.0  45478.4
-    ```
-
->![](public_sys-resources/icon-note.gif) **说明：** 
->使用KAE加速引擎加速后签名性能从724.1 sign/s提升到2819 sign/s。
-
-**测试异步RSA性能<a name="section115401118424"></a>**
-
-- 使用OpenSSL的软件算法测试异步RSA性能。
-
-    ```bash
-    openssl speed -elapsed -async_jobs 36 rsa2048 
-    ```
-
-    显示结果如下。
-
-    ```output
-    ....
-                      sign    verify    sign/s verify/s
-    rsa 2048 bits 0.001318s 0.000032s    735.7  28555
-    ```
-
-- 使用KAE加速引擎测试异步RSA性能。
-
-    ```bash
-    openssl speed -engine kae -elapsed -async_jobs 36 rsa2048 
-    ```
-
-    显示结果如下。
-
-    ```output
-    .... 
-                      sign    verify    sign/s verify/s
-    rsa 2048 bits 0.000018s 0.000009s  54384.1 105317.0
-    ```
-
->![](public_sys-resources/icon-note.gif) **说明：** 
->使用KAE加速引擎加速后异步RSA签名性能从735.7 sign/s提升到54384.1 sign/s。
-
-**测试SM4 CBC模式性能<a name="section059717381527"></a>**
-
-- 使用OpenSSL的软件算法测试SM4 CBC模式性能。
-
-    ```bash
-    openssl speed -elapsed -evp sm4-cbc
-    ```
-
-    显示结果如下。
-
-    ```output
-    You have chosen to measure elapsed time instead of user CPU time.
-    ....
-    Doing sm4-cbc for 3s on 10240 size blocks: 2196 sm4-cbc's in 3.00s  ....
-    type          51200 bytes 102400 bytes 1048576 bytes 2097152 bytes 4194304 bytes 8388608 bytes
-    sm4-cbc          82312.53k    85196.80k    85284.18k    85000.85k    85284.18k    85261.26k
-    ```
-
-- 使用KAE加速引擎测试SM4 CBC模式性能。
-
-    ```bash
-    openssl speed -elapsed -engine kae -evp sm4-cbc
-    ```
-
-    显示结果如下。
-
-    ```output
-    engine "kae" set. 
-    You have chosen to measure elapsed time instead of user CPU time.
-    ...
-    Doing sm4-cbc for 3s on 1048576 size blocks: 11409 sm4-cbc's in 3.00s
-    ...
-    type          51200 bytes 102400 bytes 1048576 bytes 2097152 bytes 4194304 bytes 8388608 bytes
-    sm4-cbc         383317.33k   389427.20k   395313.15k   392954.73k   394264.58k   394264.58k
-    ```
-
->![](public_sys-resources/icon-note.gif) **说明：** 
->使用KAE加速后SM4 CBC模式在输入数据块大小为8MB时，性能从82312.53k/s提升到383317.33k/s。
-
-**测试SM3模式性能<a name="section1220591319313"></a>**
-
-- 使用OpenSSL的软件算法测试SM3模式性能。
-
-    ```bash
-    openssl speed -elapsed -evp sm3
-    ```
-
-    显示如下结果。
-
-    ```output
-    You have chosen to measure elapsed time instead of user CPU time.
-    Doing sm3 for 3s on 102400 size blocks: 1536 sm3's in 3.00s
-    ....
-    type          51200 bytes 102400 bytes 1048576 bytes 2097152 bytes 4194304 bytes 8388608 bytes
-    sm3              50568.53k    52428.80k    52428.80k    52428.80k    52428.80k    52428.80k
-    ```
-
-- 使用KAE加速引擎测试SM3模式性能。
-
-    ```bash
-    openssl speed -elapsed -engine kae -evp sm3
-    ```
-
-    显示如下结果。
-
-    ```output
-    engine "kae" set.
-    You have chosen to measure elapsed time instead of user CPU time.
-    Doing sm3 for 3s on 102400 size blocks: 19540 sm3's in 3.00s
-    ....
-    type            51200 bytes  102400 bytes  1048576 bytes 2097152 bytes 4194304 bytes 8388608 bytes
-    sm3             648243.20k   666965.33k   677030.57k   678778.20k   676681.05k   668292.44k
-    ```
-
->![](public_sys-resources/icon-note.gif) **说明：** 
->使用KAE加速后SM3算法在输入数据块大小为8MB时，性能从52428.80k/s提升到668292.44k/s。
-
-**测试AES算法CBC模式异步性能<a name="section1018002911311"></a>**
-
-- 使用OpenSSL软件算法测试AES算法CBC模式异步性能。
-
-    ```bash
-    openssl speed -elapsed -evp aes-128-cbc -async_jobs 4
-    ```
-
-    显示结果如下。
-
-    ```output
-    You have chosen to measure elapsed time instead of user CPU time.
-    Doing aes-128-cbc for 3s on 51200 size blocks: 65773 aes-128-cbc's in 3.00s
-    Doing aes-128-cbc for 3s on 102400 size blocks: 32910 aes-128-cbc's in 3.00s
-    ....
-    type          51200 bytes 102400 bytes 1048576 bytes 2097152 bytes 4194304 bytes 8388608 bytes
-    aes-128-cbc    1122525.87k  1123328.00k  1120578.22k  1121277.27k  1119879.17k  1115684.86k
-    ```
-
-- 使用KAE加速引擎测试AES算法CBC模式异步性能。
-
-    ```bash
-    openssl speed -elapsed -evp aes-128-cbc -async_jobs 4 -engine kae
-    ```
-
-    结果显示如下。
-
-    ```output
-    engine "kae" set.
-    You have chosen to measure elapsed time instead of user CPU time.
-    Doing aes-128-cbc for 3s on 51200 size blocks: 219553 aes-128-cbc's in 3.00s
-    Doing aes-128-cbc for 3s on 102400 size blocks: 117093 aes-128-cbc's in 3.00s
-    ....
-    type          51200 bytes 102400 bytes 1048576 bytes 2097152 bytes 4194304 bytes 8388608 bytes
-    aes-128-cbc    3747037.87k  3996774.40k  1189085.18k  1196774.74k  1196979.11k  1199570.94k
-    ```
-
->![](public_sys-resources/icon-note.gif) **说明：** 
->
->- OpenSSL的测试数据的长度定义在speed.c文件中（speed.c文件在openssl源代码包的apps目录下，例如：openssl-1.1.1a/apps/speed.c）的lengths\_list数组中，测试者可以在此处修改该数据，然后请参考[安装OpenSSL/Tongsuo](#安装openssltongsuo)章节编译安装OpenSSL后进行测试。（本文中的51200bytes 102400bytes......等测试数据长度就是这样来的。）
->- AES仅支持数据长度为256KB及以下的异步操作。
->- 使用KAE加速后AES算法在输入数据块为100KB大小时，性能从1123328.00k/s提升到3996774.40k/s。
+测试期间可用队列数减少，表示该硬件设备参与了计算。
 
 ### KAEZlib压缩库测试
 
@@ -1897,10 +1638,10 @@ export LD_LIBRARY_PATH=/path/install/lib:$LD_LIBRARY_PATH
             sh build.sh engine clean
             ```
 
-        - OpenSSL 3.0.x：
+        - OpenSSL 3.0.x Provider
 
-            ```bash
-            sh build.sh engine3 clean
+            ```shell
+            bash build.sh ossl_provider clean
             ```
 
         - Tongsuo 8.4.0：

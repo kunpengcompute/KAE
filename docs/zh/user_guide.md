@@ -4,129 +4,71 @@
 
 ## 使用KAE加解密库
 
-### 通过`ENGINE_by_id`函数调用KAE加解密库
+### 在命令行加载Provider
 
-当用户需要使用C语言调用KAE时，可以通过`ENGINE_by_id`函数来获取KAE句柄后再使能相应的算法。本节提供的仅是使用示例代码，使用过程中请根据实际业务需求进行配置修改。
-
-```c
-#include <stdio.h>
-#include <stdlib.h>
-
-/* OpenSSL headers */
-#include <openssl/bio.h>
-#include <openssl/ssl.h>
-#include <openssl/err.h>
-#include <openssl/engine.h>
- 
-int main(int argc, char **argv)
-{
-    /* Initializing OpenSSL */
-    SSL_load_error_strings();
-    ERR_load_BIO_strings();
-    OpenSSL_add_all_algorithms();
-    
-    /*You can use ENGINE_by_id Function to get the handle of the KAE Accelerator Engine*/
-    ENGINE *e = ENGINE_by_id("kae");
-    /*使能KAE加速引擎异步功能，该功能为可选配置，设置为“0”表示不使能，设置为“1”表示使能，默认使能异步功能*/
-    ENGINE_ctrl_cmd_string(e, "KAE_CMD_ENABLE_ASYNC", "1", 0);
-    ENGINE_init(e);
-    /*指定KAE加速引擎用于RSA加解密，如果初始化时使用ENGINE_set_default_RSA(ENGINE *e);则无需传入e*/
-    RSA *rsa = RSA_new_method(e);
-    /*The user code*/
-    ……
-    
-    ENGINE_free(e);
-    
-}
-```
-
-用户还可以在初始化阶段指定crypto相应算法使用KAE加速引擎，其他算法不需要使用KAE加速引擎，这种方式可减少现有代码的修改量，只需要在初始化的某个阶段设置一下即可。
-
-```c
-int ENGINE_set_default_RSA(ENGINE *e); 
-int ENGINE_set_default_DH(ENGINE *e);
-int ENGINE_set_default_ciphers(ENGINE *e);
-int ENGINE_set_default_digests(ENGINE *e);
-int ENGINE_set_default(ENGINE *e, unsigned int flags);
-```
-
-更多使用API方法请访问[OpenSSL官网文档中心](https://www.openssl.org/docs/manpages.html)。
-
-### 通过OpenSSL/Tongsuo配置文件openssl.cnf调用KAE加解密库
-
-当需要使用OpenSSL配置文件调用KAE时，需要在配置文件openssl.cnf中添加KAE相关配置参数。通过配置文件方式使用KAE，可以使用户的APP在较小的修改量的情况下使用加速器功能。
-
-如下所示，仅需调用一次此初始化API即可完成相应的配置工作：
-
-```c
-OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL); //加载配置文件并初始化
-```
-
->![](public_sys-resources/icon-note.gif) **说明：**
->若加解密库为Tongsuo，使用方法和OpenSSL一致。
->如果用到`openssl req -new -x509`命令生成证书功能，请参见[使用openssl req -new -x509命令生成证书失败](./faq.md#使用openssl-req--new--x509命令生成证书失败)中的方法二完成`openssl.cnf`文件的配置。
-
-新建openssl.cnf需要添加如下配置信息。
-
-```ini
-openssl_conf=openssl_def
-[openssl_def]
-engines=engine_section
-[engine_section]
-kae=kae_section
-[kae_section]
-engine_id=kae
-#openssl版本为1.1.1x
-dynamic_path=/usr/local/lib/engines-1.1/kae.so
-#openssl版本为3.0.x设置为如下路径
-#dynamic_path=/usr/local/lib/engines-3.0/kae.so
-KAE_CMD_ENABLE_ASYNC=1
-KAE_CMD_ENABLE_SM3=1
-KAE_CMD_ENABLE_SM4=1
-default_algorithms=ALL
-init=1
-```
-
->![](public_sys-resources/icon-note.gif) **说明：**
->
->- `KAE_CMD_ENABLE_ASYNC`为可选配置，0表示不使能异步功能，1表示使能异步功能，默认使能。
->- `KAE_CMD_ENABLE_SM3`为可选配置，0表示不使能SM3加速功能，1表示使能SM3加速功能，默认使能。
->- `KAE_CMD_ENABLE_SM4`为可选配置，0表示不使能SM4加速功能，1表示使能SM4加速功能，默认使能。
->- `default_algorithms=ALL`表示所有算法优先查找KAE加速引擎，若引擎不支持，则切换OpenSSL进行计算。
-
-设置`OPENSSL_CONF`环境变量：
+先设置安装目录，再通过 `-provider kae_provider` 加载模块。
 
 ```shell
-export OPENSSL_CONF=/home/app/openssl.cnf  #该路径为openssl.cnf存放路径
+export OPENSSL_MODULES=/usr/local/lib/provider
+openssl list -provider kae_provider -cipher-algorithms
 ```
 
-使用OpenSSL配置文件示例如下：
+输出中的 `@ kae_provider` 表示算法由KAE发布。运行性能测试时，可以用硬件队列的变化确认硬件是否参与计算。具体方法见[安装后测试](./installation_guide.md#安装后测试)。
+
+### 在应用中加载Provider
+
+使用OpenSSL 3.0的EVP接口。以下示例在默认库上下文加载KAE，再获取AES-256-CBC实现。KAE会加载 `default` Provider，并优先选用KAE实现。只需要OpenSSL软件实现时，可在fetch时指定属性 `provider=default`。
 
 ```c
-#include <stdio.h> 
-#include <stdlib.h> 
- 
-/* OpenSSL headers */ 
-#include <openssl/bio.h> 
-#include <openssl/err.h> 
-#include <openssl/engine.h> 
-int main(int argc, char **argv) 
-{ 
-    /* Initializing OpenSSL */  
+#include <openssl/evp.h>
+#include <openssl/provider.h>
 
-    ERR_load_BIO_strings(); 
-    /* Load openssl configure */
-    OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL);
-    ENGINE *e = ENGINE_by_id("kae");
-    /*指定KAE加速引擎用于RSA加解密，如果初始化时使用ENGINE_set_default_RSA(ENGINE *e);则无需传入e*/
-    RSA *rsa = RSA_new_method(e);
-    /*The user code*/ 
-    …… 
+int main(void)
+{
+    OSSL_PROVIDER *kae = OSSL_PROVIDER_load(NULL, "kae_provider");
+    if (kae == NULL)
+        return 1;
 
-    ENGINE_free(e);
-    
+    EVP_CIPHER *cipher = EVP_CIPHER_fetch(NULL, "AES-256-CBC", NULL);
+    int status = cipher == NULL;
+
+    EVP_CIPHER_free(cipher);
+    OSSL_PROVIDER_unload(kae);
+    return status;
 }
 ```
+
+实际加密时，可将获取到的 `cipher` 传给 `EVP_EncryptInit_ex2()` 初始化加密，再释放 `cipher`。
+
+应用使用独立 `OSSL_LIB_CTX` 时，在该上下文中加载 `default` 和 `kae_provider`，并按需将属性 `?provider=kae_provider` 传给EVP fetch接口。
+
+### 通过配置文件加载Provider
+
+若要在应用启动时自动加载KAE Provider，请将以下配置加入应用使用的 `openssl.cnf`。如果文件中已有对应的初始化、Provider或算法属性配置节，将配置项合并到已有的配置节。
+
+```ini
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = provider_sect
+alg_section = evp_properties
+
+[provider_sect]
+default = default_sect
+kae_provider = kae_sect
+
+[default_sect]
+activate = 1
+
+[kae_sect]
+module = /usr/local/lib/provider/kae_provider.so
+activate = 1
+
+[evp_properties]
+default_properties = ?provider=kae_provider
+```
+
+通过 `OPENSSL_CONF` 为应用指定配置文件路径。已使用应用默认配置文件时，直接将内容合入该文件即可。配置中的 `module` 是完整路径，应用可直接用它定位模块。
 
 ### 通过BoringSSL调用KAE加解密库
 
