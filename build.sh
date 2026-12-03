@@ -61,9 +61,9 @@ Description: Build and manage KAE (Kunpeng Accelerator Engine) components.
 Commands:
   General:
     all                     Install all components (excluding gmssl/tongsuo/boringssl)
-    rpmpack                 Build RPM package (excluding gmssl/tongsuo/boringssl)
+    rpmpack                 Build RPM packages (includes kae-provider for the OpenSSL 3 RPM spec)
     debpack                 Build Ubuntu ARM64 packages for the running 6.8 kernel
-    cleanup                 Clean up all components
+    cleanup                 Clean up source-installed components, including the OpenSSL provider
 
   Driver:
     driver                  Install KAE driver
@@ -144,9 +144,12 @@ main() {
             bash ${SCRIPT_DIR}/scripts/buildScript/build_rpm.sh rpmpack
             ;;  
         "cleanup")  
-            echo "Cleanup all"  
-            clear_all_components  
-            rm -rf $KAE_BUILD/*  
+            echo "Cleanup all"
+            local provider_cleanup_rc=0
+            bash "$SCRIPT_DIR/scripts/buildScript/build_provider.sh" ossl_provider clean || provider_cleanup_rc=$?
+            clear_all_components
+            rm -rf "$KAE_BUILD"/*
+            return "$provider_cleanup_rc"
             ;;  
         *)  
             help  

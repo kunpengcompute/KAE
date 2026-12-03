@@ -993,6 +993,35 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
      libnuma.so.1 => /usr/lib64/libnuma.so.1 (0x0000ffff84809000)
     ```
 
+### 安装 OpenSSL 3 Provider
+
+在 aarch64 环境使用 openEuler 24.03 RPM spec 构建 Provider 包。打包环境需安装系统 OpenSSL 3.x 及配套的 `openssl-devel`，并准备匹配目标内核的 `kernel-devel`。OpenSSL 1.1.1 的 RPM spec 不生成 Provider 包。
+
+1. 在 `kae2_provider` 分支的源码根目录打包，并检查生成的包。
+
+    ```shell
+    bash build.sh rpmpack
+    rpm -qpl kae_build/kae-provider-*.aarch64.rpm
+    ```
+
+    文件列表应包含 `/usr/local/lib/provider/kae_provider.so`。
+
+2. 使用同一次构建的驱动包和 Provider 包安装。仅使用 Provider 时，无需安装 `kae-openssl` Engine 包。
+
+    ```shell
+    dnf install ./kae_build/kae-driver-*.aarch64.rpm ./kae_build/kae-provider-*.aarch64.rpm
+    ```
+
+3. 确认 OpenSSL 能加载该模块。
+
+    ```shell
+    export OPENSSL_MODULES=/usr/local/lib/provider
+    export LD_LIBRARY_PATH=/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+    /usr/bin/openssl list -provider kae_provider -providers
+    ```
+
+    列表中出现 `kae_provider` 表示加载成功。
+
 ## 安装后测试
 
 ### KAE加解密库测试
@@ -1612,7 +1641,7 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
 
    方式一：一键卸载
 
-   通过`sh build.sh cleanup`命令一键式卸载默认安装路径的KAE组件。
+   在原源码构建目录执行 `bash build.sh cleanup`，卸载并清理源码安装的 KAE 组件，包括 Provider。RPM 管理的 Provider 模块不会由该命令卸载。
    
    方式二：非一键卸载式
 
@@ -1681,6 +1710,8 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
         ```
 
 **卸载RPM安装的KAE2.0<a name="section963562418918"></a>**
+
+若安装了 `kae-provider`，先停止使用它的应用并执行 `rpm -e kae-provider`，再卸载依赖的 `kae-driver`。
 
 1. 使用SSH远程登录工具，以root账号进入Linux操作系统命令行界面。
 

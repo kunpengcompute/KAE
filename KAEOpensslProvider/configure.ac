@@ -27,7 +27,7 @@ AC_SUBST(with_openssl_install_dir)
 
 AC_SUBST([includes_openssl], ["-I\$(with_openssl_install_dir)/include"])
 
-PKG_CHECK_MODULES(WD, libwd libwd_crypto, [-L/usr/local/lib -L$(AM_LDFLAGS)], [with_wd=yes], [with_wd=no])
+PKG_CHECK_MODULES([WD], [libwd libwd_crypto], [with_wd=yes])
 AM_CONDITIONAL(HAVE_WD, [test "$with_wd" != "no"])
 
 PKG_CHECK_MODULES(libcrypto, libcrypto < 3.0 libcrypto >= 1.1,
