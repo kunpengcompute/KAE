@@ -1,5 +1,9 @@
 # KAE鲲鹏加速引擎介绍
 
+简体中文|[English](../KAE/README_EN.md)
+
+本文档介绍KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎），并提供学习文档与版本说明入口，适用于需要使用KAE的用户。
+
 ## 最新消息
 
 - \[2026-12-30\]：新增kae2_provider分支，支持在OpenSLL 3.0.x版本通过provider机制提供硬件加速能力。
