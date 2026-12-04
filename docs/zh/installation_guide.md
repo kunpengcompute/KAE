@@ -29,7 +29,7 @@ status:"stable"
 >![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >- 非虚拟化场景使用加速器建议关闭SMMU，开启SMMU会影响加速器性能，具体操作请参考《[BIOS 参数参考（鲲鹏920处理器）](https://support.huawei.com/enterprise/zh/doc/EDOC1100088653/ca8d53c6)》。
->- KAEZstd、KAELz4和KAESnappy目前仅支持在鲲鹏920新型号处理器及鲲鹏950处理器上使用。不同处理器型号支持的加密/压缩算法存在不同，详情请参考《README》中的“[算法支持与规格](../../README.md#算法支持与规格)”内容。
+>- KAEZstd、KAELz4和KAESnappy目前仅支持在鲲鹏920新型号处理器及鲲鹏950处理器上使用。不同处理器型号支持的加密/压缩算法存在不同，详情请参考《项目介绍》中的“[算法支持与规格](../../README.md#算法支持与规格)”内容。
 >- 鲲鹏950处理器仅支持使用KAE2.0。
 
 **软件包的获取与已验证环境<a name="section1796432494313"></a>**

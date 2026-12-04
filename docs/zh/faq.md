@@ -174,13 +174,13 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
 1. 内核版本和内核开发包版本不一致导致内核安装失败。（包括小版本号）
   
-     uname -r 查看内核版本 rpm -qa | grep kernel-devel 查看内核开发包版本
+     >uname -r 查看内核版本 rpm -qa | grep kernel-devel 查看内核开发包版本
   
      解决办法：安装和内核版本一致的开发包。
   
 2. 缺少license导致加载失败
   
-     lspci | grep HPRE lspci | grep SEC lspci | grep ZIP
+     >lspci | grep HPRE lspci | grep SEC lspci | grep ZIP
   
      解决办法：鲲鹏920处理器申请License安装；鲲鹏920新型号处理器更新免License版本BIOS。
 
@@ -351,11 +351,11 @@ find / -name "openssl.cnf"
                 make install
                 ```
 
-                ![配置OpenSLL命令执行结果](figures/zh-cn_image_0000002515116470.png)
+                ![配置OpenSSL命令执行结果](figures/zh-cn_image_0000002515116470.png)
 
                 ![make命令](figures/zh-cn_image_0000002546836309.png)
 
-                ![安装OpenSLL的命令执行结果](figures/zh-cn_image_0000002515276386.png)
+                ![安装OpenSSL的命令执行结果](figures/zh-cn_image_0000002515276386.png)
 
         2. 配置OpenSSL环境变量。
 
@@ -792,7 +792,7 @@ KAE Provider加载失败。
     openssl list -provider kae_provider -providers
     ```
 
-    列表中出现 `kae_provider`，表示模块加载成功。
+    列表中出现`kae_provider`，表示模块加载成功。
 3. 如果模块文件已存在但仍加载失败，运行`ldd "$OPENSSL_MODULES/kae_provider.so"`检查依赖。如果`libwd.so.2`或`libwd_crypto.so.2`显示`not found`，将UADK库的实际安装目录加入`LD_LIBRARY_PATH`。以下以`/usr/local/lib`为例。
 
     ```shell
