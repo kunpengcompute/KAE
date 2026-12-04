@@ -26,7 +26,7 @@ status:"stable"
 |iBMC|V365及以上版本|
 |BIOS|V105及以上版本|
 
->![](public_sys-resources/icon-note.gif) **说明：**
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >- 非虚拟化场景使用加速器建议关闭SMMU，开启SMMU会影响加速器性能，具体操作请参考《[BIOS 参数参考（鲲鹏920处理器）](https://support.huawei.com/enterprise/zh/doc/EDOC1100088653/ca8d53c6)》。
 >- KAEZstd、KAELz4和KAESnappy目前仅支持在鲲鹏920新型号处理器及鲲鹏950处理器上使用。不同处理器型号支持的加密/压缩算法存在不同，详情请参考《README》中的“[算法支持与规格](../../README.md#算法支持与规格)”内容。
@@ -38,10 +38,10 @@ status:"stable"
 
 |软件包类型|适配的OS|适配的OpenSSL版本|获取方式|
 |--|--|--|--|
-|源码包|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|<ul><li>OpenSSL 1.1.1x系列</li><li>OpenSSL 3.0.x系列</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|[获取链接](https://gitcode.com/boostkit/KAE)|
-|RPM包|openEuler 22.03 LTS SP1/SP2/SP3/SP4|OpenSSL 1.1.1x系列|[获取链接](https://gitcode.com/boostkit/KAE/releases)<br>若KAE代码仓没有相应OS的RPM，请参考[方式二：RPM包安装制作RPM包](#方式二rpm包安装)。|
+|源码包|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|<ul><li>OpenSSL 1.1.1x系列</li><li>OpenSSL 3.0.x系列</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|[源码包下载链接](https://gitcode.com/boostkit/KAE)|
+|RPM包|openEuler 22.03 LTS SP1/SP2/SP3/SP4|OpenSSL 1.1.1x系列|[RPM包下载链接](https://gitcode.com/boostkit/KAE/releases)<br>若KAE代码仓没有相应OS的RPM，请参考[方式二：RPM包安装制作RPM包](#方式二rpm包安装)。|
 
->![](public_sys-resources/icon-note.gif) **说明：**
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >- openEuler 22.03 LTS SP1仅支持KAE v2.0.3及以前版本。
 >- KAE2.0在4.19内核下仅支持通过UADK、OpenSSL/Tongsuo/BoringSSL、Zlib、ZSTD、LZ4、Snappy、Gzip等用户态接口使用，不支持Linux内核crypto API中的加解密及压缩/解压缩接口、dm-crypt、SM4-XTS等内核态接口。
@@ -57,7 +57,7 @@ status:"stable"
 
 由于KAE是针对硬件的加速解决方案，因此安装KAE前请正确安装相应的License，License安装成功之后，操作系统才能识别到加速器设备。
 
->![](public_sys-resources/icon-note.gif) **说明：**
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >- 鲲鹏服务器K系列硬件KAE加速引擎已默认开启，无需申请License。
 >- 鲲鹏920新型号处理器在BIOS升级至21.23及更新版本的情况下，可实现免License使用KAE加速引擎。
@@ -66,7 +66,7 @@ status:"stable"
 
 2. 安装成功后，通过**lspci**命令查看操作系统是否有加速器设备，如下所示。
 
-    >![](public_sys-resources/icon-note.gif) **说明：**
+    >![note](public_sys-resources/icon-note.gif) **说明：**
     >不同的操作系统**lspci**查到的加速器描述信息可能不同，除了通过关键字进行过滤，用户还可以查看是否存在HPRE/SEC/ZIP等具体型号加速器的sbdf号信息。
 
     1. 查看是否存在高性能RSA加速引擎HPRE。
@@ -114,7 +114,7 @@ status:"stable"
 
 KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的Engine版本。
 
->![](public_sys-resources/icon-note.gif) **说明：**
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >若需使用非系统自带的OpenSSL/Tongsuo，请在OpenSSL/Tongsuo安装步骤中指定安装路径，并在后续源码安装的“[6](#方式一源码安装)”步骤传入该路径。
 
@@ -160,7 +160,7 @@ KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的E
 
 **安装步骤<a name="section1426493710530"></a>**
 
->![](public_sys-resources/icon-note.gif) **说明：**
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >安装Provider前用 `openssl version` 确认OpenSSL为3.0.x。已有该版本和对应开发头文件时，可以跳过OpenSSL安装。
 
@@ -168,7 +168,7 @@ KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的E
 
     OpenSSL源码包下载：[1.1.1x系列](https://openssl-library.org/source/old/1.1.1/index.html)、[3.0.x系列](https://openssl-library.org/source/old/3.0/index.html)、[Tongsuo 8.4.0](https://github.com/Tongsuo-Project/Tongsuo/tags)。
 
-    >![](public_sys-resources/icon-note.gif) **说明：**
+    >![note](public_sys-resources/icon-note.gif) **说明：**
     >
     >Tongsuo通过**speed**命令调用自定义Engine时，在完成加解密任务后，无法释放相关资源，报段错误。该问题已在上游社区提[issue](https://github.com/Tongsuo-Project/Tongsuo/issues/688)，使用时需先合入补丁再编译。
 
@@ -195,7 +195,7 @@ KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的E
             ./config --prefix=/opt/tongsuo
             ```
 
-    >![](public_sys-resources/icon-note.gif) **说明：**
+    >![note](public_sys-resources/icon-note.gif) **说明：**
     >
     >该步骤会根据编译平台及环境自动生成Makefile文件，可以通过“./config --prefix”指定安装路径，“-Wl,-rpath”参数指定OpenSSL运行时依赖libcrypto、libssl库的路径。
 
@@ -270,7 +270,7 @@ KAE提供基于openEuler 22.03 LTS SP3的预构建容器镜像，镜像内已包
     docker exec -it kae_container bash
     ```
 
->![](public_sys-resources/icon-note.gif) **说明：**
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >- 镜像内已内置gcc、make、cmake、kernel-devel、libtool、numactl-devel、openssl-devel、lz4-devel、zstd-devel、libunwind-devel、chrpath等编译依赖（均安装于系统默认目录），并预置了位于/opt/gtest目录的Googletest 1.11.0源码。
 >- 预构建镜像与Dockerfile均基于openEuler 22.03 LTS SP3制作。若需在源码安装支持的其他OS（请参见[KAE软件包的获取与已验证环境](#KAE软件包的获取与已验证环境)）上搭建编译环境，可自行制作镜像：将Dockerfile中FROM指令的基础镜像替换为目标OS的基础镜像，并根据目标OS的软件源调整依赖安装命令，随后按照本节步骤构建和使用镜像即可。
@@ -296,14 +296,14 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
 **前提条件<a name="section14710172717351"></a>**
 
 - 安装前系统环境已满足[环境要求](#环境要求)中的要求。
-- 使用 `openssl version` 确认OpenSSL为3.0.x，并安装同版本的开发头文件。
+- 使用`openssl version`确认OpenSSL为3.0.x，并安装同版本的开发头文件。
 - 使用以下命令安装相关依赖。
 
     ```bash
     yum install -y make kernel-devel-`uname -r` libtool numactl-devel openssl-devel lz4-devel libzstd-devel chrpath cmake libunwind-devel patch
     ```
 
-- 当Provider安装目录与 `openssl version -m` 显示的默认模块目录不同时，设置 `OPENSSL_MODULES`。
+- 当Provider安装目录与`openssl version -m`显示的默认模块目录不同时，设置 `OPENSSL_MODULES`。
 
     ```shell
     export OPENSSL_MODULES=/usr/local/lib/provider
@@ -318,27 +318,27 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
 **安装步骤<a name="section1415911025615"></a>**
 
 1. 使用远程登录工具，以root账号进入Linux操作系统命令行界面。
-2. 获取含 `KAEOpensslProvider` 的KAE源码，解压或检出后进入源码根目录。
+2. 获取含`KAEOpensslProvider`的KAE源码，解压或检出后进入源码根目录。
 
     ```shell
     KAE_PATH="$PWD"
     ```
 
-3. （可选）使用独立安装的OpenSSL时，将其 `bin` 加入 `PATH`，并使用同一安装目录下的动态库。<a name="openssl_install_path"></a>
+3. （可选）使用独立安装的OpenSSL时，将其`bin`加入`PATH`，并使用同一安装目录下的动态库。<a name="openssl_install_path"></a>
 
-    将下方命令中的 `/path/to/openssl` 替换为目标OpenSSL的安装目录。如果目标版本已在 `PATH` 中，执行以下命令查看可执行文件的实际路径。
+    将下方命令中的`/path/to/openssl`替换为目标OpenSSL的安装目录。如果目标版本已在 `PATH`中，执行以下命令查看可执行文件的实际路径。
 
     ```shell
     readlink -f "$(command -v openssl)"
     ```
 
-    去掉回显末尾的 `/bin/openssl` 即可得到安装目录。以下回显对应的安装目录为 `/usr/local/ssl3_0`。
+    去掉回显末尾的`/bin/openssl`即可得到安装目录。以下回显对应的安装目录为`/usr/local/ssl3_0`。
 
     ```output
     /usr/local/ssl3_0/bin/openssl
     ```
 
-    如果目标版本尚未加入 `PATH`，使用安装OpenSSL时通过 `./config --prefix` 指定的目录。
+    如果目标版本尚未加入`PATH`，使用安装OpenSSL时通过`./config --prefix`指定的目录。
 
     ```shell
     export PATH=/path/to/openssl/bin:$PATH
@@ -387,7 +387,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
             uacce                 262144  1 hisi_qm
             ```
 
-        >![](public_sys-resources/icon-note.gif) **说明：** 
+        >![note](public_sys-resources/icon-note.gif) **说明：** 
         >
         >- 若安装驱动或重启设备后查询不到设备文件，可能是操作系统自带加速驱动导致，可以卸载驱动后重新加载；或在启动脚本rc.local中加上重新加载驱动命令，以确保重启设备后能正常加载加速器驱动。
         >- 以下命令以hisi\_sec2为例重新加载：
@@ -403,13 +403,13 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
 5. 安装UADK框架。
     1. 执行安装UADK框架的脚本命令。
 
-        ```bash        
+        ```bash
         sh build.sh uadk
         ```
 
         UADK框架中包含了用户态驱动，用户态驱动动态库文件为libwd.so、libwd\_crypto.so等。UADK默认安装路径为“/usr/include/uadk”，动态库文件在“/usr/local/lib”下。
 
-        >![](public_sys-resources/icon-note.gif) **说明：** 
+        >![note](public_sys-resources/icon-note.gif) **说明：** 
         >
         >若执行安装UADK命令后失败，提示缺少头文件，则安装相关依赖包后重新执行安装命令即可。
 
@@ -442,7 +442,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
     bash build.sh ossl_provider
     ```
 
-    脚本默认使用 `PATH` 中的OpenSSL，也可以用 `bash build.sh ossl_provider /path/to/openssl` 指定安装路径。编译产物为 `KAEOpensslProvider/src/.libs/kae_provider.so`，安装位置为 `/usr/local/lib/provider/kae_provider.so`。
+    脚本默认使用`PATH`中的OpenSSL，也可以用`bash build.sh ossl_provider /path/to/openssl`指定安装路径。编译产物为`KAEOpensslProvider/src/.libs/kae_provider.so`，安装位置为`/usr/local/lib/provider/kae_provider.so`。
 
 7. 使用编译时选定的OpenSSL检查模块是否能加载。
 
@@ -450,11 +450,11 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
     openssl list -provider kae_provider -providers
     ```
 
-    列表出现 `kae_provider` 表示加载成功。
+    列表出现`kae_provider`表示加载成功。
 
 8. 编译安装KAEZlib加速库。
 
-    >![](public_sys-resources/icon-notice.gif) **须知：**    
+    >![note](./public_sys-resources/icon-note.gif) **说明**
     >在完成KAEZlib加速库的安装后，可以结合自身需求进行KAEGzip解压缩工具的编译安装，该解压缩工具集成了KAE硬加速接口，使用户能够更加便捷地使用鲲鹏硬加速模块进行文件的压缩和解压操作。
 
     1. 编译安装。
@@ -672,11 +672,11 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
 
 ## 方式二：RPM包安装
 
-本节的 `kae-openssl` RPM包适用于OpenSSL 1.1.1x Engine。OpenSSL 3.0.x Provider请使用[源码安装](#方式一源码安装)。
+本节的`kae-openssl`RPM包适用于OpenSSL 1.1.1x Engine。OpenSSL 3.0.x Provider请使用[源码安装](#方式一源码安装)。
 
 KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密算法需要安装kae-driver和kae-openssl，使用KAEZip相关算法需要安装kae-driver和kae-zip。推荐使用源码的方式来安装KAE2.0，如需在openEuler以外的其他OS上通过RPM包方式安装KAE2.0，则需要通过源码制作RPM包再安装。若需要升级KAE版本，请先卸载旧版本再进行新版本的安装。
 
->![](public_sys-resources/icon-note.gif) **说明：**
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >目前KAE2.0的RPM包是基于指定tag点、特定OS制作的，不具备KAE2.0的最新特性和OS的通用性。
 
@@ -752,7 +752,7 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
     hisi_zip modules installed
     ```
 
-    >![](public_sys-resources/icon-note.gif) **说明：** 
+    >![note](public_sys-resources/icon-note.gif) **说明：** 
     >若安装驱动或重启设备后查询不到设备文件，可能是操作系统自带加速驱动导致，可以卸载驱动后重新加载；或在启动脚本rc.local中加上重新加载驱动命令，以确保重启设备后能正常加载加速器驱动。以下命令以hisi\_sec2为例重新加载：
     >
     >```bash
@@ -918,7 +918,7 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
     lrwxrwxrwx.  1 root root 0 Dec  5 18:59 hisi_zip-5 -> ../../devices/pci0000:b4/0000:b4:00.0/0000:b5:00.0/uacce/hisi_zip-5
     ```
 
-3. 使用 `openssl speed -engine kae rsa2048` 验证OpenSSL 1.1.1x Engine RPM包，并在运行期间查看HPRE队列。
+3. 使用`openssl speed -engine kae rsa2048`验证OpenSSL 1.1.1x Engine RPM包，并在运行期间查看HPRE队列。
 
     ```shell
     watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
@@ -999,7 +999,7 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
 
 #### 功能测试
 
-在源码根目录执行。将 `OPENSSL_PREFIX` 设为编译Provider时所用OpenSSL的安装目录。例如，使用 `/usr/bin/openssl` 时填写 `/usr`。查找方法见[设置OpenSSL环境变量](#openssl_install_path)。
+在源码根目录执行。将`OPENSSL_PREFIX`设为编译Provider时所用OpenSSL的安装目录。例如，使用`/usr/bin/openssl`时填写`/usr`。查找方法请参见[设置OpenSSL环境变量](#openssl_install_path)。
 
 ```shell
 export OPENSSL_PREFIX=/path/to/openssl
@@ -1016,7 +1016,7 @@ bash KAEOpensslProvider/test/func/run_provider_parallel.sh
 
 #### 性能测试
 
-使用编译 Provider 时所用的 OpenSSL。在测速终端设置 `OPENSSL_MODULES`，使其指向 `kae_provider.so` 所在目录。以下示例使用源码安装的默认路径。
+使用编译Provider时所用的OpenSSL。在测速终端设置`OPENSSL_MODULES`，使其指向 `kae_provider.so`所在目录。以下示例使用源码安装的默认路径。
 
 ```shell
 export OPENSSL_MODULES=/usr/local/lib/provider
@@ -1024,7 +1024,7 @@ openssl speed -provider kae_provider -evp aes-256-cbc
 openssl speed -provider kae_provider rsa2048
 ```
 
-同一命令省略 `-provider kae_provider` 可测软件基线，前提是当前OpenSSL配置未自动加载KAE。两组测试都使用 `openssl speed` 的默认参数。
+同一命令省略`-provider kae_provider`可测软件基线，前提是当前OpenSSL配置未自动加载KAE。两组测试都使用`openssl speed`的默认参数。
 
 在另一个终端按算法选择一条命令观察队列。AES、SM4、SM3和MD5查看SEC设备，RSA、SM2和DH查看HPRE设备。
 
@@ -1039,7 +1039,7 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
 
 用户安装KAEZlib后，可以通过本节提供的操作步骤测试压缩库功能和性能。
 
->![](public_sys-resources/icon-notice.gif) **须知：** 
+>![note](./public_sys-resources/icon-note.gif) **说明**
 >测试步骤需要在源码目录下操作。若KAE是通过RPM包方式安装，则在执行测试之前需要下载并解压KAE源码。
 
 1. 进入测试目录。
@@ -1731,5 +1731,4 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
 
 |文档版本|发布日期|修改说明|
 |---|---|---|
-|02|2026-09-10| 第二次正式发布。<br>文档优化：补充摘要、缩略语、修订记录、更多功能等内容，优化特性简介、环境部署、源码安装KAE、使用KAE加解密库、使用KAE压缩库等章节描述。|
-|01|2026-06-30| 第一次正式发布。<br>文档内容继承上个版本未进行修改，跟随鲲鹏BoostKit 26.1.RC1版本发布文档。|
+|01|2026-12-30| 第一次正式发布。|

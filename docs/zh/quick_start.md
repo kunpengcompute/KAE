@@ -7,7 +7,7 @@ status:"stable"
   
 # 快速入门
 
-本文介绍如何在OpenSSL 3.0.x上安装KAE Provider，并用 `openssl speed` 验证SEC和HPRE加速。
+本文档介绍如何在OpenSSL 3.0.x上安装KAE Provider，并用`openssl speed`验证SEC和HPRE加速。
 
 ## 特性简介
 
@@ -29,9 +29,9 @@ sudo bash build.sh uadk
 sudo bash build.sh ossl_provider
 ```
 
-脚本默认使用 `PATH` 中的OpenSSL。使用独立安装的OpenSSL时，运行 `sudo bash build.sh ossl_provider /path/to/openssl`，后续命令使用该目录下的 `bin/openssl`。
+脚本默认使用`PATH`中的OpenSSL。使用独立安装的OpenSSL时，运行`sudo bash build.sh ossl_provider /path/to/openssl`，后续命令使用该目录下的`bin/openssl`。
 
-安装产物为 `/usr/local/lib/provider/kae_provider.so`。当模块目录与 `openssl version -m` 显示的默认目录不同时，设置 `OPENSSL_MODULES`。
+安装产物为`/usr/local/lib/provider/kae_provider.so`。当模块目录与`openssl version -m` 显示的默认目录不同时，设置 `OPENSSL_MODULES`。
 
 ```shell
 export OPENSSL_MODULES=/usr/local/lib/provider
@@ -46,7 +46,7 @@ openssl speed -provider kae_provider -evp aes-256-cbc
 openssl speed -provider kae_provider rsa2048
 ```
 
-AES-256-CBC 测试 SEC，RSA-2048 测试 HPRE。KAE Provider在默认上下文中加载 `default` Provider，并优先使用KAE提供的算法。检查硬件队列和运行功能测试的方法见[安装后测试](./installation_guide.md#安装后测试)。模块加载失败时，参见 [KAE Provider 加载失败](./faq.md#kae-provider加载失败)。
+AES-256-CBC 测试SEC，RSA-2048测试HPRE。KAE Provider在默认上下文中加载`default` Provider，并优先使用KAE提供的算法。检查硬件队列和运行功能测试的方法见[安装后测试](./installation_guide.md#安装后测试)。模块加载失败时，请参见[KAE Provider 加载失败](./faq.md#kae-provider加载失败)查看解决办法。
 
 ## 使用KAE压缩库
 
@@ -58,7 +58,7 @@ sudo bash build.sh zlib
 
 1. 进入性能测试目录。
 
-    ```bash    
+    ```bash
     cd $KAE_PATH/KAEZlib/test/perftest
     ```
 
@@ -163,5 +163,4 @@ sudo bash build.sh zlib
 
 |文档版本|发布日期|修改说明|
 |---|---|---|
-|02|2026-09-10| 第二次正式发布。<br>文档优化：补充摘要、缩略语、修订记录、更多功能等内容，优化特性简介、环境部署、源码安装KAE、使用KAE加解密库、使用KAE压缩库等章节描述。|
-|01|2026-06-30| 第一次正式发布。<br>文档内容继承上个版本未进行修改，跟随鲲鹏BoostKit 26.1.RC1版本发布文档。|
+|01|2026-12-30| 第一次正式发布。|

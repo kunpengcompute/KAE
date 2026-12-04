@@ -8,9 +8,9 @@ KAE部分算法在使用过程中的限制如下所示：
 
 - 如果用户未购买KAE加速引擎许可证，建议用户不要通过KAE加速引擎调用相应算法，否则会影响OpenSSL加密算法的性能。
 - SM4-XTS模式仅支持内核态使用，具体使用方法请参见[使用KAE提升SM4-XTS算法性能](#使用kae提升sm4-xts算法性能)。
-- SM4同步性能在小包场景下（包长小于2K）性能比异步性能更优。如果使用场景多为小包场景，推荐使用同步模型。
+- SM4同步性能在小包场景下（包长小于2K）性能比异步性能更优。如果使用场景多为小包场景，推荐使用同步模式。
 - AES已在aarch64平台上实现软件指令集加速，硬件加速在中包或大包场景下（包长16K\~256K）异步性能相比OpenSSL才具明显优势，推荐在该场景下使用硬加速。
-- SM4、AES异步模式支持数据长度为256KB及以下，数据长度大于256KB将自动切换同步模式。
+- SM4、AES异步模式支持数据长度为256kB及以下，数据长度大于256KB将自动切换同步模式。
 - MD5算法无法防止碰撞攻击，不适用于安全性认证，如SSL公开密钥认证或数字签名等用途。
 - 压缩解压算法支持Zlib/Gzip、ZSTD、LZ4及Snappy。
 
@@ -43,8 +43,8 @@ KAE部分算法在使用过程中的限制如下所示：
 
 1. 请参见《[Nginx 移植指南](https://www.hikunpeng.com/document/detail/zh/kunpengwebs/ecosystemEnable/Nginx/kunpengnginx_02_0001.html)》使用源码编译方式安装Nginx，并完成Nginx的HTTPS功能的配置。
 
-    >![](public_sys-resources/icon-note.gif) **说明：**
-    >不同算法套件测试得到的性能数据存在差异，您需要根据实际情况进行算法套件的配置，若算法套件中某算法KAE不支持，则调用OpenSSL软算接口。
+    >![note](public_sys-resources/icon-note.gif) **说明：**
+    >不同算法套件测试得到的性能数据存在差异，用户需要根据实际情况进行算法套件的配置，若算法套件中某算法KAE不支持，则调用OpenSSL软算接口。
 
 2. 请参见《[httpress 测试指导](https://www.hikunpeng.com/document/detail/zh/kunpengwebs/testguide/tstg/kunpenghttpress_06_0001.html)》使用源码编译方式安装并验证httpress。
 
@@ -63,7 +63,7 @@ KAE部分算法在使用过程中的限制如下所示：
     ./httpress -n 500000 -c 100 -t 100 https://127.0.0.1:20000/index.html
     ```
 
-    ![](figures/zh-cn_image_0000002546836243.png)
+    ![note](figures/zh-cn_image_0000002546836243.png)
 
 **使用硬算测试Nginx的性能<a name="section183186437221"></a>**
 
@@ -89,7 +89,7 @@ KAE部分算法在使用过程中的限制如下所示：
     ./httpress -n 500000 -c 100 -t 100 https://127.0.0.1:20000/index.html
     ```
 
-    ![](figures/zh-cn_image_0000002546836241.png)
+    ![使用KAE加速器时的性能数据结果](figures/zh-cn_image_0000002546836241.png)
 
     在测试的同时，重新开启一个终端窗口，执行**cat /sys/class/uacce/hisi\_hpre-\*/attrs/available\_instances**命令，可以看到显示结果从256变为255，说明已经消耗掉了一个硬算队列，测试执行完后数值恢复到256，说明KAE加速器已经生效。
 
@@ -99,10 +99,10 @@ KAE部分算法在使用过程中的限制如下所示：
 
 原Engine案例记录的软件吞吐量为6939 rps，硬件吞吐量为12262 rps。Provider吞吐量按上述步骤实测。
 
->![](public_sys-resources/icon-note.gif) **说明：**
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >- 不同算法套件测试得到的性能数据存在差异，请以实际选择的算法套件测试结果为准。
->- 使用 `openssl req -new -x509` 生成证书时，请保留原有的请求参数。参见[证书生成问题](./faq.md#使用openssl-req--new--x509命令生成证书失败)。
+>- 使用 `openssl req -new -x509` 生成证书时，请保留原有的请求参数。请参见[证书生成问题](./faq.md#使用openssl-req--new--x509命令生成证书失败)。
 
 ### 使用KAE提升SM4-XTS算法性能
 
@@ -265,7 +265,7 @@ dm-crypt算法注册在crypto模块中，hisi\_sec2驱动安装后，SM4-XTS算�
     └─sx_disk      254:2    0 278.5G  0 crypt /home/sec_test
     ```
 
-10. <a name="li3196911104520"></a>“/home”目录下查看分区/磁盘加密详细信息。
+10. <a name="li3196911104520"></a>在“/home”目录下查看分区/磁盘加密详细信息。
 
     ```shell
     cryptsetup status /dev/mapper/sx_disk
@@ -292,7 +292,7 @@ dm-crypt算法注册在crypto模块中，hisi\_sec2驱动安装后，SM4-XTS算�
 
 1. 卸载分区/磁盘的挂载目录。
 
-    >![](public_sys-resources/icon-note.gif) **说明：**
+    >![note](public_sys-resources/icon-note.gif) **说明：**
     >执行指令前，用户必须先退出挂载目录。
     >当有多个分区/磁盘挂载时，需要多次执行该命令进行目录卸载。
 
@@ -385,26 +385,26 @@ KAE支持在KVM（Kernel-based Virtual Machine）虚拟机中使用，使用前�
 
 加速器设备遵循PCIe（Peripheral Component Interconnect Express）规范，在操作系统内呈现为PCIe设备，并支持SR-IOV（Single Root I/O Virtualization）能力。每个加速器提供了1024个队列，单个PF（Physical Function）默认使用256个队列，其余768个队列预留给VF（Virtual Function）使用。VF队列数量 = \(1024-PF队列数量\) / VF个数，余数队列会加到最后一个VF上。
 
-不能直接把PF直通给虚拟机使用， 需要把PF虚拟化出多个VF供虚拟机使用。
+不能直接把PF直通给虚拟机使用，需要把PF虚拟化出多个VF供虚拟机使用。
 
 **在HostOS上进行虚拟化配置<a name="section19621152014528"></a>**
 
-1. 查询HostOS环境中安装的加速器和对应的bdf号。
+1. 查询HostOS环境中安装的加速器和对应的BDF号。
 
     ```shell
     ls -al /sys/class/uacce
     ```
 
-    ![](figures/zh-cn_image_0000002515276330.jpg)
+    ![查询HostOS环境中安装的加速器和对应的BDF号结果](figures/zh-cn_image_0000002515276330.jpg)
 
-2. 虚拟化加速器VF（以hisi\_sec设备为例，各虚拟出3个VF，对应hisi\_sec - 8 \~ hisi\_sec - 13）。
+2. 虚拟化加速器VF（以hisi\_sec设备为例，各虚拟出3个VF，对应hisi\_sec-8 \~ hisi\_sec-13）。
 
     ```shell
     echo 3 > /sys/devices/pci0000:74/0000:74:01.0/0000:76:00.0/sriov_numvfs
     echo 3 > /sys/devices/pci0000:b4/0000:b4:01.0/0000:b6:00.0/sriov_numvfs
     ```
 
-    ![](figures/zh-cn_image_0000002515116398.jpg)
+    ![虚拟化加速器VF（以hisi\_sec设备为例，各虚拟出3个VF，对应hisi\_sec-8 \~ hisi\_sec-13）结果](figures/zh-cn_image_0000002515116398.jpg)
 
 **在虚拟机上配置加速器<a name="section76221320165215"></a>**
 
@@ -457,10 +457,10 @@ KAE支持在KVM（Kernel-based Virtual Machine）虚拟机中使用，使用前�
         </hostdev>
         ```
 
-    >![](public_sys-resources/icon-note.gif) **说明：**
-    >- 本文给虚拟机配置的VF是hisi\_sec-8，对应的编码是：hisi\_sec-8 -\> ../../devices/pci0000:74/0000:74:01.0/0000:**76:00.1**/uacce/hisi\_sec-8。虚拟机xml配置的数据来自于编码里的“76:00.1”，bus对应“76”，slot对应“00”，function对应“1”，而且这些数据都是16进制的，所以要加上“0x”。
-    >- 本文只给虚拟化并配置了SEC设备，所以虚拟机安装完成后，只有这个SEC设备可用。如果虚拟机需要zip或者HPRE设备，请参考操作SEC设备的方式进行增加。
-    >- hisi\_sec设备SBDF号以0000:7x:xx.x，其对应CPU0上设备；以0000:bx:xx.x为开头，对应CPU1上设备。
+    >![note](public_sys-resources/icon-note.gif) **说明：**
+    >- 本文给虚拟机配置的VF是hisi\_sec-8，对应的编码是：hisi\_sec-8 -\> ../../devices/pci0000:74/0000:74:01.0/0000:**76:00.1**/uacce/hisi\_sec-8。虚拟机XML配置的数据来自于编码里的“76:00.1”，bus对应“76”，slot对应“00”，function对应“1”，而且这些数据都是16进制的，所以要加上“0x”。
+    >- 本文只给虚拟机虚拟化并配置了SEC设备，所以虚拟机安装完成后，只有这个SEC设备可用。如果虚拟机需要zip或者HPRE设备，请参考操作SEC设备的方式进行增加。
+    >- hisi\_sec设备SBDF号以0000:7x:xx.x为开头，其对应CPU0上设备；以0000:bx:xx.x为开头，对应CPU1上设备。
     >- 为保证性能稳定，推荐虚拟机上核选取对应CPU上的core，同时VF也选择对应加速器上虚拟出来的VF。
     >- HostOS对单个虚拟机上VF挂载个数存在上限，默认为11个。
 
@@ -470,11 +470,11 @@ KAE支持在KVM（Kernel-based Virtual Machine）虚拟机中使用，使用前�
     virsh start vm1
     ```
 
-    >![](public_sys-resources/icon-note.gif) **说明：**
+    >![note](public_sys-resources/icon-note.gif) **说明：**
     >
     >如果启动虚拟机失败，并提示“Unknown PCI header type '127'”，则需要对挂载的VF进行解绑操作，然后重新启动虚拟机。
     >
-    >![](figures/zh-cn_image_0000002546796253.jpg)
+    >![启动虚拟机失败的结果](figures/zh-cn_image_0000002546796253.jpg)
     >
     >```shell
     >echo 0000:76:00.1 > /sys/bus/pci/drivers/hisi_sec/unbind
@@ -518,7 +518,7 @@ KAE支持在KVM（Kernel-based Virtual Machine）虚拟机中使用，使用前�
 
     如果虚拟机中挂载的是hisi_hpre或hisi_zip设备，请将命令中的`hisi_sec-0`替换为虚拟机内实际查询到的设备名。
 
-    >![](public_sys-resources/icon-note.gif) **说明：**
+    >![note](public_sys-resources/icon-note.gif) **说明：**
     >- 该功能用于在虚拟机内通过VF查看HostOS上PF设备的硬件故障隔离状态。
     >- VF设备的`isolate`表示当前硬件故障隔离状态，`isolate_strategy`表示从PF同步到VF的硬件故障隔离阈值。
 
@@ -530,13 +530,13 @@ KAE支持在Docker中使用，使用前要求HostOS上已经建立Docker容器�
 
 **在HostOS上进行虚拟化配置<a name="section749210494521"></a>**
 
-1. 查询HostOS环境中安装的加速器和对应的bdf号。
+1. 查询HostOS环境中安装的加速器和对应的BDF号。
 
     ```shell
     ls -al /sys/class/uacce
     ```
 
-    ![](figures/zh-cn_image_0000002515116396.jpg)
+    ![查询HostOS环境中安装的加速器和对应的BDF号结果](figures/zh-cn_image_0000002515116396.jpg)
 
 2. 虚拟化加速器VF（以hisi\_sec设备为例，各虚拟出3个VF，对应hisi\_sec - 8 \~ hisi\_sec - 13）。
 
@@ -545,7 +545,7 @@ KAE支持在Docker中使用，使用前要求HostOS上已经建立Docker容器�
     echo 3 > /sys/devices/pci0000:b4/0000:b4:01.0/0000:b6:00.0/sriov_numvfs
     ```
 
-    ![](figures/zh-cn_image_0000002515276328.jpg)
+    ![虚拟化加速器VF（以hisi\_sec设备为例，各虚拟出3个VF，对应hisi\_sec - 8 \~ hisi\_sec - 13）结果](figures/zh-cn_image_0000002515276328.jpg)
 
 3. 启动Docker容器，并给容器分配加速器VF。
 
@@ -553,7 +553,7 @@ KAE支持在Docker中使用，使用前要求HostOS上已经建立Docker容器�
     docker run -it -v /usr/:/usr/ --device=/dev/hisi_sec-8:/dev/hisi_sec-2:rwm -m 8192m --cpuset-cpus="4-7"  90b5058926a2  /bin/bash
     ```
 
-    ![](figures/zh-cn_image_0000002546796255.jpg)
+    ![启动Docker容器，并给容器分配加速器VF的结果](figures/zh-cn_image_0000002546796255.jpg)
 
     **表 1** 启动参数说明<a id="启动参数说明"></a>
 
@@ -565,7 +565,7 @@ KAE支持在Docker中使用，使用前要求HostOS上已经建立Docker容器�
 |--device|指定容器使用宿主机的设备，冒号前为宿主机上创建的VF设备，冒号后为容器内目录，r，w，m用于赋予容器对设备的读、写、创建设备文件的权限。|
 |-m|限制容器使用最大内存数量。|
 |--cpuset-cpus|指定容器在哪些CPU内核上运行。|
-|90b5058926a2|为镜像id，也可换成镜像名，查看命令为：docker images。|
+|90b5058926a2|为镜像ID，也可换成镜像名，查看命令为：docker images。|
 |/bin/bash|启动容器的bash。|
 
 ### 使用Java调用KAE
@@ -576,5 +576,4 @@ KAE支持在Docker中使用，使用前要求HostOS上已经建立Docker容器�
 
 |文档版本|发布日期|修改说明|
 |---|---|---|
-|02|2026-09-10| 第二次正式发布。<br>文档优化：补充摘要、修订记录等内容。|
-|01|2026-06-30| 第一次正式发布。<br>文档内容继承上个版本未进行修改，跟随鲲鹏BoostKit 26.1.RC1版本发布文档。|
+|01|2026-12-30| 第一次正式发布。|
