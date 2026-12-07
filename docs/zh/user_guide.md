@@ -6,18 +6,18 @@
 
 ### 在命令行加载Provider
 
-先设置安装目录，再通过 `-provider kae_provider` 加载模块。
+先设置安装目录，再通过`-provider kae_provider`加载模块。
 
 ```shell
 export OPENSSL_MODULES=/usr/local/lib/provider
 openssl list -provider kae_provider -cipher-algorithms
 ```
 
-输出中的 `@ kae_provider` 表示算法由KAE发布。运行性能测试时，可以用硬件队列的变化确认硬件是否参与计算。具体方法见[安装后测试](./installation_guide.md#安装后测试)。
+输出中的`@ kae_provider`表示算法由KAE发布。运行性能测试时，可以用硬件队列的变化确认硬件是否参与计算。具体方法见[安装后测试](./installation_guide.md#安装后测试)。
 
 ### 在应用中加载Provider
 
-使用OpenSSL 3.0的EVP接口。以下示例在默认库上下文加载KAE，再获取AES-256-CBC实现。KAE会加载 `default` Provider，并优先选用KAE实现。只需要OpenSSL软件实现时，可在fetch时指定属性 `provider=default`。
+使用OpenSSL 3.0的EVP接口。以下示例在默认库上下文加载KAE，再获取AES-256-CBC实现。KAE会加载`default` Provider，并优先选用KAE实现。只需要OpenSSL软件实现时，可在fetch时指定属性`provider=default`。
 
 ```c
 #include <openssl/evp.h>
@@ -38,13 +38,13 @@ int main(void)
 }
 ```
 
-实际加密时，可将获取到的 `cipher` 传给 `EVP_EncryptInit_ex2()` 初始化加密，再释放 `cipher`。
+实际加密时，可将获取到的`cipher`传给`EVP_EncryptInit_ex2()`初始化加密，再释放 `cipher`。
 
-应用使用独立 `OSSL_LIB_CTX` 时，在该上下文中加载 `default` 和 `kae_provider`，并按需将属性 `?provider=kae_provider` 传给EVP fetch接口。
+应用使用独立`OSSL_LIB_CTX`时，在该上下文中加载`default`和`kae_provider`，并按需将属性`?provider=kae_provider`传给EVP fetch接口。
 
 ### 通过配置文件加载Provider
 
-若要在应用启动时自动加载KAE Provider，请将以下配置加入应用使用的 `openssl.cnf`。如果文件中已有对应的初始化、Provider或算法属性配置节，将配置项合并到已有的配置节。
+若要在应用启动时自动加载KAE Provider，请将以下配置加入应用使用的`openssl.cnf`。如果文件中已有对应的初始化、Provider或算法属性配置节，将配置项合并到已有的配置节。
 
 ```ini
 openssl_conf = openssl_init
@@ -68,11 +68,15 @@ activate = 1
 default_properties = ?provider=kae_provider
 ```
 
-通过 `OPENSSL_CONF` 为应用指定配置文件路径。已使用应用默认配置文件时，直接将内容合入该文件即可。配置中的 `module` 是完整路径，应用可直接用它定位模块。
+通过`OPENSSL_CONF`为应用指定配置文件路径。已使用应用默认配置文件时，直接将内容合入该文件即可。配置中的`module`是完整路径，应用可直接用它定位模块。
 
 ### 通过BoringSSL调用KAE加解密库
 
-KAE支持使用BoringSSL调用，但BoringSSL的Engine机制不能通过设置类似于`OPENSSL_ENGINES`的环境变量来调用KAE，因此KAE提供了相关的对外接口`ENGINE_init_kae`和`ENGINE_free_kae`。提供两种BoringSSL调用KAE的方案。方案一：用户在业务代码中调用API接口；方案二：修改BoringSSL源码，合入相关补丁。本章节对两种方案调用前提、原理和调用示例进行详细介绍。
+KAE支持使用BoringSSL调用，但BoringSSL的Engine机制不能通过设置类似于`OPENSSL_ENGINES`的环境变量来调用KAE，因此KAE提供了相关的对外接口`ENGINE_init_kae`和`ENGINE_free_kae`。
+提供两种BoringSSL调用KAE的方案。
+方案一：用户在业务代码中调用API接口；
+方案二：修改BoringSSL源码，合入相关补丁。
+本章节对两种方案调用前提、原理和调用示例进行详细介绍。
 
 #### 调用前提
 
@@ -130,7 +134,7 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
 **图 1** BoringSSL通过API调用KAE原理图<a name="zh-cn_topic_0000002332729981_fig571210343319"></a><a id="BoringSSL通过API调用KAE原理图"></a>
 
-![](figures/zh-cn_image_0000002478068108.png "BoringSSL通过API调用KAE原理图")
+![BoringSSL通过API调用KAE原理图](figures/zh-cn_image_0000002478068108.png "BoringSSL通过API调用KAE原理图")
 
 **调用前提**
 
@@ -337,13 +341,13 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
     应用层可以通过以下两种方式链接到KAEZstd压缩库。
 
-    - 应用层在编译阶段指定运行时加载libkaezstd.so的位置，通过以下编译选项进行链接：
+  - 应用层在编译阶段指定运行时加载libkaezstd.so的位置，通过以下编译选项进行链接：
 
         ```shell
         -Wl,-rpath=/usr/local/kaezstd/lib
         ```
 
-    - 设置环境变量：
+  - 设置环境变量：
 
         ```shell
         export LD_LIBRARY_PATH=/usr/local/kaezstd/lib:$LD_LIBRARY_PATH
@@ -353,19 +357,19 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
     可以直接使用`usr/local/kaezstd/bin/zstd`用程序进行解压缩。
 
-    - 设置环境变量。
+  - 设置环境变量。
 
         ```shell
         export LD_LIBRARY_PATH=/usr/local/kaezstd/lib:$LD_LIBRARY_PATH
         ```
 
-    - 使用应用程序进行文件压缩。
+  - 使用应用程序进行文件压缩。
 
         ```shell
         /usr/local/kaezstd/bin/zstd -f filename -o compressed_file
         ```
 
-    - 使用应用程序对压缩文件进行解压缩。
+  - 使用应用程序对压缩文件进行解压缩。
 
         ```shell
         /usr/local/kaezstd/bin/zstd -d -f compressed_file -o decompressed_file
@@ -381,13 +385,13 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
     应用层可以通过以下两种方式链接到KAELz4压缩库。
 
-    - 应用层在编译阶段指定运行时加载libkaelz4.so的位置，通过以下编译选项进行链接：
+  - 应用层在编译阶段指定运行时加载libkaelz4.so的位置，通过以下编译选项进行链接：
 
         ```shell
         -Wl,-rpath=/usr/local/kaelz4/lib
         ```
 
-    - 设置环境变量：
+  - 设置环境变量：
 
         ```shell
         export LD_LIBRARY_PATH=/usr/local/kaelz4/lib:$LD_LIBRARY_PATH
@@ -397,19 +401,19 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
     直接使用`/usr/local/kaelz4/bin/lz4`应用程序进行解压缩。
 
-    - 设置环境变量。
+  - 设置环境变量。
 
         ```shell
         export LD_LIBRARY_PATH=/usr/local/kaelz4/lib:$LD_LIBRARY_PATH
         ```
 
-    - 使用应用程序进行文件压缩。
+  - 使用应用程序进行文件压缩。
 
         ```shell
         /usr/local/kaelz4/bin/lz4 filename compressed_file
         ```
 
-    - 使用应用程序对压缩文件进行解压缩。
+  - 使用应用程序对压缩文件进行解压缩。
 
         ```shell
         /usr/local/kaelz4/bin/lz4 -d compressed_file decompressed_file
@@ -419,7 +423,9 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
 本节提供KAELz4压缩库异步接口的使用方法。
 
-KAELz4异步接口当前支持2种模式，polling模式压缩接口、非polling模式压缩接口，polling模式下需要由用户线程主动调用相关接口回收压缩数据，非polling模式下，数据通过接口直接被异步压缩处理，最终由callback函数回调压缩结果的相关接口。同时，KAELz4异步接口支持3种压缩数据格式：block、frame、lz77\_raw，其中block与frame格式与社区lz4标准`block\frame`格式兼容，`lz77_raw`格式需要调用对应的后处理接口进行转换成标准`block\frame`格式。
+KAELz4异步接口当前支持2种模式，polling模式压缩接口、非polling模式压缩接口。
+polling模式下需要由用户线程主动调用相关接口回收压缩数据；非polling模式下，数据通过接口直接被异步压缩处理，最终由callback函数回调压缩结果的相关接口。
+同时，KAELz4异步接口支持3种压缩数据格式：block、frame、lz77\_raw，其中block与frame格式与社区lz4标准`block\frame`格式兼容，`lz77_raw`格式需要调用对应的后处理接口进行转换成标准`block\frame`格式。
 以下给出非polling模式下压缩生成frame格式的代码样例。详细的API接口说明及使用样例请参见[KAELz4开源仓README](https://gitcode.com/boostkit/KAE/blob/kae2/KAELz4/README.md)。
 
 1. 应用层在编译阶段指定libkaelz4.so的位置，指定KAELz4异步头文件的位置，通过以下编译选项进行链接。
@@ -634,5 +640,4 @@ KAELz4异步接口当前支持2种模式，polling模式压缩接口、非pollin
 
 |文档版本|发布日期|修改说明|
 |---|---|---|
-|02|2026-09-10| 第二次正式发布。<br>文档优化：补充摘要、修订记录、更多功能等内容。|
-|01|2026-06-30| 第一次正式发布。<br>文档内容继承上个版本未进行修改，跟随鲲鹏BoostKit 26.1.RC1版本发布文档。|
+|01|2026-12-30| 第一次正式发布。|
