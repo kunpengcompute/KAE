@@ -11,11 +11,12 @@ if [[ ! -f "$LIBDIR/libcrypto.so" ]]; then
     LIBDIR="$OPENSSL_PREFIX/lib64"
 fi
 export LD_LIBRARY_PATH="$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+unset LD_RUN_PATH
 export OPENSSL_CONF="${OPENSSL_CONF:-/dev/null}"
 
 "${CC:-cc}" -O2 -g -Wall -Wextra -pthread \
     -I"$OPENSSL_PREFIX/include" "$SOURCE_DIR/cipher_stream_test.c" \
-    -L"$LIBDIR" -Wl,-rpath,"$LIBDIR" -lcrypto -o "$WORK/cipher-stream"
+    -L"$LIBDIR" -lcrypto -o "$WORK/cipher-stream"
 "$OPENSSL_PREFIX/bin/openssl" version
 for mode in sync async; do
     timeout 120 "$WORK/cipher-stream" "$mode" "$@"

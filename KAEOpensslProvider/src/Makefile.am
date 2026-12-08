@@ -3,7 +3,10 @@ ACLOCAL_AMFLAGS = -I m4
 AUTOMAKE_OPTIONS = subdir-objects
 CFLAGS =-ftrapv -fPIC -fPIE -pie -D_FORTIFY_SOURCE=2 -O2
 
+EXTRA_DIST = link_provider.sh
+
 lib_LTLIBRARIES=kae_provider.la
+EXTRA_kae_provider_la_DEPENDENCIES = Makefile $(srcdir)/link_provider.sh
 kae_provider_la_SOURCES=adapter/common/kae_config.c \
 		adapter/common/kae_log.c \
 		adapter/common/kae_opensslerr.c \

@@ -82,9 +82,6 @@ part=$(cat /proc/cpuinfo | grep "CPU part" | awk 'NR==1{printf $4}')
     mkdir -p "%{buildroot}/usr/local/lib/provider"
     provider_module="%{buildroot}/usr/local/lib/provider/kae_provider.so"
     install -m 755 "%{kae_build_path}/KAEOpensslProvider/lib/kae_provider.so" "$provider_module"
-    if chrpath -l "$provider_module" >/dev/null 2>&1; then
-        chrpath -d "$provider_module"
-    fi
 
 #zlib
     mkdir -p ${RPM_BUILD_ROOT}/usr/local/kaezip/lib

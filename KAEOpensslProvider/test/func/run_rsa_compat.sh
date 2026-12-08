@@ -13,11 +13,12 @@ if [[ ! -f "$LIBDIR/libcrypto.so" ]]; then
     LIBDIR="$OPENSSL_PREFIX/lib64"
 fi
 export LD_LIBRARY_PATH="$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+unset LD_RUN_PATH
 export OPENSSL_CONF="${OPENSSL_CONF:-/dev/null}"
 
 "${CC:-cc}" -O2 -g -Wall -Wextra -pthread \
     -I"$OPENSSL_PREFIX/include" "$SOURCE_DIR/rsa_compat_test.c" \
-    -L"$LIBDIR" -Wl,-rpath,"$LIBDIR" -lcrypto -o "$WORK/rsa-compat"
+    -L"$LIBDIR" -lcrypto -o "$WORK/rsa-compat"
 
 "$OPENSSL_PREFIX/bin/openssl" version
 for bits in 1024 2048 3072 4096; do
