@@ -1,8 +1,7 @@
 VERSION = 2:0:4
 ACLOCAL_AMFLAGS = -I m4
 AUTOMAKE_OPTIONS = subdir-objects
-CFLAGS =-ftrapv -fPIC -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2
-CFLAGS +=-Wl,-z,now -Wl,-z,relro -Wl,--disable-new-dtags -Wl,-s
+CFLAGS =-ftrapv -fPIC -fPIE -pie -D_FORTIFY_SOURCE=2 -O2
 
 lib_LTLIBRARIES=kae_provider.la
 kae_provider_la_SOURCES=adapter/common/kae_config.c \
@@ -43,7 +42,8 @@ kae_provider_la_SOURCES=adapter/common/kae_config.c \
 		provider/prov_nosva/internal/prov_packet.c \
 		provider/prov_nosva/internal/prov_ffc.c
 
-kae_provider_la_LDFLAGS=-module -version-number $(VERSION)
+kae_provider_la_LDFLAGS=-module -version-number $(VERSION) \
+			-Wl,-z,relro,-z,now -Wl,--disable-new-dtags -Wl,-s
 kae_provider_la_LIBADD=$(WD_LIBS) -lpthread
 kae_provider_la_CFLAGS=$(includes_openssl) $(libcrypto_CFLAGS)
-kae_provider_la_CFLAGS+=-DOPENSSL_SUPPRESS_DEPRECATED
+kae_provider_la_CFLAGS+=-DOPENSSL_SUPPRESS_DEPRECATED -fstack-protector-strong
