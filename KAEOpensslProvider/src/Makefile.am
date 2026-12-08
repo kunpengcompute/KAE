@@ -43,7 +43,7 @@ kae_provider_la_SOURCES=adapter/common/kae_config.c \
 		provider/prov_nosva/internal/prov_ffc.c
 
 kae_provider_la_LDFLAGS=-module -version-number $(VERSION) \
-			-Wl,-z,relro,-z,now -Wl,--disable-new-dtags -Wl,-s
+			-Wl,-z,relro,-z,now -Wl,-s
 kae_provider_la_LIBADD=$(WD_LIBS) -lpthread
 kae_provider_la_CFLAGS=$(includes_openssl) $(libcrypto_CFLAGS)
 kae_provider_la_CFLAGS+=-DOPENSSL_SUPPRESS_DEPRECATED -fstack-protector-strong

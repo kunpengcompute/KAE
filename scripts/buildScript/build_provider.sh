@@ -5,6 +5,25 @@ source "${SCRIPT_DIR}/common.sh"
 
 KAE_PROVIDER_LIBDIR=/usr/local/lib/provider
 
+function remove_provider_rpath()
+{
+    local module="$1"
+    local dynamic
+    local path_tag='\((RPATH|RUNPATH)\)'
+
+    dynamic="$(LC_ALL=C readelf -dW "$module")"
+    if ! grep -Eq "$path_tag" <<< "$dynamic"; then
+        return
+    fi
+
+    kae_require_cmd chrpath
+    chrpath -d "$module"
+    dynamic="$(LC_ALL=C readelf -dW "$module")"
+    if grep -Eq "$path_tag" <<< "$dynamic"; then
+        kae_die "RPATH or RUNPATH remains in $module"
+    fi
+}
+
 function compile_provider()
 {
     local openssl_install_path="${1:-}"
@@ -36,6 +55,7 @@ function compile_provider()
         make clean
     fi
     make -j"$(kae_jobs)"
+    remove_provider_rpath src/.libs/kae_provider.so
 }
 
 function stage_provider_for_rpm()
@@ -87,6 +107,8 @@ case "${1:-}" in
             fi
             compile_provider "${2:-}"
             make install
+            # Libtool can relink the module during installation.
+            remove_provider_rpath "${DESTDIR:-}${KAE_PROVIDER_LIBDIR}/kae_provider.so"
         fi
         ;;
     stage_rpm)
