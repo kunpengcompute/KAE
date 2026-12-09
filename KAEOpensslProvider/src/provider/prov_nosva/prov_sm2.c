@@ -22,6 +22,7 @@
 #include <openssl/proverr.h>
 #include <openssl/rsa.h>
 #include <openssl/types.h>
+#include <pthread.h>
 
 #include "prov.h"
 #define KAE_PKEY_PUBLIC_DISPATCH
@@ -744,12 +745,85 @@ static int kae_signature_sm2_digest_verify_init(void *ctx, const char *mdname, v
     return sm2_digest_init(ctx, mdname, key, params, 1);
 }
 
+static const unsigned char sm2_standard_id[] = "1234567812345678";
+static int sm2_default_id_for_unset;
+static int sm2_default_id_for_empty;
+
+static int sm2_verify_default_id_probe(EVP_MD_CTX *ctx, EVP_PKEY *key, int set_empty_id)
+{
+    static const unsigned char message[] = "KAE SM2 default ID probe";
+    static const unsigned char signature[] = {
+    0x30, 0x45, 0x02, 0x20, 0x34, 0x2d, 0x8d, 0x7c, 0xda, 0xf0, 0x3a, 0x77,
+    0xc8, 0x35, 0x3c, 0xc1, 0x67, 0xf0, 0x3f, 0xfb, 0x12, 0xee, 0xbc, 0x6e,
+    0x74, 0x82, 0x78, 0x38, 0x0d, 0x0f, 0xa8, 0xd3, 0xb2, 0xd3, 0xb8, 0x15,
+    0x02, 0x21, 0x00, 0xe6, 0xf3, 0x3f, 0x69, 0xbc, 0x7f, 0xbd, 0xf9, 0x07,
+    0xea, 0x92, 0x48, 0xab, 0xfd, 0x77, 0xd5, 0x49, 0x9b, 0xec, 0x0b, 0x53,
+    0x75, 0xf3, 0x0e, 0x0d, 0x82, 0x75, 0x5c, 0xf7, 0xf8, 0xb8, 0x7c,
+    };
+
+    if (EVP_MD_CTX_reset(ctx) <= 0 ||
+        EVP_DigestVerifyInit_ex(ctx, NULL, "SM3", kae_soft_libctx(), "provider=default", key, NULL) <= 0)
+        return 0;
+    if (set_empty_id && EVP_PKEY_CTX_set1_id(EVP_MD_CTX_get_pkey_ctx(ctx), "", 0) <= 0)
+        return 0;
+    return EVP_DigestVerify(ctx, signature, sizeof(signature), message, sizeof(message) - 1) == 1;
+}
+
+static void sm2_detect_default_id(void)
+{
+    /* The signature above was generated with the standard ID. Some OpenSSL
+     * distributions use it when the application leaves the ID unset or empty. */
+    static const unsigned char public_key[] = {
+    0x04, 0x15, 0xc7, 0x97, 0x1f, 0xb9, 0x59, 0x6a, 0x30, 0xfe, 0x90, 0x56,
+    0x7c, 0x51, 0xed, 0x52, 0xdf, 0x7f, 0xf7, 0xdb, 0x2a, 0x69, 0x5a, 0x44,
+    0xa7, 0xc8, 0xcc, 0xf8, 0xf9, 0x1d, 0x18, 0x0c, 0x1b, 0x24, 0x2d, 0xd6,
+    0xd8, 0x4f, 0xcf, 0x65, 0x02, 0x9c, 0xb5, 0xc0, 0x30, 0xa1, 0x91, 0x4e,
+    0xb9, 0x48, 0x77, 0x32, 0x9f, 0xd2, 0x68, 0xae, 0xf1, 0x72, 0xf9, 0xad,
+    0xf1, 0xfe, 0xf0, 0xf0, 0x8c,
+    };
+    OSSL_PARAM params[] = {
+        OSSL_PARAM_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME, "SM2", 0),
+        OSSL_PARAM_octet_string(OSSL_PKEY_PARAM_PUB_KEY, (void *)public_key, sizeof(public_key)),
+        OSSL_PARAM_END
+    };
+    EVP_PKEY_CTX *pctx;
+    EVP_PKEY *key = NULL;
+    EVP_MD_CTX *ctx;
+    int marked = ERR_set_mark();
+
+    pctx = EVP_PKEY_CTX_new_from_name(kae_soft_libctx(), "SM2", "provider=default");
+    ctx = EVP_MD_CTX_new();
+    if (pctx != NULL && ctx != NULL && EVP_PKEY_fromdata_init(pctx) > 0 &&
+        EVP_PKEY_fromdata(pctx, &key, EVP_PKEY_PUBLIC_KEY, params) > 0) {
+        sm2_default_id_for_unset = sm2_verify_default_id_probe(ctx, key, 0);
+        sm2_default_id_for_empty = sm2_verify_default_id_probe(ctx, key, 1);
+    }
+    EVP_PKEY_CTX_free(pctx);
+    EVP_MD_CTX_free(ctx);
+    EVP_PKEY_free(key);
+    if (marked)
+        ERR_pop_to_mark();
+    else
+        ERR_clear_error();
+}
+
 static int sm2_get_z_digest(PROV_SM2_SIGN_CTX *ctx)
 {
+    static pthread_once_t default_id_once = PTHREAD_ONCE_INIT;
+    const unsigned char *id = ctx->id;
+    size_t id_len = ctx->id_len;
+
     if (ctx->z_digest_valid)
         return 1;
+    if (id_len == 0) {
+        pthread_once(&default_id_once, sm2_detect_default_id);
+        if (ctx->id_set ? sm2_default_id_for_empty : sm2_default_id_for_unset) {
+            id = sm2_standard_id;
+            id_len = sizeof(sm2_standard_id) - 1;
+        }
+    }
     if (ctx->ec_key == NULL || !hpre_sm2_compute_z_digest(ctx->z_digest,
-        ctx->sm2_pctx->sm2_md->md, ctx->id, ctx->id_len, ctx->ec_key))
+        ctx->sm2_pctx->sm2_md->md, id, id_len, ctx->ec_key))
         return 0;
     ctx->z_digest_valid = 1;
     return 1;

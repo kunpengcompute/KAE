@@ -99,7 +99,7 @@ static int stream_verify(EVP_PKEY *key, const char *prop, const unsigned char *i
 {
     EVP_MD_CTX *ctx = EVP_MD_CTX_new();
     int ok = ctx && EVP_DigestVerifyInit_ex(ctx, NULL, "SM3", NULL, prop, key, NULL) > 0 &&
-        EVP_PKEY_CTX_set1_id(EVP_MD_CTX_get_pkey_ctx(ctx), id, idlen) > 0 &&
+        (id == NULL || EVP_PKEY_CTX_set1_id(EVP_MD_CTX_get_pkey_ctx(ctx), id, idlen) > 0) &&
         EVP_DigestVerifyUpdate(ctx, msg, len) > 0 &&
         EVP_DigestVerifyFinal(ctx, sig, siglen) == 1;
     EVP_MD_CTX_free(ctx);
@@ -217,15 +217,17 @@ static int stream_signature(EVP_PKEY *key, size_t len)
     CHECK(msg);
     memset(msg, 0x5a, len);
     for (int j = 0; j < 3; j++) {
+        const unsigned char *verify_id = j == 0 ? NULL : id;
+        size_t idlen = j == 2 ? sizeof(id) - 1 : 0;
         OSSL_PARAM params[] = {
-            OSSL_PARAM_octet_string(OSSL_PKEY_PARAM_DIST_ID, (void *)id, j ? sizeof(id) - 1 : 0),
+            OSSL_PARAM_octet_string(OSSL_PKEY_PARAM_DIST_ID, (void *)id, idlen),
             OSSL_PARAM_END
         };
         ctx = EVP_MD_CTX_new();
         copy = EVP_MD_CTX_new();
         CHECK(ctx && copy);
         CHECK(EVP_DigestSignInit_ex(ctx, NULL, "SM3", NULL, HW, key, NULL) > 0);
-        CHECK(EVP_PKEY_CTX_set_params(EVP_MD_CTX_get_pkey_ctx(ctx), params) > 0);
+        CHECK(verify_id == NULL || EVP_PKEY_CTX_set_params(EVP_MD_CTX_get_pkey_ctx(ctx), params) > 0);
         CHECK(EVP_DigestSignUpdate(ctx, msg, len / 2) > 0);
         CHECK(EVP_MD_CTX_copy_ex(copy, ctx) > 0);
         CHECK(EVP_DigestSignUpdate(ctx, msg + len / 2, len - len / 2) > 0);
@@ -235,19 +237,19 @@ static int stream_signature(EVP_PKEY *key, size_t len)
             n = 0;
             CHECK(EVP_DigestSignFinal(chosen, NULL, &n) > 0 && n <= sizeof(sig));
             CHECK(EVP_DigestSignFinal(chosen, sig, &n) > 0);
-            CHECK(stream_verify(key, SW, id, params[0].data_size, msg, len, sig, n));
-            CHECK(stream_verify(key, HW, id, params[0].data_size, msg, len, sig, n));
+            CHECK(stream_verify(key, SW, verify_id, idlen, msg, len, sig, n));
+            CHECK(stream_verify(key, HW, verify_id, idlen, msg, len, sig, n));
         }
         EVP_MD_CTX_free(ctx);
         EVP_MD_CTX_free(copy);
         ctx = copy = NULL;
         ctx = EVP_MD_CTX_new();
         CHECK(EVP_DigestSignInit_ex(ctx, NULL, "SM3", NULL, SW, key, NULL) > 0);
-        CHECK(EVP_PKEY_CTX_set_params(EVP_MD_CTX_get_pkey_ctx(ctx), params) > 0);
+        CHECK(verify_id == NULL || EVP_PKEY_CTX_set_params(EVP_MD_CTX_get_pkey_ctx(ctx), params) > 0);
         CHECK(EVP_DigestSignUpdate(ctx, msg, len) > 0);
         n = sizeof(sig);
         CHECK(EVP_DigestSignFinal(ctx, sig, &n) > 0);
-        CHECK(stream_verify(key, HW, id, params[0].data_size, msg, len, sig, n));
+        CHECK(stream_verify(key, HW, verify_id, idlen, msg, len, sig, n));
         EVP_MD_CTX_free(ctx);
         ctx = NULL;
     }
