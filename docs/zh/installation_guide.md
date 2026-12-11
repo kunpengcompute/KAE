@@ -255,7 +255,12 @@ KAE提供基于openEuler 22.03 LTS SP3的预构建容器镜像，镜像内已包
 
 通过Dockerfile可快速构建镜像。[Dockerfile](../../.gitcode/dockerfiles/Dockerfile)位于代码仓的“.gitcode/dockerfiles”目录下，用户可根据实际需求修改Dockerfile中的路径参数。
 
-1. 获取含`KAEOpensslProvider`的KAE源码。
+1. 获取含`KAEOpensslProvider`的KAE源码，并进入仓库根目录。
+
+    ```bash
+    git clone -b kae2_provider https://gitcode.com/boostkit/KAE.git
+    cd KAE
+    ```
 
 2. 在源码根目录构建镜像。
 
@@ -303,7 +308,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
     yum install -y make kernel-devel-`uname -r` libtool numactl-devel openssl-devel lz4-devel libzstd-devel chrpath cmake libunwind-devel patch
     ```
 
-- 当Provider安装目录与`openssl version -m`显示的默认模块目录不同时，设置`OPENSSL_MODULES`。
+- 执行`openssl version -m`查看默认模块目录。如果`kae_provider.so`安装在其他目录，请在运行OpenSSL的终端将`OPENSSL_MODULES`设为该模块所在目录。以下示例使用KAE脚本的安装目录。
 
     ```shell
     export OPENSSL_MODULES=/usr/local/lib/provider
@@ -997,14 +1002,15 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
 
 在aarch64环境使用openEuler 24.03 RPM spec构建Provider包。打包环境需安装系统OpenSSL 3.x及配套的`openssl-devel`，并准备匹配目标内核的`kernel-devel`。OpenSSL 1.1.1的RPM spec不生成Provider包。
 
-1. 在`kae2_provider`分支的源码根目录打包，并检查生成的包。
+1. 在`kae2_provider`分支的源码根目录打包，并检查生成的包。将`/path/to/KAE`替换为实际源码路径。
 
     ```shell
+    cd "/path/to/KAE"
     bash build.sh rpmpack
     rpm -qpl kae_build/kae-provider-*.aarch64.rpm
     ```
 
-    文件列表应包含`/usr/local/lib/provider/kae_provider.so`。
+    文件名中的`*`是Shell通配符，匹配RPM的版本号和发行号，例如`2.2.0-1`。文件列表应包含`/usr/local/lib/provider/kae_provider.so`。
 
 2. 使用同一次构建的驱动包和Provider包安装。仅使用Provider时，无需安装`kae-openssl` Engine包。
 
@@ -1641,73 +1647,77 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
 
    - 方式一：一键卸载
 
-     在原源码构建目录执行`bash build.sh cleanup`，卸载并清理源码安装的KAE组件，包括Provider。RPM管理的Provider模块不会由该命令卸载。
+     在源码构建目录执行`bash build.sh cleanup`，卸载并清理源码安装的KAE组件，包括Provider。RPM管理的Provider模块不会由该命令卸载。
 
-   - 方式二：非一键卸载式
+   - 方式二：非一键卸载
 
-     通过以下步骤对加速器驱动包及KAE加速引擎库包进行卸载。
+     进入源码构建目录，停止使用KAE的应用后，按顺序卸载所安装的组件。
 
-     - 卸载驱动。
+     ```bash
+     cd "$KAE_PATH"
+     ```
 
-       ```bash
-       cd $KAE_PATH/
-       sh build.sh driver clean
-       ```
+     1. 卸载KAE加解密库。
 
-     - 卸载UADK。
+        - OpenSSL 1.1.1x Engine
 
-       ```bash
-       sh build.sh uadk clean
-       ```
+          ```bash
+          sh build.sh engine clean
+          ```
 
-     - 卸载KAE加速引擎。
-       - OpenSSL 1.1.1x：
+        - OpenSSL 3.0.x Provider
 
-         ```bash
-         sh build.sh engine clean
-         ```
+          ```shell
+          bash build.sh ossl_provider clean
+          ```
 
-       - OpenSSL 3.0.x Provider
+        - Tongsuo 8.4.0
 
-         ```shell
-         bash build.sh ossl_provider clean
-         ```
+          ```bash
+          sh build.sh engine3_tongsuo clean
+          ```
 
-       - Tongsuo 8.4.0：
+     2. 卸载KAEZlib。
 
-         ```bash
-         sh build.sh engine3_tongsuo clean
-         ```
+        ```bash
+        sh build.sh zlib clean
+        ```
 
-     - 卸载KAEZlib。
+        若安装了KAEGzip解压缩工具，可通过下列命令卸载。
 
-       ```bash
-       sh build.sh zlib clean
-       ```
+        ```bash
+        sh build.sh gzip clean
+        ```
 
-       若安装了KAEGzip解压缩工具，可通过下列命令卸载。
+     3. 卸载KAEZstd。
 
-       ```bash
-       sh build.sh gzip clean
-       ```
+        ```bash
+        sh build.sh zstd clean
+        ```
 
-     - 卸载KAEZstd。
+     4. 卸载KAELz4。
 
-       ```bash
-       sh build.sh zstd clean
-       ```
+        ```bash
+        sh build.sh lz4 clean
+        ```
 
-     - 卸载KAELz4。
+     5. 卸载KAESnappy。
 
-       ```bash
-       sh build.sh lz4 clean
-       ```
+        ```bash
+        sh build.sh snappy clean
+        ```
 
-     - 卸载KAESnappy。
+     6. 卸载UADK。
 
-       ```bash
-       sh build.sh snappy clean
-       ```
+        ```bash
+        sh build.sh uadk clean
+        ```
+
+     7. 卸载驱动。
+
+        ```bash
+        sh build.sh driver clean
+        ```
 
 **卸载RPM安装的KAE2.0<a name="section963562418918"></a>**
 
