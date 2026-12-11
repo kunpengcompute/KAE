@@ -1105,8 +1105,10 @@ static int kae_signature_rsa_verify(
     size_t rslen = 0;
     int ret = 0;
 
+    if (siglen != (size_t)kae_rsa_size(priv->rsa))
+        return OPENSSL_FAIL;
 #ifdef KAE_OPENSSL_3_5
-    if (siglen != (size_t)kae_rsa_size(priv->rsa) || tbslen > INT_MAX)
+    if (tbslen > INT_MAX)
         return OPENSSL_FAIL;
     if (RSA_get_multi_prime_extra_count(priv->rsa) > 0)
         goto soft;
@@ -1228,6 +1230,11 @@ static int kae_signature_rsa_verify_recover_init(void *vprsactx, void *vrsa, con
 static int kae_signature_rsa_verify_recover(
     void *vprsactx, unsigned char *rout, size_t *routlen, size_t routsize, const unsigned char *sig, size_t siglen)
 {
+    PROV_RSA_SIG_CTX *priv = (PROV_RSA_SIG_CTX *)vprsactx;
+
+    if (rout != NULL && siglen != (size_t)kae_rsa_size(priv->rsa))
+        return OPENSSL_FAIL;
+
 #ifdef KAE_OPENSSL_3_5
     /* Native recovery validates output capacity and supplies all padding modes. */
     KAE_PKEY_SIGNATURE method = get_default_rsa_signature();
@@ -1242,7 +1249,6 @@ static int kae_signature_rsa_verify_recover(
 
     // return get_default_rsa_signature().verify_recover(vprsactx, rout, routlen, routsize, sig, siglen);
 
-    PROV_RSA_SIG_CTX *priv = (PROV_RSA_SIG_CTX *)vprsactx;
     int ret;
 
     if (rout == NULL) {

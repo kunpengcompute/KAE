@@ -84,9 +84,9 @@ static int hpre_rsa_check(const int flen, const BIGNUM *n, const BIGNUM *e, int 
         return OPENSSL_FAIL;
 
     *num_bytes = BN_num_bytes(n);
-    if (flen > *num_bytes) {
-        KAEerr(KAE_F_HPRE_RSA_PUBDEC, KAE_R_DATA_GREATER_THEN_MOD_LEN);
-        US_WARN("data length is large than num bytes of rsa->n");
+    if (flen != *num_bytes) {
+        KAEerr(KAE_F_HPRE_RSA_PUBDEC, KAE_R_INPUT_PARAM_ERR);
+        US_WARN("RSA signature length does not match the modulus size");
         return OPENSSL_FAIL;
     }
 
@@ -494,7 +494,7 @@ int hpre_rsa_public_decrypt(int flen, const unsigned char *from, unsigned char *
     }
 
     hpre_rsa_fill_pubkey(e, n, eng_ctx);
-    eng_ctx->opdata.in_bytes = eng_ctx->priv_ctx.key_size;
+    eng_ctx->opdata.in_bytes = flen;
     eng_ctx->opdata.op_type = WCRYPTO_RSA_VERIFY;
     eng_ctx->opdata.in =
         eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool, eng_ctx->qlist->kae_queue_mem_pool->block_size);
