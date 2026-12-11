@@ -94,20 +94,17 @@ _err:
     return 0;
 }
 
-async_poll_task *async_get_queue_task_v1(void)
+int async_get_queue_task_v1(async_poll_task *task)
 {
-    async_poll_task *task_queue;
-    async_poll_task *cur_task;
     int tail_pos;
 
     if (pthread_mutex_lock(&g_async_poll_queue.async_task_mutex) != 0) {
         US_ERR("lock queue mutex failed, errno:%d", errno);  // lint !e666
-        return NULL;
+        return 0;
     }
 
     tail_pos = g_async_poll_queue.tail_pos;
-    task_queue = g_async_poll_queue.async_poll_task_queue_head;
-    cur_task = &task_queue[tail_pos];
+    *task = g_async_poll_queue.async_poll_task_queue_head[tail_pos];
 
     g_async_poll_queue.tail_pos = (tail_pos + 1) % ASYNC_POLL_TASK_NUM;
     g_async_poll_queue.cur_task--;
@@ -120,7 +117,7 @@ async_poll_task *async_get_queue_task_v1(void)
         US_ERR("post empty sem failed, errno:%d", errno);  // lint !e666
 
     US_DEBUG("get task end");
-    return cur_task;
+    return 1;
 }
 
 static int async_add_queue_task(void *eng_ctx, op_done_t *op_done, enum task_type_wd type)
@@ -134,8 +131,11 @@ static int async_add_queue_task(void *eng_ctx, op_done_t *op_done, enum task_typ
         return 0;
     }
 
-    if (pthread_mutex_lock(&g_async_poll_queue.async_task_mutex) != 0)
+    if (pthread_mutex_lock(&g_async_poll_queue.async_task_mutex) != 0) {
         US_ERR("lock queue mutex failed, errno:%d", errno);  // lint !e666
+        sem_post(&g_async_poll_queue.empty_sem);
+        return 0;
+    }
 
     head_pos = g_async_poll_queue.head_pos;
     task_queue = g_async_poll_queue.async_poll_task_queue_head;

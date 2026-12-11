@@ -63,7 +63,7 @@ extern async_recv_t g_async_recv_func[ASYNC_TASK_WD_MAX];
 
 int async_register_poll_fn_v1(int type, async_recv_t async_recv);
 int async_poll_task_init_v1(void);
-async_poll_task *async_get_queue_task_v1(void);
+int async_get_queue_task_v1(async_poll_task *task);
 
 int async_add_poll_task_v1(void *ctx, op_done_t *op_done, enum task_type_wd type);
 void async_poll_task_free_v1(void);
