@@ -227,13 +227,18 @@ int sec_ciphers_sync_do_crypto(cipher_engine_ctx_t *e_cipher_ctx, cipher_priv_ct
     return KAE_SUCCESS;
 }
 
+static int sec_ciphers_submit(void *engine_ctx)
+{
+    cipher_engine_ctx_t *ctx = engine_ctx;
+    return wcrypto_do_cipher(ctx->wd_ctx, &ctx->op_data, ctx);
+}
+
 int sec_ciphers_async_do_crypto(cipher_engine_ctx_t *e_cipher_ctx, op_done_t *op_done)
 {
     int ret = 0;
     int cnt = 0;
     cipher_priv_ctx *priv_ctx = e_cipher_ctx->priv_ctx;
     enum task_type_wd type = ASYNC_TASK_WD_CIPHER;
-    void *tag = e_cipher_ctx;
 
     priv_ctx->do_cipher_len = wd_ciphers_get_do_cipher_len(priv_ctx->offset, priv_ctx->left_len);
 
@@ -246,13 +251,12 @@ int sec_ciphers_async_do_crypto(cipher_engine_ctx_t *e_cipher_ctx, op_done_t *op
         if (cnt > MAX_SEND_TRY_CNTS)
             break;
 
-        ret = wcrypto_do_cipher(e_cipher_ctx->wd_ctx, &e_cipher_ctx->op_data, tag);
+        ret = async_submit_poll_task_v1(e_cipher_ctx, op_done, type, sec_ciphers_submit);
         if (ret == -WD_EBUSY) {
             if ((async_wake_job_v1(op_done->job, ASYNC_STATUS_EAGAIN) == 0 ||
                     async_pause_job_v1(op_done->job, ASYNC_STATUS_EAGAIN) == 0)) {
                 US_ERR("sec wake job or sec pause job fail!\n");
-                ret = 0;
-                break;
+                return KAE_FAIL;
             }
             cnt++;
         }
@@ -260,11 +264,6 @@ int sec_ciphers_async_do_crypto(cipher_engine_ctx_t *e_cipher_ctx, op_done_t *op
 
     if (ret != WD_SUCCESS) {
         US_ERR("sec async wcryto do cipher failed");
-        return KAE_FAIL;
-    }
-
-    if (async_add_poll_task_v1(e_cipher_ctx, op_done, type) == 0) {
-        US_ERR("sec add task failed ");
         return KAE_FAIL;
     }
 
