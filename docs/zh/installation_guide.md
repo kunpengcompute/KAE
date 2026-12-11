@@ -28,7 +28,7 @@ status:"stable"
 
 >![note](public_sys-resources/icon-note.gif) **说明：**
 >
->- 非虚拟化场景使用加速器建议关闭SMMU，开启SMMU会影响加速器性能，具体操作请参考《[BIOS 参数参考（鲲鹏920处理器）](https://support.huawei.com/enterprise/zh/doc/EDOC1100088653/ca8d53c6)》。
+>- 非虚拟化场景使用加速器建议关闭SMMU，开启SMMU会影响加速器性能，具体操作请参考《[BIOS参数参考（鲲鹏920处理器）](https://support.huawei.com/enterprise/zh/doc/EDOC1100088653/ca8d53c6)》。
 >- KAEZstd、KAELz4和KAESnappy目前仅支持在鲲鹏920新型号处理器及鲲鹏950处理器上使用。不同处理器型号支持的加密/压缩算法存在不同，详情请参考《项目介绍》中的“[算法支持与规格](../../README.md#算法支持与规格)”内容。
 >- 鲲鹏950处理器仅支持使用KAE2.0。
 
@@ -62,7 +62,7 @@ status:"stable"
 >- 鲲鹏服务器K系列硬件KAE加速引擎已默认开启，无需申请License。
 >- 鲲鹏920新型号处理器在BIOS升级至21.23及更新版本的情况下，可实现免License使用KAE加速引擎。
 
-1. License申请和安装操作，请根据实际场景选择对应版本的《[华为服务器 iBMC 许可证 使用指导书](https://support.huawei.com/enterprise/zh/management-software/ibmc-pid-8060757?category=operation-maintenance)》。
+1. License申请和安装操作，请根据实际场景选择对应版本的《[华为服务器iBMC许可证 使用指导书](https://support.huawei.com/enterprise/zh/management-software/ibmc-pid-8060757?category=operation-maintenance)》。
 
 2. 安装成功后，通过**lspci**命令查看操作系统是否有加速器设备，如下所示。
 
@@ -162,7 +162,7 @@ KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的E
 
 >![note](public_sys-resources/icon-note.gif) **说明：**
 >
->安装Provider前用 `openssl version` 确认OpenSSL为3.0.x。已有该版本和对应开发头文件时，可以跳过OpenSSL安装。
+>安装Provider前用`openssl version`确认OpenSSL为3.0.x。已有该版本和对应开发头文件时，可以跳过OpenSSL安装。
 
 1. 使用SSH远程登录工具，将OpenSSL/Tongsuo源码包拷贝到自定义路径下。
 
@@ -255,7 +255,12 @@ KAE提供基于openEuler 22.03 LTS SP3的预构建容器镜像，镜像内已包
 
 通过Dockerfile可快速构建镜像。[Dockerfile](../../.gitcode/dockerfiles/Dockerfile)位于代码仓的“.gitcode/dockerfiles”目录下，用户可根据实际需求修改Dockerfile中的路径参数。
 
-1. 获取含 `KAEOpensslProvider` 的KAE源码。
+1. 获取含`KAEOpensslProvider`的KAE源码，并进入仓库根目录。
+
+    ```bash
+    git clone -b kae2_provider https://gitcode.com/boostkit/KAE.git
+    cd KAE
+    ```
 
 2. 在源码根目录构建镜像。
 
@@ -303,7 +308,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
     yum install -y make kernel-devel-`uname -r` libtool numactl-devel openssl-devel lz4-devel libzstd-devel chrpath cmake libunwind-devel patch
     ```
 
-- 当Provider安装目录与`openssl version -m`显示的默认模块目录不同时，设置 `OPENSSL_MODULES`。
+- 执行`openssl version -m`查看默认模块目录。如果`kae_provider.so`安装在其他目录，请在运行OpenSSL的终端将`OPENSSL_MODULES`设为该模块所在目录。以下示例使用KAE脚本的安装目录。
 
     ```shell
     export OPENSSL_MODULES=/usr/local/lib/provider
@@ -326,7 +331,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
 
 3. （可选）使用独立安装的OpenSSL时，将其`bin`加入`PATH`，并使用同一安装目录下的动态库。<a name="openssl_install_path"></a>
 
-    将下方命令中的`/path/to/openssl`替换为目标OpenSSL的安装目录。如果目标版本已在 `PATH`中，执行以下命令查看可执行文件的实际路径。
+    将下方命令中的`/path/to/openssl`替换为目标OpenSSL的安装目录。如果目标版本已在`PATH`中，执行以下命令查看可执行文件的实际路径。
 
     ```shell
     readlink -f "$(command -v openssl)"
@@ -993,6 +998,36 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
      libnuma.so.1 => /usr/lib64/libnuma.so.1 (0x0000ffff84809000)
     ```
 
+### 安装OpenSSL 3 Provider
+
+在aarch64环境使用openEuler 24.03 RPM spec构建Provider包。打包环境需安装系统OpenSSL 3.x及配套的`openssl-devel`，并准备匹配目标内核的`kernel-devel`。OpenSSL 1.1.1的RPM spec不生成Provider包。
+
+1. 在`kae2_provider`分支的源码根目录打包，并检查生成的包。将`/path/to/KAE`替换为实际源码路径。
+
+    ```shell
+    cd "/path/to/KAE"
+    bash build.sh rpmpack
+    rpm -qpl kae_build/kae-provider-*.aarch64.rpm
+    ```
+
+    文件名中的`*`是Shell通配符，匹配RPM的版本号和发行号，例如`2.2.0-1`。文件列表应包含`/usr/local/lib/provider/kae_provider.so`。
+
+2. 使用同一次构建的驱动包和Provider包安装。仅使用Provider时，无需安装`kae-openssl` Engine包。
+
+    ```shell
+    dnf install ./kae_build/kae-driver-*.aarch64.rpm ./kae_build/kae-provider-*.aarch64.rpm
+    ```
+
+3. 确认OpenSSL能加载该模块。
+
+    ```shell
+    export OPENSSL_MODULES=/usr/local/lib/provider
+    export LD_LIBRARY_PATH=/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+    /usr/bin/openssl list -provider kae_provider -providers
+    ```
+
+    列表中出现`kae_provider`表示加载成功。
+
 ## 安装后测试
 
 ### KAE加解密库测试
@@ -1016,7 +1051,7 @@ bash KAEOpensslProvider/test/func/run_provider_parallel.sh
 
 #### 性能测试
 
-使用编译Provider时所用的OpenSSL。在测速终端设置`OPENSSL_MODULES`，使其指向 `kae_provider.so`所在目录。以下示例使用源码安装的默认路径。
+使用编译Provider时所用的OpenSSL。在测速终端设置`OPENSSL_MODULES`，使其指向`kae_provider.so`所在目录。以下示例使用源码安装的默认路径。
 
 ```shell
 export OPENSSL_MODULES=/usr/local/lib/provider
@@ -1610,47 +1645,39 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
 
 2. 源码方式安装有以下两种卸载方式。
 
-   方式一：一键卸载
+   - 方式一：一键卸载
 
-   通过`sh build.sh cleanup`命令一键式卸载默认安装路径的KAE组件。
-   
-   方式二：非一键卸载式
+     在源码构建目录执行`bash build.sh cleanup`，卸载并清理源码安装的KAE组件，包括Provider。RPM管理的Provider模块不会由该命令卸载。
 
-   通过以下步骤对加速器驱动包及KAE加速引擎库包进行卸载。
+   - 方式二：非一键卸载
 
-    - 卸载驱动。
+     进入源码构建目录，停止使用KAE的应用后，按顺序卸载所安装的组件。
 
-        ```bash
-        cd $KAE_PATH/
-        sh build.sh driver clean
-        ```
+     ```bash
+     cd "$KAE_PATH"
+     ```
 
-    - 卸载UADK。
+     1. 卸载KAE加解密库。
 
-        ```bash
-        sh build.sh uadk clean
-        ```
+        - OpenSSL 1.1.1x Engine
 
-    - 卸载KAE加速引擎。
-        - OpenSSL 1.1.1x：
-
-            ```bash
-            sh build.sh engine clean
-            ```
+          ```bash
+          sh build.sh engine clean
+          ```
 
         - OpenSSL 3.0.x Provider
 
-            ```shell
-            bash build.sh ossl_provider clean
-            ```
+          ```shell
+          bash build.sh ossl_provider clean
+          ```
 
-        - Tongsuo 8.4.0：
+        - Tongsuo 8.4.0
 
-            ```bash
-            sh build.sh engine3_tongsuo clean
-            ```
+          ```bash
+          sh build.sh engine3_tongsuo clean
+          ```
 
-    - 卸载KAEZlib。
+     2. 卸载KAEZlib。
 
         ```bash
         sh build.sh zlib clean
@@ -1662,25 +1689,39 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
         sh build.sh gzip clean
         ```
 
-    - 卸载KAEZstd。
+     3. 卸载KAEZstd。
 
         ```bash
         sh build.sh zstd clean
         ```
 
-    - 卸载KAELz4。
+     4. 卸载KAELz4。
 
         ```bash
         sh build.sh lz4 clean
         ```
 
-    - 卸载KAESnappy。
+     5. 卸载KAESnappy。
 
         ```bash
         sh build.sh snappy clean
         ```
 
+     6. 卸载UADK。
+
+        ```bash
+        sh build.sh uadk clean
+        ```
+
+     7. 卸载驱动。
+
+        ```bash
+        sh build.sh driver clean
+        ```
+
 **卸载RPM安装的KAE2.0<a name="section963562418918"></a>**
+
+若安装了`kae-provider`，先停止使用它的应用并执行`rpm -e kae-provider`，再卸载依赖的`kae-driver`。
 
 1. 使用SSH远程登录工具，以root账号进入Linux操作系统命令行界面。
 

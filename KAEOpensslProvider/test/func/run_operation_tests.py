@@ -90,7 +90,7 @@ class Suite:
     def env(self,trace=False):
         env=os.environ.copy()
         for key in list(env):
-            if key.startswith('KAE_TEST_') or key in ('LD_PRELOAD','LD_AUDIT','OPENSSL_CONF_INCLUDE'):
+            if key.startswith('KAE_TEST_') or key in ('LD_PRELOAD','LD_AUDIT','LD_RUN_PATH','OPENSSL_CONF_INCLUDE'):
                 env.pop(key,None)
         env.update(OPENSSL_CONF='/dev/null',
             LD_LIBRARY_PATH=f'{self.lib}:/usr/local/lib',TMPDIR=str(self.scratch))
@@ -165,7 +165,7 @@ class Suite:
         self.manifest['openssl_version']=(self.args.output/version['log']).read_text().splitlines()[0]
         self.run('build',[os.environ.get('CC','cc'),'-O2','-g','-Wall','-Wextra','-Werror',
             '-I'+str(self.args.openssl_prefix/'include'),SOURCE/'pkey_file_test.c',
-            '-L'+str(self.lib),'-Wl,-rpath,'+str(self.lib),'-lcrypto','-o',self.bin],kind='build')
+            '-L'+str(self.lib),'-lcrypto','-o',self.bin],kind='build')
         for alg in PKEYS:
             self.run('prepare-'+alg,[self.bin,'prepare',alg,self.scratch/alg],kind='fixture')
 

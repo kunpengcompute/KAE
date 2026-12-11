@@ -1,6 +1,12 @@
 AC_PREREQ([2.69])
 AC_INIT([uadk_engine], [1.1])
 AC_CONFIG_SRCDIR([src/Makefile.am])
+
+# Configure checks also link executables.
+unset LD_RUN_PATH
+AS_IF([! "$SHELL" "$srcdir/src/link_provider.sh" true $CPPFLAGS $CFLAGS $LDFLAGS $LIBS],
+      [AC_MSG_ERROR([invalid Provider build flags])])
+
 AM_INIT_AUTOMAKE([1.10 no-define foreign])
 AM_PROG_AS([AS])
 
@@ -9,8 +15,13 @@ AC_CONFIG_MACRO_DIR([m4])
 AC_CONFIG_HEADERS([config.h])
 
 AC_PROG_CC
+# Libtool uses the configured compiler driver for the shared module link.
+provider_srcdir="$(cd "$srcdir" && pwd)"
+CC="$SHELL $provider_srcdir/src/link_provider.sh $CC"
 AC_PROG_LIBTOOL
 AM_PROG_LIBTOOL
+# Keep dependency library directories out of the Provider's ELF dynamic section.
+hardcode_into_libs=no
 
 # 定义命令行参数
 AC_ARG_ENABLE([kae], [AS_HELP_STRING([--enable-kae], [Enable kae support])], [enable_kae="yes"], [enable_kae="no"])
@@ -27,7 +38,7 @@ AC_SUBST(with_openssl_install_dir)
 
 AC_SUBST([includes_openssl], ["-I\$(with_openssl_install_dir)/include"])
 
-PKG_CHECK_MODULES(WD, libwd libwd_crypto, [-L/usr/local/lib -L$(AM_LDFLAGS)], [with_wd=yes], [with_wd=no])
+PKG_CHECK_MODULES([WD], [libwd libwd_crypto], [with_wd=yes])
 AM_CONDITIONAL(HAVE_WD, [test "$with_wd" != "no"])
 
 PKG_CHECK_MODULES(libcrypto, libcrypto < 3.0 libcrypto >= 1.1,

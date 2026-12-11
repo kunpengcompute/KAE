@@ -66,7 +66,10 @@ function build_rpm()
 {
     local kernel_version
     kernel_version=$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-devel | head -n 1)
-    build_package_components "$kernel_version"
+    build_package_components "$kernel_version" || return $?
+    if [ "${KAE_RPM_BUILD_PROVIDER:-0}" = 1 ]; then
+        bash "$SCRIPT_DIR/build_provider.sh" stage_rpm /usr
+    fi
 }
 
 # Main execution logic
