@@ -66,7 +66,8 @@ poll_again:
 
 int hpre_module_rsa_init(void)
 {
-    wd_hpre_init_qnode_pool();
+    if (wd_hpre_init_qnode_pool() != KAE_SUCCESS)
+        return 0;
     /* register async poll func */
     async_register_poll_fn_v1(ASYNC_TASK_WD_RSA, hpre_rsa_ctx_poll);
 

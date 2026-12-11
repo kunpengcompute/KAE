@@ -1646,7 +1646,8 @@ do_soft:
 
 int wd_sm2_init_qnode_pool(void)
 {
-    kae_queue_pool_destroy(g_hpre_sm2_qnode_pool, NULL);
+    if (kae_queue_pool_destroy(&g_hpre_sm2_qnode_pool, NULL) != 0)
+        return KAE_FAIL;
 
     g_hpre_sm2_qnode_pool = kae_init_queue_pool(WCRYPTO_SM2);
     if (g_hpre_sm2_qnode_pool == NULL) {
@@ -1664,8 +1665,7 @@ KAE_QUEUE_POOL_HEAD_S *wd_hpre_sm2_get_qnode_pool(void)
 
 void wd_sm2_uninit_qnode_pool(void)
 {
-    kae_queue_pool_destroy(g_hpre_sm2_qnode_pool, free);
-    g_hpre_sm2_qnode_pool = NULL;
+    (void)kae_queue_pool_destroy(&g_hpre_sm2_qnode_pool, free);
 }
 
 // async poll thread create

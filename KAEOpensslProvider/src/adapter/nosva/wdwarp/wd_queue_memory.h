@@ -102,7 +102,7 @@ KAE_QUEUE_POOL_HEAD_S *kae_init_queue_pool(int algtype);
 KAE_QUEUE_DATA_NODE_S *kae_get_node_from_pool(KAE_QUEUE_POOL_HEAD_S *pool_head);
 int kae_put_node_to_pool(KAE_QUEUE_POOL_HEAD_S *pool_head, KAE_QUEUE_DATA_NODE_S *node_data);
 void kae_queue_pool_reset(KAE_QUEUE_POOL_HEAD_S *pool_head);
-void kae_queue_pool_destroy(KAE_QUEUE_POOL_HEAD_S *pool_head, release_engine_ctx_cb release_fn);
+int kae_queue_pool_destroy(KAE_QUEUE_POOL_HEAD_S **pool_head, release_engine_ctx_cb release_fn);
 void kae_queue_pool_check_and_release(KAE_QUEUE_POOL_HEAD_S *pool_head, release_engine_ctx_cb release_ectx_fn);
 
 #endif

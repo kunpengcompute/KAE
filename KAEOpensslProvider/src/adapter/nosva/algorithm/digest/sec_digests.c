@@ -503,7 +503,8 @@ POLL_AGAIN:
 
 int sec_digest_module_init(void)
 {
-    wd_digests_init_qnode_pool();
+    if (wd_digests_init_qnode_pool() != KAE_SUCCESS)
+        return 0;
     async_register_poll_fn_v1(ASYNC_TASK_WD_DIGEST, sec_digest_engine_ctx_poll);
 
     return 1;

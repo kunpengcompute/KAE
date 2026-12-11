@@ -456,8 +456,8 @@ POLL_AGAIN:
 
 int sec_cipher_module_init(void)
 {
-    wd_ciphers_init_qnode_pool();
-    wd_aead_init_qnode_pool();
+    if (wd_ciphers_init_qnode_pool() != KAE_SUCCESS || wd_aead_init_qnode_pool() != KAE_SUCCESS)
+        return 0;
 
     // reg async interface here
     async_register_poll_fn_v1(ASYNC_TASK_WD_CIPHER, sec_cipher_engine_ctx_poll);

@@ -50,13 +50,13 @@ KAE_QUEUE_POOL_HEAD_S *g_hpre_rsa_qnode_pool;
 
 void wd_hpre_uninit_qnode_pool(void)
 {
-    kae_queue_pool_destroy(g_hpre_rsa_qnode_pool, NULL);
-    g_hpre_rsa_qnode_pool = NULL;
+    (void)kae_queue_pool_destroy(&g_hpre_rsa_qnode_pool, NULL);
 }
 
 int wd_hpre_init_qnode_pool(void)
 {
-    kae_queue_pool_destroy(g_hpre_rsa_qnode_pool, NULL);
+    if (kae_queue_pool_destroy(&g_hpre_rsa_qnode_pool, NULL) != 0)
+        return KAE_FAIL;
 
     g_hpre_rsa_qnode_pool = kae_init_queue_pool(WCRYPTO_RSA);
     if (g_hpre_rsa_qnode_pool == NULL) {

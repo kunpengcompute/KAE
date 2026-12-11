@@ -192,6 +192,7 @@ void kae_wd_free_blk(void *pool, void *blk)
 KAE_QUEUE_POOL_HEAD_S *kae_init_queue_pool(int algtype)
 {
     KAE_QUEUE_POOL_HEAD_S *kae_pool = NULL;
+    int error;
 
     kae_pool = (KAE_QUEUE_POOL_HEAD_S *)kae_malloc(sizeof(KAE_QUEUE_POOL_HEAD_S));
     if (kae_pool == NULL) {
@@ -214,12 +215,24 @@ KAE_QUEUE_POOL_HEAD_S *kae_init_queue_pool(int algtype)
     }
     kae_memset(kae_pool->kae_queue_pool, 0, KAE_QUEUE_POOL_MAX_SIZE * sizeof(KAE_QUEUE_POOL_NODE_S));
 
-    pthread_mutex_init(&kae_pool->kae_queue_mutex, NULL);
-    pthread_mutex_init(&kae_pool->destroy_mutex, NULL);
+    error = pthread_mutex_init(&kae_pool->kae_queue_mutex, NULL);
+    if (error != 0)
+        goto err;
+    error = pthread_mutex_init(&kae_pool->destroy_mutex, NULL);
+    if (error != 0) {
+        pthread_mutex_destroy(&kae_pool->kae_queue_mutex);
+        goto err;
+    }
 
     US_DEBUG("kae init %s queue success", g_alg_type[algtype]);
 
     return kae_pool;
+
+err:
+    US_ERR("queue pool mutex init failed: %d", error);
+    kae_free(kae_pool->kae_queue_pool);
+    kae_free(kae_pool);
+    return NULL;
 }
 
 static KAE_QUEUE_DATA_NODE_S *kae_get_queue_data_from_list(KAE_QUEUE_POOL_HEAD_S *pool_head)
@@ -395,25 +408,28 @@ void kae_queue_pool_reset(KAE_QUEUE_POOL_HEAD_S *pool_head)
     (void)pool_head;
 }
 
-void kae_queue_pool_destroy(KAE_QUEUE_POOL_HEAD_S *pool_head, release_engine_ctx_cb release_fn)
+/* Called by the pool owner after its users have stopped. Keep the remaining
+ * list reachable if a segment cannot be locked for destruction. */
+int kae_queue_pool_destroy(KAE_QUEUE_POOL_HEAD_S **pool_head, release_engine_ctx_cb release_fn)
 {
-    int error = 0;
-    int i = 0;
-    KAE_QUEUE_DATA_NODE_S *queue_data_node = (KAE_QUEUE_DATA_NODE_S *)NULL;
-    KAE_QUEUE_POOL_HEAD_S *temp_pool = NULL;
-    KAE_QUEUE_POOL_HEAD_S *cur_pool = pool_head;
+    int error;
+    int i;
+    KAE_QUEUE_DATA_NODE_S *queue_data_node;
+    KAE_QUEUE_POOL_HEAD_S *cur_pool;
 
-    while (cur_pool != NULL) {
+    while (*pool_head != NULL) {
+        cur_pool = *pool_head;
         error = pthread_mutex_lock(&cur_pool->destroy_mutex);
         if (error != 0) {
-            (void)pthread_mutex_unlock(&cur_pool->destroy_mutex);
-            return;
+            US_ERR("queue pool destroy mutex lock failed: %d", error);
+            return error;
         }
 
         error = pthread_mutex_lock(&cur_pool->kae_queue_mutex);
         if (error != 0) {
+            US_ERR("queue pool mutex lock failed: %d", error);
             (void)pthread_mutex_unlock(&cur_pool->destroy_mutex);
-            return;
+            return error;
         }
         for (i = 0; i < cur_pool->pool_use_num; i++) {
             queue_data_node = cur_pool->kae_queue_pool[i].node_data;
@@ -433,14 +449,12 @@ void kae_queue_pool_destroy(KAE_QUEUE_POOL_HEAD_S *pool_head, release_engine_ctx
         pthread_mutex_destroy(&cur_pool->kae_queue_mutex);
         pthread_mutex_destroy(&cur_pool->destroy_mutex);
 
-        temp_pool = cur_pool->next;
-
+        *pool_head = cur_pool->next;
         kae_free(cur_pool);
-
-        cur_pool = temp_pool;
     }
 
     US_DEBUG("kae queue pool destroy success.");
+    return 0;
 }
 
 void kae_queue_pool_check_and_release(KAE_QUEUE_POOL_HEAD_S *pool_head, release_engine_ctx_cb release_fn)
@@ -456,9 +470,8 @@ void kae_queue_pool_check_and_release(KAE_QUEUE_POOL_HEAD_S *pool_head, release_
     while (cur_pool != NULL) {
         error = pthread_mutex_lock(&cur_pool->destroy_mutex);
         if (error != 0) {
-            cur_pool = cur_pool->next;
-            (void)pthread_mutex_unlock(&cur_pool->destroy_mutex);
-            continue;
+            US_ERR("queue pool check mutex lock failed: %d", error);
+            return;
         }
         if (cur_pool->kae_queue_pool == NULL) {
             (void)pthread_mutex_unlock(&cur_pool->destroy_mutex);

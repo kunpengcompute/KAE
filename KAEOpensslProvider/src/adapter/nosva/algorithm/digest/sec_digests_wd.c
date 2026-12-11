@@ -247,7 +247,8 @@ KAE_QUEUE_POOL_HEAD_S *wd_digests_get_qnode_pool(void)
 
 int wd_digests_init_qnode_pool(void)
 {
-    kae_queue_pool_destroy(g_sec_digests_qnode_pool, wd_digests_free_engine_ctx);
+    if (kae_queue_pool_destroy(&g_sec_digests_qnode_pool, wd_digests_free_engine_ctx) != 0)
+        return KAE_FAIL;
 
     g_sec_digests_qnode_pool = kae_init_queue_pool(WCRYPTO_DIGEST);
     if (g_sec_digests_qnode_pool == NULL) {
@@ -260,6 +261,5 @@ int wd_digests_init_qnode_pool(void)
 
 void wd_digests_uninit_qnode_pool(void)
 {
-    kae_queue_pool_destroy(g_sec_digests_qnode_pool, wd_digests_free_engine_ctx);
-    g_sec_digests_qnode_pool = NULL;
+    (void)kae_queue_pool_destroy(&g_sec_digests_qnode_pool, wd_digests_free_engine_ctx);
 }
