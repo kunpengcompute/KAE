@@ -118,22 +118,26 @@ static int hpre_rsa_new_bn(
     f_tmp = BN_CTX_get(bn_ctx_tmp);
     if (bn_ret_tmp == NULL || f_tmp == NULL) {
         US_ERR("fail to get BN_CTX.");
-        return OPENSSL_FAIL;
+        goto err;
     }
 
     if (BN_bin2bn(from, flen, f_tmp) == NULL) {
         US_ERR("fail to bin2bn");
-        return OPENSSL_FAIL;
+        goto err;
     }
 
     if (BN_ucmp(f_tmp, n) >= 0) {
         US_ERR("data is too large");
-        return OPENSSL_FAIL;
+        goto err;
     }
     *bn_ctx = bn_ctx_tmp;
     *bn_ret = bn_ret_tmp;
     *f = f_tmp;
     return OPENSSL_SUCCESS;
+
+err:
+    hpre_free_bn_ctx_buf(bn_ctx_tmp, NULL, 0);
+    return OPENSSL_FAIL;
 }
 
 int hpre_rsa_keygen(RSA *rsa, int bits, BIGNUM *e, BN_GENCB *cb)
@@ -197,11 +201,17 @@ int hpre_rsa_keygen(RSA *rsa, int bits, BIGNUM *e, BN_GENCB *cb)
         US_WARN("hpre generate rsa key failed.switch to soft");
         goto end;
     }
+    /* The key writer takes ownership of e_value, p and q, including on failure. */
     ret = hpre_rsa_get_keygen_param(&eng_ctx->opdata, eng_ctx->ctx, rsa, e_value, p, q);
-
-    US_DEBUG("hpre rsa keygen success!");
+    if (ret == OPENSSL_SUCCESS)
+        US_DEBUG("hpre rsa keygen success!");
+    goto out;
 
 end:
+    BN_free(e_value);
+    BN_clear_free(p);
+    BN_clear_free(q);
+out:
     hpre_free_rsa_eng_ctx(eng_ctx);
 
     return ret;
@@ -295,6 +305,18 @@ end:
     return ret;
 }
 
+static int hpre_rsa_alloc_buffers(hpre_rsa_ctx_t *eng_ctx)
+{
+    struct wd_queue_mempool *pool = eng_ctx->qlist->kae_queue_mem_pool;
+
+    eng_ctx->opdata.in = eng_ctx->rsa_setup.br.alloc(pool, pool->block_size);
+    if (eng_ctx->opdata.in == NULL)
+        return OPENSSL_FAIL;
+
+    eng_ctx->opdata.out = eng_ctx->rsa_setup.br.alloc(pool, pool->block_size);
+    return eng_ctx->opdata.out != NULL;
+}
+
 int hpre_rsa_public_encrypt(int flen, const unsigned char *from, unsigned char *to, RSA *rsa, int padding)
 {
     const BIGNUM *n = NULL;
@@ -348,10 +370,10 @@ int hpre_rsa_public_encrypt(int flen, const unsigned char *from, unsigned char *
     hpre_rsa_fill_pubkey(e, n, eng_ctx);
     eng_ctx->opdata.in_bytes = eng_ctx->priv_ctx.key_size;
     eng_ctx->opdata.op_type = WCRYPTO_RSA_VERIFY;
-    eng_ctx->opdata.in =
-        eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool, eng_ctx->qlist->kae_queue_mem_pool->block_size);
-    eng_ctx->opdata.out =
-        eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool, eng_ctx->qlist->kae_queue_mem_pool->block_size);
+    if (!hpre_rsa_alloc_buffers(eng_ctx)) {
+        ret = KAE_CRYPTO_FAIL;
+        goto end;
+    }
     kae_memcpy(eng_ctx->opdata.in, in_buf, eng_ctx->opdata.in_bytes);
 
     ret = hpre_rsa_crypto(eng_ctx, &eng_ctx->opdata);
@@ -418,16 +440,20 @@ int hpre_rsa_private_decrypt(int flen, const unsigned char *from, unsigned char 
     RSA_get0_crt_params(rsa, &dmp1, &dmq1, &iqmp);
     version = RSA_get_version(rsa);
     buf = (unsigned char *)OPENSSL_malloc(num_bytes);
+    if (buf == NULL) {
+        ret = KAE_CRYPTO_FAIL;
+        goto end;
+    }
 
     hpre_rsa_fill_pubkey(e, n, eng_ctx);
     hpre_rsa_fill_prikey(rsa, eng_ctx, version, p, q, dmp1, dmq1, iqmp);
 
     eng_ctx->opdata.in_bytes = eng_ctx->priv_ctx.key_size;
     eng_ctx->opdata.op_type = WCRYPTO_RSA_SIGN;
-    eng_ctx->opdata.in =
-        eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool, eng_ctx->qlist->kae_queue_mem_pool->block_size);
-    eng_ctx->opdata.out =
-        eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool, eng_ctx->qlist->kae_queue_mem_pool->block_size);
+    if (!hpre_rsa_alloc_buffers(eng_ctx)) {
+        ret = KAE_CRYPTO_FAIL;
+        goto end;
+    }
     kae_memcpy(eng_ctx->opdata.in, from, eng_ctx->opdata.in_bytes);
 
     ret = hpre_rsa_crypto(eng_ctx, &eng_ctx->opdata);
@@ -497,10 +523,10 @@ int hpre_rsa_public_decrypt(int flen, const unsigned char *from, unsigned char *
     hpre_rsa_fill_pubkey(e, n, eng_ctx);
     eng_ctx->opdata.in_bytes = flen;
     eng_ctx->opdata.op_type = WCRYPTO_RSA_VERIFY;
-    eng_ctx->opdata.in =
-        eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool, eng_ctx->qlist->kae_queue_mem_pool->block_size);
-    eng_ctx->opdata.out =
-        eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool, eng_ctx->qlist->kae_queue_mem_pool->block_size);
+    if (!hpre_rsa_alloc_buffers(eng_ctx)) {
+        ret = KAE_CRYPTO_FAIL;
+        goto end;
+    }
     kae_memcpy(eng_ctx->opdata.in, from, eng_ctx->opdata.in_bytes);
 
     ret = hpre_rsa_crypto(eng_ctx, &eng_ctx->opdata);
