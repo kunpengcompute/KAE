@@ -1132,7 +1132,7 @@ static int kae_signature_rsa_verify(
             case RSA_X931_PADDING:
                 if (!setup_tbuf(priv))
                     return OPENSSL_FAIL;
-                ret = kae_signature_rsa_verify_recover(priv, priv->tbuf, &rslen, 0, sig, siglen);
+                ret = kae_signature_rsa_verify_recover(priv, priv->tbuf, &rslen, siglen, sig, siglen);
                 if (ret <= 0)
                     return OPENSSL_FAIL;
                 break;
@@ -1242,13 +1242,7 @@ static int kae_signature_rsa_verify_recover(
     return method.verify_recover ? method.verify_recover(vprsactx, rout, routlen,
         routsize, sig, siglen) : 0;
 #else
-    // if (!get_default_rsa_signature().verify_recover) {
-    //     US_WARN("failed to get rsa signature verify recover function.");
-    //     return KAE_P_FAIL;
-    // }
-
-    // return get_default_rsa_signature().verify_recover(vprsactx, rout, routlen, routsize, sig, siglen);
-
+    unsigned char *out = rout;
     int ret;
 
     if (rout == NULL) {
@@ -1256,12 +1250,17 @@ static int kae_signature_rsa_verify_recover(
         return 1;
     }
 
+    /* A caller may provide only enough space for the recovered payload. */
+    if (routsize < siglen || (priv->md != NULL && priv->pad_mode == RSA_X931_PADDING)) {
+        if (!setup_tbuf(priv))
+            return 0;
+        out = priv->tbuf;
+    }
+
     if (priv->md != NULL) {
         switch (priv->pad_mode) {
         case RSA_X931_PADDING:
-            if (!setup_tbuf(priv))
-                return 0;
-            ret = hpre_rsa_public_decrypt(siglen, sig, priv->tbuf, priv->rsa,
+            ret = hpre_rsa_public_decrypt(siglen, sig, out, priv->rsa,
                                      RSA_X931_PADDING);
             if (ret < 1) {
                 return 0;
@@ -1274,20 +1273,13 @@ static int kae_signature_rsa_verify_recover(
                 return 0;
             }
 
-            *routlen = ret;
-            if (rout != priv->tbuf) {
-                if (routsize < (size_t)ret) {
-                    return 0;
-                }
-                memcpy(rout, priv->tbuf, ret);
-            }
             break;
 
         case RSA_PKCS1_PADDING:
             {
                 size_t sltmp;
 
-                ret = KAE_RSA_verify(priv->mdnid, NULL, 0, rout, &sltmp,
+                ret = KAE_RSA_verify(priv->mdnid, NULL, 0, out, &sltmp,
                                       sig, siglen, priv->rsa);
                 if (ret <= 0) {
                     return 0;
@@ -1301,13 +1293,17 @@ static int kae_signature_rsa_verify_recover(
             return 0;
         }
     } else {
-        ret = hpre_rsa_public_decrypt(siglen, sig, rout, priv->rsa,
+        ret = hpre_rsa_public_decrypt(siglen, sig, out, priv->rsa,
                                  priv->pad_mode);
         if (ret < 0) {
             return 0;
         }
     }
-    *routlen = ret;
+    if ((size_t)ret > routsize)
+        return 0;
+    if (out != rout)
+        memcpy(rout, out, (size_t)ret);
+    *routlen = (size_t)ret;
     return 1;
 #endif
 }
