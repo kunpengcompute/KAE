@@ -12,7 +12,7 @@
 
 **回答**
 
-掌握日志查询方法以便您在遇到故障时对故障根因进行准确定位和分析。
+掌握日志查询方法以便在遇到故障时对故障根因进行准确定位和分析。
 
 KAE涉及日志信息如[**表 1** 日志信息](#日志信息)所示。
 
@@ -21,11 +21,11 @@ KAE涉及日志信息如[**表 1** 日志信息](#日志信息)所示。
 |目录|文件名|文件内容说明|
 |--|--|--|
 |/var/log/|kae.log|OpenSSL引擎日志默认打印等级为error级别。<br>如需要设置日志级别，按照如下操作：<br>1.设置环境变量：<br>```export KAE_CONF_ENV=/var/log/```<br> 2.在/var/log/下创建kae.cnf文件。<br>3.在kae.cnf文件中设置如下：<br>```[LogSection]```<br>```debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
-|/var/log/|kaezip.log|KAEZlib压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作:<br>1.设置环境变量.<br>```export KAEZIP_CONF_ENV=/var/log/```<br>2.在/var/log/下创建文件kaezip.cnf。<br>3.在kaezip.cnf文件中设置如下：<br>```[LogSection]```<br>```debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
-|/var/log/|kaezstd.log|KAEZstd压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作设置:<br>1.设置环境变量：<br>```export KAEZSTD_CONF_ENV=/var/log/```<br>2.在/var/log/下创建kaezstd.cnf文件。<br>3.在kaezstd.cnf文件中设置如下：```[LogSection]debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
-|/var/log/|kaelz4.log|KAELz4压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作:<br>1.设置环境变量：```export KAELZ4_CONF_ENV=/var/log/```<br>2.在/var/log/下创建kaelz4.cnf文件。<br>3.在kaelz4.cnf文件中设置如下：<br>```[LogSection]```<br>```debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
-|/var/log/|kaesnappy.log|KAESnappy压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作:<br>1.设置环境变量：<br>```export KAESNAPPY_CONF_ENV=/var/log/```<br> 2.在/var/log/下创建kaesnappy.cnf文件。<br>3.并在kaesnappy.cnf文件中设置如下：<br>```[LogSection]```<br>```debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
-|/var/log/|message/syslog|CentOS，SUSE，Euler等OS内核日志路径为/var/log/message。Ubuntu等OS内核日志路径为/var/log/syslog。或通过dmesg > /var/log/dmesg.log日志收集内核相关日志，包含驱动及内核态日志。|
+|/var/log/|kaezip.log|KAEZlib压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作：<br>1.设置环境变量.<br>```export KAEZIP_CONF_ENV=/var/log/```<br>2.在/var/log/下创建文件kaezip.cnf。<br>3.在kaezip.cnf文件中设置如下：<br>```[LogSection]```<br>```debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
+|/var/log/|kaezstd.log|KAEZstd压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作设置：<br>1.设置环境变量：<br>```export KAEZSTD_CONF_ENV=/var/log/```<br>2.在/var/log/下创建kaezstd.cnf文件。<br>3.在kaezstd.cnf文件中设置如下：```[LogSection]debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
+|/var/log/|kaelz4.log|KAELz4压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作：<br>1.设置环境变量：```export KAELZ4_CONF_ENV=/var/log/```<br>2.在/var/log/下创建kaelz4.cnf文件。<br>3.在kaelz4.cnf文件中设置如下：<br>```[LogSection]```<br>```debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
+|/var/log/|kaesnappy.log|KAESnappy压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作：<br>1.设置环境变量：<br>```export KAESNAPPY_CONF_ENV=/var/log/```<br> 2.在/var/log/下创建kaesnappy.cnf文件。<br>3.并在kaesnappy.cnf文件中设置如下：<br>```[LogSection]```<br>```debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
+|/var/log/|message/syslog|CentOS，SUSE，Euler等OS内核日志路径为/var/log/messages。Ubuntu等OS内核日志路径为/var/log/syslog。或通过dmesg > /var/log/dmesg.log日志收集内核相关日志，包含驱动及内核态日志。|
 
 ## 硬件相关
 
@@ -72,9 +72,9 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
 **回答<a name="section204963045613"></a>**
 
-查看设备ESN的流程为：登录iBMC系统，单击“配置”，选择“许可证管理”，弹出的界面会显示设备ESN号。流程可参见下图。
+查看设备ESN的流程为：登录iBMC系统，单击“配置”，选择“许可证管理”，弹出的界面会显示设备ESN号。流程可请参见下图。
 
-![](figures/zh-cn_image_0000002546836291.png)
+![查看设备ESN的流程操作图](figures/zh-cn_image_0000002546836291.png)
 
 ## License相关
 
@@ -92,13 +92,13 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
     具体流程为：按**Esc**键进入BIOS界面，依次进入“Advanced \> Accelerators Status”。如果已经安装成功则会显示如下信息：
 
-    ![](figures/zh-cn_image_0000002546796315.png)
+    ![安装成功的回显](figures/zh-cn_image_0000002546796315.png)
 
 - 在操作系统命令行界面中使用**lspci**命令进行查看。
 
     使用方法为：在环境中输入命令**lspci | grep "_xxx_"**（其中xxx为对应的驱动模块，取值可以是HPRE、SEC、RDE、ZIP），如果执行完命令后有如下信息输出则说明License已经正常使能鲲鹏加速引擎硬件设备。
 
-    ![](figures/zh-cn_image_0000002515276392.png)
+    ![使用**lspci**命令的回显](figures/zh-cn_image_0000002515276392.png)
 
 ### 安装License时提示校验失败
 
@@ -119,7 +119,7 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
 请检查系统时区信息，如果时区信息有误，请修改到正确的时区。
 
-![](figures/unnaming.png)
+![修改时区的操作界面](figures/unnaming.png)
 
 第二种情况：iBMC版本太低。
 
@@ -131,13 +131,13 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
 在两台设备上使能KAE，成功加载许可证之后其中一台进入系统找不到SEC设备，掉电重启BMC，重新加载许可证和SEC驱动，PCI依旧找不到设备。
 
-![](figures/zh-cn_image_0000002546796311.png)
+![使能KAE过程中成功加载许可证后，进入系统找不到SEC设备的问题现象](figures/zh-cn_image_0000002546796311.png)
 
 **关键过程、根本原因分析<a name="zh-cn_topic_0000001721633562_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
 1. 登录服务器iBMC系统，单击“iBMC管理 \> 许可证管理”查看加速器设备是否都是“已开启”状态。
 
-    ![](figures/zh-cn_image_0000002515276388.png)
+    ![登录服务器iBMC系统，单击“iBMC管理 \> 许可证管理”查看加速器设备是否都是“已开启”状态](figures/zh-cn_image_0000002515276388.png)
 
 2. 检查是否在单路服务器下同时使能了KAE和TEE两个特性。
 
@@ -168,19 +168,19 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
 **回答<a name="section8247142112"></a>**
 
-参见《[安装指南](./installation_guide.md)》。
+请参见《[安装指南](./installation_guide.md)》。
 
 ### 驱动加载失败原因排查
 
 1. 内核版本和内核开发包版本不一致导致内核安装失败。（包括小版本号）
   
-     > uname -r 查看内核版本 rpm -qa | grep kernel-devel 查看内核开发包版本
+     >uname -r 查看内核版本 rpm -qa | grep kernel-devel 查看内核开发包版本
   
      解决办法：安装和内核版本一致的开发包。
   
 2. 缺少license导致加载失败
   
-     > lspci | grep HPRE lspci | grep SEC lspci | grep ZIP
+     >lspci | grep HPRE lspci | grep SEC lspci | grep ZIP
   
      解决办法：鲲鹏920处理器申请License安装；鲲鹏920新型号处理器更新免License版本BIOS。
 
@@ -190,7 +190,7 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
 源码方式编译安装鲲鹏加速引擎时，执行make命令，提示无法创建普通文件，即build软连接所指向的目录不存在的错误，具体信息为：“cannot create regular file '...':No such file or directory”。
 
-![](figures/zh-cn_image_0000002515276376.png)
+![源码方式编译安装鲲鹏加速引擎时，执行make命令，提示无法创建普通文件，即build软连接所指向的目录不存在的错误的回显](figures/zh-cn_image_0000002515276376.png)
 
 **关键过程、根本原因分析<a name="zh-cn_topic_0000001216544209_section35471290"></a>**
 
@@ -229,38 +229,36 @@ rpm -qa | grep kernel-devel
 
 ### 源码编译安装鲲鹏加速引擎时，找不到engine.h文件
 
+编译Engine时若出现`openssl/engine.h: No such file or directory`，请确认已安装目标OpenSSL的开发头文件且支持Engine。可以根据[设置OpenSSL环境变量](./installation_guide.md#openssl_install_path)查找安装目录，并检查其中的`include/openssl/engine.h`。使用独立安装的OpenSSL时，按版本选择一条命令重新编译。
+
+```shell
+# OpenSSL 1.1.1x
+bash build.sh engine /path/to/openssl
+
+# OpenSSL 3.0.x
+bash build.sh engine3 /path/to/openssl
+```
+
+### 编译KAE Provider时找不到OpenSSL头文件
+
 **问题现象描述<a name="zh-cn_topic_0000001217022679_section3941254"></a>**
 
-在源码编译鲲鹏加速引擎的引擎层代码时，提示没有engine.h文件。具体错误信息：“engine.h: No such file or directory”。
-
-![](figures/zh-cn_image_0000002515116452.png)
+编译KAE Provider时，提示找不到 `openssl/provider.h`。
 
 **关键过程、根本原因分析<a name="zh-cn_topic_0000001217022679_section35471290"></a>**
 
-该错误信息是由于在编译鲲鹏加速引擎的引擎层代码时需要依赖engine.h这个头文件，编译器会去默认路径下面搜索，如果搜索不到且用户没有配置其他搜索路径则会提示这个错误信息。
+KAE Provider依赖OpenSSL 3.0.x的开发头文件。目标OpenSSL安装目录缺少该头文件，或构建脚本选用了其他版本的OpenSSL。
 
 **结论、解决方案及效果<a name="zh-cn_topic_0000001217022679_section50806158"></a>**
 
-1. 确保已经根据《鲲鹏加速引擎 用户指南》中的“[安装OpenSSL/Tongsuo](./installation_guide.md#安装openssltongsuo)”章节正确安装了OpenSSL。
-2. 找到系统中engine.h文件所在的目录。
+- 使用系统OpenSSL时，安装对应版本的开发包（例如 `openssl-devel`），然后在KAE源码根目录重新执行 `bash build.sh ossl_provider`。
+- 使用独立安装的OpenSSL时，确认安装目录下存在 `include/openssl/provider.h`，然后在KAE源码根目录执行以下命令。安装目录的查找方法请参见《安装指南》中的[设置OpenSSL环境变量](./installation_guide.md#openssl_install_path)。
 
     ```shell
-    find / -name engine.h
+    bash build.sh ossl_provider /path/to/openssl
     ```
 
-3. 将该目录添加到环境变量C\_INCLUDE\_PATH中。
-
-    ```shell
-    export C_INCLUDE_PATH=查询到的目录:$C_INCLUDE_PATH
-    ```
-
-4. 查询环境变量是否添加成功。
-
-    ```shell
-    echo $C_INCLUDE_PATH
-    ```
-
-    若有engine.h文件所在目录显示则添加成功。
+编译安装成功后，可在 `/usr/local/lib/provider` 下找到 `kae_provider.so`。
 
 ### RPM方式安装鲲鹏加速引擎时提示no such device的解决办法
 
@@ -268,7 +266,7 @@ rpm -qa | grep kernel-devel
 
 在使用RPM方式安装鲲鹏加速引擎时，报“no such device”错误，具体错误信息：“modprobe: ERROR: could not insert 'hisi\_rde': No such device”。
 
-![](figures/zh-cn_image_0000002546836297.png)
+![在使用RPM方式安装鲲鹏加速引擎时，报“no such device”错误](figures/zh-cn_image_0000002546836297.png)
 
 **关键过程、根本原因分析<a name="zh-cn_topic_0000001171624344_section35471290"></a>**
 
@@ -306,7 +304,7 @@ EulerOS 2.8默认安装的OpenSSL 1.1.1c版本未开启国密算法功能（通�
 find / -name "openssl.cnf"
 ```
 
-![](figures/zh-cn_image_0000002546836321.png)
+![查找这个openssl.cnf文件的命令执行结果](figures/zh-cn_image_0000002546836321.png)
 
 **结论、解决方案及效果<a name="zh-cn_topic_0000001216944169_section50806158"></a>**
 
@@ -321,12 +319,12 @@ find / -name "openssl.cnf"
 2. 请先阅读《[安装指南](./installation_guide.md)》安装OpenSSL和KAE。
 3. 查看系统自带的OpenSSL版本。
 
-    ![](figures/zh-cn_image_0000002515276396.png)
+    ![查看系统自带的OpenSSL版本](figures/zh-cn_image_0000002515276396.png)
 
 4. 因为系统有自带的OpenSSL，可以选择就用系统自带的这个版本，也可以选择将该版本升级。下面讲述这两种操作方式，请任选其中一种方式。
     - 方式一：使用系统自带的OpenSSL方式
 
-        实际上OpenSSL 1.1.1d版本KAE也是支持的。您可以选择直接使用操作系统自带的OpenSSL 1.1.1d版本，不用升级到1.1.1e，操作方式如下：
+        实际上OpenSSL 1.1.1d版本KAE也是支持的。你可以选择直接使用操作系统自带的OpenSSL 1.1.1d版本，不用升级到1.1.1e，操作方式如下：
 
         1. 安装本地源。
             - 如果服务器没有直接与Internet相连，建议用openEuler-20.03-LTS-everything-aarch64-dvd.iso配置本地源。
@@ -349,7 +347,7 @@ find / -name "openssl.cnf"
                 unzip openssl-OpenSSL_1_1_1e.zip
                 ```
 
-                ![](figures/zh-cn_image_0000002515116480.png)
+                ![解压源码包的执行结果](figures/zh-cn_image_0000002515116480.png)
 
             3. 配置并安装OpenSSL。
 
@@ -365,17 +363,17 @@ find / -name "openssl.cnf"
                 make install
                 ```
 
-                ![](figures/zh-cn_image_0000002515116470.png)
+                ![配置OpenSSL命令执行结果](figures/zh-cn_image_0000002515116470.png)
 
-                ![](figures/zh-cn_image_0000002546836309.png)
+                ![make命令](figures/zh-cn_image_0000002546836309.png)
 
-                ![](figures/zh-cn_image_0000002515276386.png)
+                ![安装OpenSSL的命令执行结果](figures/zh-cn_image_0000002515276386.png)
 
         2. 配置OpenSSL环境变量。
 
             检查当前OpenSSL的版本。
 
-            ![](figures/zh-cn_image_0000002546796313.png)
+            ![检查当前OpenSSL的版本](figures/zh-cn_image_0000002546796313.png)
 
             结果显示为1.1.1d版本。
 
@@ -391,9 +389,9 @@ find / -name "openssl.cnf"
                 export PATH=/usr/local/openssl_1/bin:$PATH
                 ```
 
-                ![](figures/zh-cn_image_0000002515116472.png)
+                ![修改配置文件/etc/bashrc](figures/zh-cn_image_0000002515116472.png)
 
-                ![](figures/zh-cn_image_0000002515116466.png)
+                ![在文件末尾加上新安装的OpenSSL的路径](figures/zh-cn_image_0000002515116466.png)
 
                 使修改生效。
 
@@ -403,11 +401,11 @@ find / -name "openssl.cnf"
 
                 再用export检查环境变量，可以看出PATH里已经存在OpenSSL配置路径。
 
-                ![](figures/zh-cn_image_0000002546796325.png)
+                ![用export检查环境变量](figures/zh-cn_image_0000002546796325.png)
 
                 再次检查OpenSSL的版本。
 
-                ![](figures/zh-cn_image_0000002546796327.png)
+                ![再次检查OpenSSL的版本](figures/zh-cn_image_0000002546796327.png)
 
                 回显结果显示为1.1.1e版本。
 
@@ -435,7 +433,7 @@ find / -name "openssl.cnf"
 
                 检查OpenSSL版本情况。
 
-                ![](figures/zh-cn_image_0000002546836319.png)
+                ![检查OpenSSL版本情况](figures/zh-cn_image_0000002546836319.png)
 
                 此时OpenSSL 1.1.1e还没有完全安装成功。
 
@@ -443,15 +441,15 @@ find / -name "openssl.cnf"
 
                 在配置文件/etc/ld.so.conf中，配置OpenSSL的lib路径：/usr/local/openssl\_1/lib。执行**ldconfig -v**命令。使它生效。
 
-                ![](figures/zh-cn_image_0000002546796329.png)
+                ![执行**ldconfig -v**命令](figures/zh-cn_image_0000002546796329.png)
 
                 再次检查OpenSSL版本显示结果如下，至此OpenSSL 1.1.1e安装完成。
 
-                ![](figures/zh-cn_image_0000002515276398.png)
+                ![再次检查OpenSSL版本](figures/zh-cn_image_0000002515276398.png)
 
             4. 导出环境变量。
 
-                ![](figures/zh-cn_image_0000002546836305.png)
+                ![导出环境变量](figures/zh-cn_image_0000002546836305.png)
 
         3. 安装KAEdriver-1.3.10。
             1. 进入KAEdriver-1.3.10的源码目录进行安装。
@@ -468,7 +466,7 @@ find / -name "openssl.cnf"
                 make install
                 ```
 
-                ![](figures/zh-cn_image_0000002546836317.png)
+                ![进入KAEdriver-1.3.10的源码目录进行安装](figures/zh-cn_image_0000002546836317.png)
 
             2. 进入warpdrive目录，执行autogen.sh脚本文件，执行./configure命令配置KAEdriver。
 
@@ -484,7 +482,7 @@ find / -name "openssl.cnf"
                 ./configure
                 ```
 
-                ![](figures/zh-cn_image_0000002515116478.png)
+                ![进入warpdrive目录，执行autogen.sh脚本文件，执行./configure命令配置KAEdriver](figures/zh-cn_image_0000002515116478.png)
 
             3. 安装KAEdriver。
 
@@ -496,7 +494,7 @@ find / -name "openssl.cnf"
                 make install
                 ```
 
-                ![](figures/zh-cn_image_0000002546836315.png)
+                ![安装KAEdriver](figures/zh-cn_image_0000002546836315.png)
 
         4. 加载库。
 
@@ -504,7 +502,7 @@ find / -name "openssl.cnf"
             lsmod | grep uace
             ```
 
-            ![](figures/zh-cn_image_0000002515276400.png)
+            ![加载库](figures/zh-cn_image_0000002515276400.png)
 
         5. 安装KAE-1.3.10。
             1. 进入KAE-1.3.10源码包，对configure文件授予可执行权限。
@@ -513,7 +511,7 @@ find / -name "openssl.cnf"
                 chmod +x configure
                 ```
 
-                ![](figures/zh-cn_image_0000002515116468.png)
+                ![进入KAE-1.3.10源码包，对configure文件授予可执行权限](figures/zh-cn_image_0000002515116468.png)
 
             2. 配置KAE的安装路径。
 
@@ -529,12 +527,12 @@ find / -name "openssl.cnf"
                 make install
                 ```
 
-                >![](public_sys-resources/icon-note.gif) **说明：** 
+                >![note](public_sys-resources/icon-note.gif) **说明：**
                 >在执行./configure命令的时候，必须带上新安装的OpenSSL路径，否则编译无法通过。
 
-                ![](figures/zh-cn_image_0000002546836301.png)
+                ![配置KAE的安装路径](figures/zh-cn_image_0000002546836301.png)
 
-                ![](figures/zh-cn_image_0000002515276394.png)
+                ![安装结果](figures/zh-cn_image_0000002515276394.png)
 
         6. 安装KAEzip-1.3.10。
 
@@ -548,9 +546,9 @@ find / -name "openssl.cnf"
             sh setup.sh install
             ```
 
-            ![](figures/zh-cn_image_0000002515276406.png)
+            ![进入KAEzip-1.3.10源码目录，执行setup.sh脚本一键安装KAEzip](figures/zh-cn_image_0000002515276406.png)
 
-            ![](figures/zh-cn_image_0000002515276404.png)
+            ![安装KAEzip结果](figures/zh-cn_image_0000002515276404.png)
 
         7. 检查KAEdriver、KAE和KAEzip是否安装成功。
 
@@ -566,11 +564,11 @@ find / -name "openssl.cnf"
             ls -al /sys/class/uacce
             ```
 
-            ![](figures/zh-cn_image_0000002515116474.png)
+            ![检查KAEdriver是否安装成功](figures/zh-cn_image_0000002515116474.png)
 
-            ![](figures/zh-cn_image_0000002515276384.png)
+            ![检查KAE是否安装成功](figures/zh-cn_image_0000002515276384.png)
 
-            ![](figures/zh-cn_image_0000002515276402.png)
+            ![检查KAEzip是否安装成功](figures/zh-cn_image_0000002515276402.png)
 
         8. 测试整个安装是否成功。
 
@@ -580,17 +578,17 @@ find / -name "openssl.cnf"
             openssl speed -engine kae rsa2048
             ```
 
-            ![](figures/zh-cn_image_0000002546836303.png)
+            ![执行硬算命令](figures/zh-cn_image_0000002546836303.png)
 
             同时，在另外一个窗口中执行下面的命令。
 
             ```shell
-            cat /sys/class/uacce/hisi_hpre-*/attrs/available_instances
+            cat /sys/class/uacce/hisi_hpre-*/available_instances
             ```
 
-            ![](figures/zh-cn_image_0000002515116476.png)
+            ![测试KAE是否安装成功的命令](figures/zh-cn_image_0000002515116476.png)
 
-            硬算队列完全没有消耗的情况下回显结果是“256  256”，上述回显结果是“255  256”，说明已经消耗掉了一个硬算队列，则整个安装是成功的，您可以开始用鲲鹏加速引擎了。
+            硬算队列完全没有消耗的情况下回显结果是“256  256”，上述回显结果是“255  256”，说明已经消耗掉了一个硬算队列，则整个安装是成功的，你可以开始用鲲鹏加速引擎了。
 
 ### 源码编译安装KAE内核驱动时失败的解决办法
 
@@ -598,7 +596,7 @@ find / -name "openssl.cnf"
 
 在统信UOS v20 SP1系统下使用源码编译安装KAE内核驱动时，执行**make**命令后提示“/kae\_driver/hisilicon/sec/Makefile”下没有那个文件或目录，详细信息如下：
 
-![](figures/0101701680335248118-20231204165855-42167693270541801409168819555138.png)
+![执行**make**命令后提示“/kae\_driver/hisilicon/sec/Makefile”下没有那个文件或目录](figures/0101701680335248118-20231204165855-42167693270541801409168819555138.png)
 
 **关键过程、根本原因分析<a name="zh-cn_topic_0000001840968873_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
@@ -621,7 +619,7 @@ find / -name "openssl.cnf"
 过程分析：结合wrk源码（如[**图 1** wrk源码片段](#wrk源码片段)所示）进行分析，首先客户端握手阶段发送Client Hello子消息，里面的Session ID值是为空的。一次完整的握手阶段结束后，客户端和服务器端都保存有该Session ID，在本次会话关闭，下一次再次访问相同的HTTPS网站时，客户端浏览器会在Client Hello子消息中附带该Session ID值，服务器端接收到请求后，将Session ID与自己在Server Cache中保存的Session ID进行匹配，如果匹配成功，那么服务器端就会恢复上一次的TLS连接，使用之前协商过的密钥，不重新进行密钥协商。客户端和服务器端各自将Session ID保存在本地中，客户端保存在内存里，服务器端保存在Server Cache中，这样就只用调用一次RSA算法。
 
 **图 1** wrk源码片段<a name="fig133708381251"></a><a id="wrk源码片段"></a>
-![](figures/wrk源码片段.png "wrk源码片段")
+![wrk源码片段](figures/wrk源码片段.png "wrk源码片段")
 
 **结论、解决方案及效果<a name="section133105342021"></a>**
 
@@ -709,131 +707,51 @@ make install
 
 **回答<a name="section19147131119195"></a>**
 
-在程序运行时可以通过查看硬件设备的队列数来确认程序是否已经调用鲲鹏加速引擎。可以通过**cat /sys/class/uacce/hisi\_xxx/attrs/available\_instances**查看各驱动模块对应的队列数，默认情况下队列数都是256。
+在程序运行时可以通过查看硬件设备的队列数来确认程序是否已经调用鲲鹏加速引擎。可以通过**cat /sys/class/uacce/hisi\_xxx/available\_instances**查看各驱动模块对应的队列数，默认情况下队列数都是256。
 
 **图 1** 查看所有驱动模块的队列数<a name="fig104433984511"></a><a id="查看所有驱动模块的队列数"></a>
-![](figures/查看所有驱动模块的队列数.png "查看所有驱动模块的队列数")
+![查看所有驱动模块的队列数](figures/查看所有驱动模块的队列数.png "查看所有驱动模块的队列数")
 
 **图 2** 只查看某一驱动模块的队列数（如只查看hisi\_hpre的队列数）<a name="fig676105110454"></a><a id="只查看某一驱动模块的队列数（如只查看hisi\_hpre的队列数）"></a>
-![](figures/只查看某一驱动模块的队列数（如只查看hisi_hpre的队列数）.png "只查看某一驱动模块的队列数（如只查看hisi_hpre的队列数）")
+![只查看某一驱动模块的队列数](figures/只查看某一驱动模块的队列数（如只查看hisi_hpre的队列数）.png "只查看某一驱动模块的队列数（如只查看hisi_hpre的队列数）")
 
 **图 3** 只查看某一驱动模块的其中一个设备的队列数（如只查看hisi\_hpre-2的队列数）<a name="fig14841143462"></a><a id="只查看某一驱动模块的其中一个设备的队列数（如只查看hisi\_hpre-2的队列数）"></a>
-![](figures/只查看某一驱动模块的其中一个设备的队列数（如只查看hisi_hpre-2的队列数）.png "只查看某一驱动模块的其中一个设备的队列数（如只查看hisi_hpre-2的队列数）")
+![只查看某一驱动模块的其中一个设备的队列数](figures/只查看某一驱动模块的其中一个设备的队列数（如只查看hisi_hpre-2的队列数）.png "只查看某一驱动模块的其中一个设备的队列数（如只查看hisi_hpre-2的队列数）")
 
->![](public_sys-resources/icon-note.gif) **说明：** 
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >在加速器安装完之后并不是每个机器上的驱动设备编号都一样，此处只是举例说明。
 
 ### 使用openssl req -new -x509命令生成证书失败
 
-**问题现象描述<a name="zh-cn_topic_0000001217022681_section3941254"></a>**
-
-安装了鲲鹏加速引擎后使用**openssl req -new -x509**命令生成证书失败，提示“281461739307968:error:0E06D06C:configuration file routines:NCONF\_get\_string:no value:crypto/conf/conf\_lib.c:273:group=req name=distinguished\_name”。
-
-![](figures/zh-cn_image_0000002515116460.png)
-
-**关键过程、根本原因分析<a name="zh-cn_topic_0000001217022681_section35471290"></a>**
-
-使用OpenSSL生成证书时，会读取OpenSSL安装目录下的配置文件openssl.cnf，如果在执行OpenSSL生成证书的命令时，安装了鲲鹏加速引擎，且按照指导文档配置了以配置文件openssl.cnf的方式使用鲲鹏加速引擎，此时，就会出现该报错。
-
-**结论、解决方案及效果<a name="zh-cn_topic_0000001217022681_section50806158"></a>**
-
-**方法一：不使用配置文件openssl.cnf的方式使用鲲鹏加速引擎，而是使用指定鲲鹏加速引擎路径的方式使用**
-
-1. 取消openssl.cnf的环境变量。
-
-    ```shell
-    unset OPENSSL_CONF
-    ```
-
-2. 指定鲲鹏加速引擎路径。
-
-    ```shell
-    export OPENSSL_ENGINES="/usr/local/lib/engines-1.1"
-    ```
-
-**方法二：不使用鲲鹏加速引擎自定义创建的openssl.cnf，而是使用OpenSSL自带的openssl.cnf文件**
-
-1. 取消鲲鹏加速引擎自定义创建的openssl.cnf的环境变量。
-
-    ```shell
-    unset OPENSSL_CONF
-    ```
-
-2. 在OpenSSL安装目录下的openssl.cnf文件中指定位置（如[**图 1** 在OpenSSL自带的openssl.cnf文件中加入鲲鹏加速引擎配置的位置](#在OpenSSL自带的openssl.cnf文件中加入鲲鹏加速引擎配置的位置)所示）加入鲲鹏加速引擎的配置内容。
-
-    openssl.cnf文件一般在openssl安装目录中的ssl目录下，也可使用命令find / -name "openssl.cnf"查找openssl.cnf文件。
-
-    ```ini
-    openssl_conf=openssl_def
-    [openssl_def]
-    engines=engine_section
-    [engine_section]
-    kae=kae_section
-    [kae_section]
-    engine_id=kae
-    dynamic_path=/usr/local/lib/engines-1.1/kae.so
-    KAE_CMD_ENABLE_ASYNC=1 #可选配置， 0表示不使能异步功能，1表示使能异步功能，默认使能
-    KAE_CMD_ENABLE_SM3=1 #可选配置， 0表示不使能SM3加速功能，1表示使能SM3加速功能 ,默认使能
-    KAE_CMD_ENABLE_SM4=1 #可选配置， 0表示不使能SM4加速功能，1表示使能SM4加速功能，默认使能
-    default_algorithms=ALL #表示所有算法优先查找引擎，若引擎不支持，则切换OpenSSL进行计算
-    init=1 #导出
-    ```
-
-    **图 1** 在OpenSSL自带的openssl.cnf文件中加入鲲鹏加速引擎配置的位置<a name="zh-cn_topic_0000001217022681_fig1917317221555"></a><a id="在OpenSSL自带的openssl.cnf文件中加入鲲鹏加速引擎配置的位置"></a>
-    ![](figures/在OpenSSL自带的openssl-cnf文件中加入鲲鹏加速引擎配置的位置.png "在OpenSSL自带的openssl-cnf文件中加入鲲鹏加速引擎配置的位置")
-
-    此时可正常使用生成证书功能。
+`openssl req`会从`openssl.cnf`读取请求参数。如果`OPENSSL_CONF`指向仅包含Engine或Provider设置的文件，可能缺少`[req]`段或其引用的配置。将[Engine设置](./user_guide.md#通过openssltongsuo配置文件opensslcnf调用kae加解密库)或[Provider设置](./user_guide.md#通过配置文件加载provider)合入应用原有的OpenSSL配置，再执行该命令。
 
 ### 使用OpenSSL命令调用KAE测试RSA性能，发现性能并没有提升
 
-**问题现象描述<a name="zh-cn_topic_0000001769473497_zh-cn_topic_0000001742708945_section13982317239"></a>**
+先按选定的接口检查模块能否加载，再测试RSA。以下示例使用OpenSSL 3.0.x。使用OpenSSL 1.1.1x时，Engine目录改为`/usr/local/lib/engines-1.1`。
 
-环境配置：
-
-- 操作系统：openEuler 20.03 LTS for ARM
-- 处理器：2\*鲲鹏920 7260处理器（64 cores，2.6GHz）
-- 内存：8\*32G
-
-使用以下OpenSSL命令调用KAE测试RSA性能，发现性能并没有提升。
+**Engine**
 
 ```shell
-./openssl speed -elapsed -engine kae rsa2048
+export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
+openssl engine -t kae
+openssl speed -engine kae rsa2048
 ```
 
-![](figures/0101691461390560185-20230808152935-46439272536571743161987106251656.png)
+**Provider**
 
-**关键过程、根本原因分析<a name="zh-cn_topic_0000001769473497_zh-cn_topic_0000001742708945_section31242048897"></a>**
+```shell
+export OPENSSL_MODULES=/usr/local/lib/provider
+openssl list -provider kae_provider -providers
+openssl speed -provider kae_provider rsa2048
+```
 
-请按照以下步骤排查问题原因：
+测试期间在另一个终端观察HPRE队列。
 
-1. KAE仅支持鲲鹏处理器，且依赖License，请确认硬件环境和License是否已加载。
-2. 确认KAE的安装方式。
-3. 确认OpenSSL环境变量是否配置。
-4. 检查KAE安装是否成功。
-5. 运行命令时，查看是否启用KAE。
+```shell
+watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
+```
 
-**结论、解决方案及效果<a name="zh-cn_topic_0000001769473497_section1511044274711"></a>**
-
-1. KAE仅支持鲲鹏处理器，且依赖License，请确认硬件环境和License是否已加载。
-    - 鲲鹏服务器K系列自带License，因此不需要单独申请，可通过**lspci | grep HPRE**，**lspci | grep ZIP**命令来查看License支持情况。
-    - 非鲲鹏服务器K系列，需要申请License，并导入License，License获取请参见“[安装加速器是否需要先安装License，以及License怎么获取？](#安装加速器是否需要先安装license以及license怎么获取)”章节，申请License安装成功之后，通过**lspci | grep HPRE**，**lspci | grep ZIP**命令确认支持情况。有如下回显内容说明License已加载成功。
-
-        ![](figures/0000000000011111111-20230808164742-64207217660956469509462238557584.png)
-
-        请参考相关产品的License说明确认收费情况。
-
-2. 确认KAE安装方式。
-
-    当前维护版本KAE2.0支持源码安装和RPM包安装。4.19内核场景请使用源码编译安装，且仅支持用户态使用，不支持Linux内核crypto API中的加解密及压缩/解压缩接口、dm-crypt、SM4-XTS等内核态接口。请根据实际情况选择KAE的安装方式，安装步骤请参见《[安装指南](./installation_guide.md)》。
-
-3. 确认OpenSSL环境变量是否配置。
-
-    KAE加解密模块是基于OpenSSL的，且OpenSSL版本要求1.1.1a及以上。
-
-4. 检查KAE安装是否成功。请参见《安装指南》中的“[安装后测试](./installation_guide.md#安装后测试)”章节下的安装后检查内容。
-5. 运行命令时，查看是否启用KAE，方法如下：
-    - 当启用KAE硬件加密时可在加密区相关程序运行时，通过观察加速队列的使用情况来确认加密情况，如KAE使能成功，可通过**cat /sys/class/uacce/hisi\_sec-1/attrs/available\_instances**查看队列消耗。
-    - 当采用软加密（OpenSSL）时可在加密区相关程序运行时，观察是否有相关的热点函数来确认加密情况。通过执行**perf top**命令查看是否存在libcrypto.so.1.1，如果存在libcrypto.so.1.1则说明是采用的软加密。如果需要采用KAE硬件加密，则建议采用源码编译的方式重新编译KAE后，再次执行KAE使能和测试。
+如果队列数始终没有变化，请检查驱动和设备访问权限。队列数下降表示HPRE参与了计算，吞吐还受RSA密钥长度和并发度影响。
 
 ### 虚拟机上安装配置KAE后未生效的解决办法
 
@@ -857,45 +775,7 @@ modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70:
 
 ### 使用openssl.cnf调用KAE前后没有性能变化
 
-**问题现象描述<a name="zh-cn_topic_0000001769473497_zh-cn_topic_0000001742708945_section13982317239"></a>**
-
-已经参考《用户指南》中的“[通过OpenSSL/Tongsuo配置文件openssl.cnf使用KAE](./user_guide.md#通过openssltongsuo配置文件opensslcnf调用kae加解密库)”完成OPENSSL\_CONF的配置，使用**openssl speed -elapsed rsa2048**和**openssl speed -elapsed -engine kae rsa2048**命令调用KAE前后发现性能没有变化。
-
-**关键过程、根本原因分析<a name="zh-cn_topic_0000001769473497_zh-cn_topic_0000001742708945_section31242048897"></a>**
-
-如果已经参考《用户指南》中的“[通过OpenSSL/Tongsuo配置文件openssl.cnf使用KAE](./user_guide.md#通过openssltongsuo配置文件opensslcnf调用kae加解密库)”完成OPENSSL\_CONF的配置， 那么运行**openssl speed -elapsed rsa2048**和**openssl speed -elapsed -engine kae rsa2048**命令时KAE都会被调用，所以性能没有得到提升。
-
-**结论、解决方案及效果<a name="zh-cn_topic_0000001769473497_section1511044274711"></a>**
-
-1. 取消OPENSSL\_CONF的配置。
-
-    ```shell
-    unset OPENSSL_CONF
-    export OPENSSL_ENGINES="/usr/local/lib/engines-1.1"
-    ```
-
-2. 进行RSA性能的测试（未调用KAE）。
-
-    ```shell
-    openssl speed -elapsed rsa2048
-    ```
-
-3. 设置OPENSSL\_CONF环境变量。
-
-    ```shell
-    export OPENSSL_CONF=/home/app/openssl.cnf  
-    ```
-
-    >![](public_sys-resources/icon-note.gif) **说明：** 
-    >该路径为openssl.cnf文件存放路径，请根据实际存放路径填写。
-
-4. 进行RSA性能测试（调用KAE）。
-
-    ```shell
-    openssl speed -elapsed -engine kae rsa2048
-    ```
-
-    使用鲲鹏920 7260处理器时调用KAE前性能大约为750sign/s，调用KAE后性能大约为3000sign/s，可以看到调用KAE前后性能得到了提升。
+如果`openssl.cnf`已将KAE Engine或Provider设置为优先实现，直接运行`openssl speed rsa2048`也会优先使用KAE算法。测软件基线时，在不加载KAE的OpenSSL配置下运行相同命令。通过[HPRE队列](./installation_guide.md#性能测试)核对两次运行的硬件使用情况。
 
 ### 程序调用KAE时提示wd pool无法初始化
 
@@ -903,7 +783,7 @@ modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70:
 
 在某些环境上使用运行程序调用KAE时会报错，提示wd pool无法初始化，详细信息如下“dma\_num = x, not enough. failed to initialize wd pool.”。
 
-![](figures/zh-cn_image_0000002546796307.png)
+![使用运行程序调用KAE时会报错，提示wd pool无法初始化](figures/zh-cn_image_0000002546796307.png)
 
 **关键过程、根本原因分析<a name="section1482511325"></a>**
 
@@ -917,84 +797,46 @@ modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70:
 
 ### KAE初始化失败的解决办法
 
-**问题现象描述<a name="zh-cn_topic_0000002327644517_section189811511193010"></a>**
+若`openssl engine -t kae`提示找不到Engine或显示不可用，请用`openssl version`确认运行版本。以下以OpenSSL 3.0.x为例，检查Engine文件、依赖和驱动。
 
-使用KAE加速OpenSSL时报错或者没有加速效果。
+```shell
+export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
+ls -l "$OPENSSL_ENGINES/kae.so"
+ldd "$OPENSSL_ENGINES/kae.so"
+lsmod | grep uacce
+openssl engine -t kae
+```
 
-**关键过程、根本原因分析<a name="zh-cn_topic_0000002327644517_section1578172814186"></a>**
+若使用OpenSSL 1.1.1x，请将目录改为`/usr/local/lib/engines-1.1`。若`ldd`显示`not found`，请检查UADK库的安装目录和`LD_LIBRARY_PATH`。使用配置文件时，还需核对`dynamic_path`是否指向相同版本的`kae.so`。
 
-- 检查加速器驱动是否加载成功。
-- 检查KAE软连接是否建立成功。
-- 检查OpenSSL引擎库路径的环境变量是否已配置。
+### KAE Provider加载失败
 
-**结论、解决方案及效果<a name="zh-cn_topic_0000002327644517_section1049923014301"></a>**
+**问题现象描述**
 
-1. 检查加速器驱动是否加载成功。查看uacce.ko、qm.ko、sgl.ko、hisi\_sec2.ko、hisi\_hpre.ko、hisi\_rde.ko、hisi\_zip.ko是否在位。
+KAE Provider加载失败。
 
-    ```shell
-    lsmod | grep uacce
-    ```
+**关键过程、根本原因分析**
 
-    回显如下表示加载成功。若无对应模块显示，则查看安装过程是否异常，需要重新安装。
+常见原因包括使用了不同版本的OpenSSL、模块目录设置不正确或缺少UADK动态库。`OPENSSL_ENGINES`只指定Engine目录，Provider使用`OPENSSL_MODULES`。
 
-    ```output
-    uacce                  262144  2 hisi_hpre,hisi_qm,hisi_sec2,hisi_rde,hisi_zip
-    ```
+**结论、解决方案及效果**
 
-2. 检查软件安装目录（RPM方式安装时目录为“/usr/lib64”，源码方式安装时目录为“/usr/local/lib”）和OpenSSL安装目录是否有KAE加速引擎库，且建立正确的软连接。
-    1. 查询KAE是否正确安装并建立软连接。
-
-        - 若OpenSSL版本为1.1.1x
-
-            ```shell
-            ll /usr/local/lib/engines-1.1/ | grep kae
-            ```
-
-        - 若OpenSSL版本为3.0.x
-
-            ```shell
-            ll /usr/local/lib/engines-3.0/ | grep kae
-            ```
-
-        如果有正确安装显示如：
-
-        ```output
-        lrwxrwxrwx. 1 root root     22 Nov 12 02:33 kae.so -> kae.so.1.0.1
-        lrwxrwxrwx. 1 root root     22 Nov 12 02:33 kae.so.0 -> kae.so.1.0.1
-        -rwxr-xr-x. 1 root root 112632 May 25  2019 kae.so.1.0.1
-        ```
-
-    2. 查询wd是否正确安装并建立软连接。
-
-        ```shell
-        ll /usr/lib64/ | grep libwd  
-        ```
-
-        如果有正确安装显示如下内容。
-
-        ```output
-        lrwxrwxrwx.  1 root root       14 Nov 12 02:33 libwd.so -> libwd.so.1.0.1
-        lrwxrwxrwx.  1 root root       14 Nov 12 02:33 libwd.so.0 -> libwd.so.1.0.1
-        -rwxr-xr-x.  1 root root   137120 May 25  2019 libwd.so.1.0.1
-        ```
-
-3. 检查OpenSSL引擎库的路径是否通过**export**命令进行设置了。
+1. 使用编译模块时所用的OpenSSL 3.0.x。运行`openssl version -m`可查看默认模块目录。
+2. 确认`kae_provider.so`的安装位置，在运行测速的终端设置模块目录。源码安装的默认目录为`/usr/local/lib/provider`。
 
     ```shell
-    echo $OPENSSL_ENGINES 
+    export OPENSSL_MODULES=/usr/local/lib/provider
+    openssl list -provider kae_provider -providers
     ```
 
-    - 若OpenSSL版本为1.1.1x
+    列表中出现`kae_provider`，表示模块加载成功。
+3. 如果模块文件已存在但仍加载失败，运行`ldd "$OPENSSL_MODULES/kae_provider.so"`检查依赖。如果`libwd.so.2`或`libwd_crypto.so.2`显示`not found`，将UADK库的实际安装目录加入`LD_LIBRARY_PATH`。以下以`/usr/local/lib`为例。
 
-        ```shell
-        export OPENSSL_ENGINES=/usr/local/lib/engines-1.1
-        ```
+    ```shell
+    export LD_LIBRARY_PATH="/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    ```
 
-    - 若OpenSSL版本为3.0.x
-
-        ```shell
-        export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
-        ```
+    然后重新执行`openssl list -provider kae_provider -providers`。
 
 ### 安装完加速引擎之后，查找不到加速器设备
 
@@ -1031,7 +873,7 @@ modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70:
     lrwxrwxrwx. 1 root root 0 Nov 17 22:09 hisi_zip-7 -> ../../devices/pci0000:b4/0000:b4:00.0/0000:b5:00.0/uacce/hisi_zip-7
     ```
 
-2. <a name="zh-cn_topic_0000002327644549_li1600175515610"></a>若要使用HPRE或ZIP设备但是在[1](#zh-cn_topic_0000002327644549_li19353192114321)中未查询到，请参见[KAE初始化失败的解决办法](#kae初始化失败的解决办法)排查KAE加速引擎软件是否已正确安装。
+2. <a name="zh-cn_topic_0000002327644549_li1600175515610"></a>若第 [1](#zh-cn_topic_0000002327644549_li19353192114321) 步未列出所需的 HPRE 或 ZIP 设备，请按[源码安装](./installation_guide.md#方式一源码安装)核对 KAE 内核驱动和 UADK 是否正确安装。
 3. <a name="zh-cn_topic_0000002327644549_li1560012551369"></a>若[2](#zh-cn_topic_0000002327644549_li1600175515610)已确认KAE加速引擎软件正确安装，请排查通过**lspci**命令查看物理设备是否存在。
     1. 查看HPRE是否存在。
 
@@ -1103,10 +945,10 @@ Ceph对象存储，测试zlib硬算压缩率，使用超过4MB的文件进行测
 
     该场景下有可能未压缩最后一笔数据。
 
-    - 用户直接使用zlib的deflate接口进行压缩。
-    - 对4MB以上大文件进行块模式压缩。
-    - 且输出缓存比较小需要分批的时候，会导致KAEzip未压缩最后一笔数据，提前退出，返回Z\_OK，且strm.vaild\_in未处理完成。
-    - 若应用软件未判断需要压缩的有效数据为0\(strm.vaild\_in\)。
+  - 用户直接使用zlib的deflate接口进行压缩。
+  - 对4MB以上大文件进行块模式压缩。
+  - 且输出缓存比较小需要分批的时候，会导致KAEzip未压缩最后一笔数据，提前退出，返回Z\_OK，且strm.vaild\_in未处理完成。
+  - 若应用软件未判断需要压缩的有效数据为0\(strm.vaild\_in\)。
 
 - 影响范围
 
@@ -1150,7 +992,7 @@ Ceph对象存储，测试zlib硬算压缩率，使用超过4MB的文件进行测
 
     如果客户没有按照[zlib标准使用用例](https://zlib.net/zlib_how.html)，没有做如下图所示判断，则会出现最后一笔压缩数据未完成。
 
-    ![](figures/zh-cn_image_0000002546836295.png)
+    ![zlib标准使用判断](figures/zh-cn_image_0000002546836295.png)
 
 根本原因：
 
@@ -1166,7 +1008,7 @@ Ceph对象存储，测试zlib硬算压缩率，使用超过4MB的文件进行测
 
 完成KAE的安装部署后，测试KAE解压缩性能时提示无法打开“/dev“路径下的相关字符设备，报错信息为：“open /dev/hisi\_zip-5 failed, errno = 13!”，如下图所示。
 
-![](figures/zh-cn_image_0000002546796317.png)
+![完成KAE的安装部署后，测试KAE解压缩性能时提示无法打开“/dev“路径下的相关字符设备，报错信息](figures/zh-cn_image_0000002546796317.png)
 
 **关键过程、根本原因分析<a name="zh-cn_topic_0000002235226834_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
@@ -1178,7 +1020,7 @@ ll | grep hisi
 
 回显信息如下所示，可知只有root用户具有读写权限，普通用户在运行KAE性能测试程序时，缺少权限从而提示无法打开“/dev”路径下的相关字符设备。
 
-![](figures/zh-cn_image_0000002546836307.png)
+![查看“/dev”下相关设备权限的回显信息](figures/zh-cn_image_0000002546836307.png)
 
 若KAE使用root用户进行安装，而业务使用普通用户来执行，则可能出现由于没有权限获取相关设备资源而无法使能的问题，此时需要将“/dev”下hisi前缀的设备给对应的普通用户赋予权限。
 
@@ -1199,7 +1041,7 @@ ll | grep hisi
     ll | grep hisi
     ```
 
-    ![](figures/zh-cn_image_0000002515116464.png)
+    ![查看“/dev”下相关设备权限的命令执行结果](figures/zh-cn_image_0000002515116464.png)
 
 3. 重新执行性能测试命令。
 
@@ -1207,7 +1049,7 @@ ll | grep hisi
     ./kaezip_perf -m 8 -l 10240 -n 1000
     ```
 
-    ![](figures/zh-cn_image_0000002515276390.png)
+    ![重新执行性能测试命令的结果](figures/zh-cn_image_0000002515276390.png)
 
 ### 查看zlib库加速引擎是否生效时提示部分库找不到的解决办法
 
@@ -1252,7 +1094,7 @@ ll | grep hisi
 
 操作步骤：使用《[KAE ZIP用户使用指导](https://atomgit.com/openeuler/bishengjdk-8/wiki/KAE_ZIP_%E7%94%A8%E6%88%B7%E4%BD%BF%E7%94%A8%E6%8C%87%E5%AF%BC.md)》的操作步骤将一个零字节数组压缩，又执行“java -DGZIP\_USE\_KAE=true 测试文件”命令将压缩后的文件进行解压缩后提示“gzip header append\_info\_sz is 0”，回显信息如下图所示。
 
-![](figures/1_zh-cn_image_0000002126661525.png)
+![又执行“java -DGZIP\_USE\_KAE=true 测试文件”命令将压缩后的文件进行解压缩后提示“gzip header append\_info\_sz is 0](figures/1_zh-cn_image_0000002126661525.png)
 
 **关键过程、根本原因分析<a name="zh-cn_topic_0000002270146249_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
@@ -1262,7 +1104,7 @@ KAEzip压缩后的文件格式与Gzip文件格式不一致，导致文件无法�
 
 该问题已在KAE最新版本中解决，请获取最新版本的KAE安装后重新执行用例。
 
-KAE最新版本[获取链接](https://gitcode.com/boostkit/KAE)。
+[KAE最新版本下载链接](https://gitcode.com/boostkit/KAE)。
 
 ### 关于KAEGzip工具对于尾部长度字段处理逻辑的说明
 
@@ -1270,11 +1112,11 @@ KAE最新版本[获取链接](https://gitcode.com/boostkit/KAE)。
 
 场景描述：篡改Gzip文件尾的长度字段，Gzip工具会产生报错，但KAEGzip工具能够正常解压，与Gzip工具行为存在差异。
 
-![](figures/zh-cn_image_0000002515116456.png)
+![篡改Gzip文件尾的长度字段，Gzip工具会产生报错，但KAEGzip工具能够正常解压，与Gzip工具行为存在差异](figures/zh-cn_image_0000002515116456.png)
 
 对于test.gz压缩文件，将文件尾的长度字段由**05 00 00 00**篡改为**02 00 00 00**。
 
-![](figures/zh-cn_image_0000002515276382.png)
+![对于test.gz压缩文件，将文件尾的长度字段由**05 00 00 00**篡改为**02 00 00 00**](figures/zh-cn_image_0000002515276382.png)
 
 Gzip工具会因为长度字段被篡改而产生报错，KAEGzip工具则会正常解压出符合协议的正确原始数据。
 
@@ -1294,5 +1136,4 @@ KAEZlib模块提供了与zlib开源库兼容的部分压缩与解压缩接口。
 
 |文档版本|发布日期|修改说明|
 |---|---|---|
-|02|2026-09-10| 第二次正式发布。<br>文档优化：补充日志相关问题和故障案例。|
-|01|2026-06-30| 第一次正式发布。<br>文档内容继承上个版本未进行修改，跟随鲲鹏BoostKit 26.1.RC1版本发布文档。|
+|01|2026-12-30|第一次正式发布。|
