@@ -49,7 +49,6 @@ extern KAE_QUEUE_POOL_HEAD_S *g_hpre_sm2_qnode_pool;
 #define SM2_GET_RAND_MAX_CNT	100
 #define SM2_OCTET_STRING		0x04
 #define SM2_ECC_PUBKEY_PARAM_NUM	2
-#define SM2_MAX_KEY_BYTES		66
 #define SM2_KEY_BYTES			32
 #define MAX_SEND_TRY_CNTS  50
 
@@ -117,7 +116,7 @@ struct hpre_sm2_param {
 	BIGNUM *yA;
 };
 
-typedef struct hpre_sm2_engine_ctx hpre_sm2_engine_ctx_t;
+typedef struct hpre_ecc_engine_ctx hpre_ecc_engine_ctx_t;
 
 typedef struct {
 	/* Key and paramgen group */
@@ -142,20 +141,34 @@ struct hpre_sm2_priv_ctx {
 	int md_nid;
 	/* The update status of digest method, changed (1), not changed (0) */
 	int md_update_status;
-	hpre_sm2_engine_ctx_t *e_hpre_sm2_ctx;
+	hpre_ecc_engine_ctx_t *e_hpre_sm2_ctx;
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
 	struct kae_sm2_soft_ctx soft;
 #endif
 };
 
 typedef struct hpre_sm2_priv_ctx hpre_sm2_priv_ctx_t;
-struct hpre_sm2_engine_ctx {
+struct hpre_ecc_engine_ctx {
+	int (*submit)(void *, struct wcrypto_ecc_op_data *, void *);
+	int (*poll)(struct wd_queue *, unsigned int);
 	void * wd_ctx;
 	struct wcrypto_ecc_op_data opdata;
 	struct wcrypto_ecc_ctx_setup setup;
 	KAE_QUEUE_DATA_NODE_S *qlist;
 	hpre_sm2_priv_ctx_t *priv_ctx;
 };
+
+void hpre_ecc_init(hpre_ecc_engine_ctx_t *engine, KAE_QUEUE_DATA_NODE_S *node);
+int hpre_ecc_set_public_key(void *sess, const EC_KEY *eckey);
+int hpre_ecc_set_private_key(void *sess, const EC_KEY *eckey);
+int hpre_ecc_crypto(struct wcrypto_ecc_op_data *opdata, hpre_ecc_engine_ctx_t *engine);
+int hpre_ecc_poll(void *engine_ctx);
+#ifdef KAE_920LITE
+extern KAE_QUEUE_POOL_HEAD_S *g_ecdsa_pool;
+EVP_PKEY_METHOD *hpre_ecdsa_pkey_meth(void);
+int hpre_ecdsa_init_pool(void);
+void hpre_ecdsa_free_pool(void);
+#endif
 
 int hpre_get_sm2_pkey_meths(ENGINE *e, EVP_PKEY_METHOD **pmeth, const int **nids, int nid);
 int hpre_module_sm2_init(void);

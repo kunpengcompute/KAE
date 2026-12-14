@@ -20,6 +20,13 @@
 #include <uadk/v1/wd.h>
 #include "../../utils/engine_utils.h"
 
+/* Only HPRE requests use the 920Lite BD. SEC uses the libwd default. */
+#ifdef KAE_920LITE
+#define KAE_SET_HPRE_BD(op) ((op)->bd_type = WCRYPTO_BD_HISI)
+#else
+#define KAE_SET_HPRE_BD(op) ((void)0)
+#endif
+
 struct wd_queue *wd_new_queue(int algtype);
 
 void wd_free_queue(struct wd_queue *queue);

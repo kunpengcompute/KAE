@@ -16,6 +16,7 @@
 
 #include <openssl/evp.h>
 #include <openssl/md5.h>
+#include <openssl/sha.h>
 
 #include <asm/byteorder.h>
 #include "sec_digests_soft.h"
@@ -30,7 +31,7 @@ static int sec_digests_soft_md(sec_digest_priv_t *priv)
 {
 	int app_datasize = 0;
 
-	if (priv->soft_md)
+	if (priv->soft_ctx)
 		return 1;
 
 	switch (priv->e_nid) {
@@ -39,6 +40,9 @@ static int sec_digests_soft_md(sec_digest_priv_t *priv)
 		break;
 	case NID_md5:
 		priv->soft_md = EVP_md5();
+		break;
+	case NID_sha256:
+		priv->soft_md = EVP_sha256();
 		break;
 	default:
 		break;
@@ -59,6 +63,9 @@ static int sec_digests_soft_md(sec_digest_priv_t *priv)
 		case NID_md5:
 			app_datasize = sizeof(EVP_MD *) + sizeof(MD5_CTX);
 			break;
+		case NID_sha256:
+			app_datasize = sizeof(EVP_MD *) + sizeof(SHA256_CTX);
+			break;
 		default:
 			break;
 		}
@@ -71,8 +78,10 @@ static int sec_digests_soft_md(sec_digest_priv_t *priv)
 			return 0;
 
 		ctx->md_data = OPENSSL_malloc(app_datasize);
-		if (ctx->md_data == NULL)
+		if (ctx->md_data == NULL) {
+			EVP_MD_CTX_free(ctx);
 			return 0;
+		}
 
 		priv->soft_ctx = ctx;
 		priv->app_datasize = app_datasize;
@@ -101,11 +110,12 @@ int sec_digests_soft_final(sec_digest_priv_t *priv, unsigned char *digest)
 int sec_digests_soft_work(sec_digest_priv_t *md_ctx, int len, unsigned char *digest)
 {
 	int ret;
-    ret = sec_digests_soft_init(md_ctx);
-	if (len != 0)
-		ret |= sec_digests_soft_update(md_ctx, md_ctx->last_update_buff, len);
-    ret |= sec_digests_soft_final(md_ctx, digest);
-    sec_digests_soft_cleanup(md_ctx);
+	ret = sec_digests_soft_init(md_ctx);
+	if (ret && len != 0)
+		ret = sec_digests_soft_update(md_ctx, md_ctx->last_update_buff, len);
+	if (ret)
+		ret = sec_digests_soft_final(md_ctx, digest);
+	sec_digests_soft_cleanup(md_ctx);
 	return ret;
 }
 

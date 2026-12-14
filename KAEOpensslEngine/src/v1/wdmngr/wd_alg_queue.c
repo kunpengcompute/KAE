@@ -46,6 +46,11 @@ struct wd_queue *wd_new_queue(int algtype)
 	case WCRYPTO_SM2:
 		queue->capa.alg = "sm2";
 		break;
+#ifdef KAE_920LITE
+	case WCRYPTO_ECDSA:
+		queue->capa.alg = "ecdsa";
+		break;
+#endif
 	case WCRYPTO_AEAD:
 		queue->capa.alg = "aead";
 		break;

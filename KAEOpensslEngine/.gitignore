@@ -13,3 +13,6 @@ config.log
 configure
 libtool
 cscope.*
+/test/func_test/src/kaetest
+/test/gtest-download/googletest-release-1.11.0/
+/test/gtest-download/.googletest-download.*/

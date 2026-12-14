@@ -23,9 +23,19 @@ AC_ARG_ENABLE([kae-tongsuo], [AS_HELP_STRING([--enable-kae-tongsuo], [Enable kae
 AC_ARG_ENABLE([kae-boringssl], [AS_HELP_STRING([--enable-kae-boringssl], [Enable kae boringssl support])], [enable_kae_boringssl="yes"], [enable_kae_boringssl="no"])
 AC_ARG_ENABLE([kae-asm], [AS_HELP_STRING([--enable-kae-asm], [Enable asm support])], [enable_kae_asm="yes"], [enable_kae_asm="no"])
 AC_ARG_ENABLE(engine, AS_HELP_STRING([--enable-engine],[Enable engine in OpenSSL 3.0]))
+AC_ARG_ENABLE([kae-920lite],
+    AS_HELP_STRING([--enable-kae-920lite], [Build the 920Lite OpenSSL engine with external UADK v1 headers and libwd]),
+    [], [enable_kae_920lite=no])
+AS_IF([test "x$enable_kae_920lite" = xyes], [
+    AS_IF([test "$enable_kae_gmssl" = yes || test "$enable_kae_boringssl" = yes ||
+           test "$enable_kae_tongsuo" = yes || test "$enable_kae_asm" = yes],
+          [AC_MSG_ERROR([920Lite requires the standard OpenSSL engine without the SM4 assembly override])])
+    enable_kae=yes
+])
 
 # 设置条件变量
 AM_CONDITIONAL([WD_KAE], [test "$enable_kae" = "yes"])
+AM_CONDITIONAL([WD_KAE_920LITE], [test "x$enable_kae_920lite" = xyes])
 AM_CONDITIONAL([WD_KAE_GMSSL], [test "$enable_kae_gmssl" = "yes"])
 AM_CONDITIONAL([WD_KAE_TONGSUO], [test "$enable_kae_tongsuo" = "yes"])
 AM_CONDITIONAL([WD_KAE_BORINGSSL], [test "$enable_kae_boringssl" = "yes"])
@@ -46,7 +56,7 @@ then
 	then
 		#OPENSSL 1.1.1
 		AC_MSG_NOTICE([Build KAE engine against OpenSSL 1.1.1])
-		AC_SUBST([CFLAGS], [-Wl,-z,relro,-z,now -fstack-protector-strong])
+		CFLAGS="$CFLAGS -Wl,-z,relro,-z,now -fstack-protector-strong"
 	else
 		#OPENSSL 3.0
 		if test "x$enable_kae_provider" = "xyes"
@@ -88,15 +98,42 @@ fi
 
 AC_CHECK_HEADERS([openssl/engine.h])
 
-PKG_CHECK_MODULES(WD, libwd libwd_crypto, [-L/usr/local/lib -L$(AM_LDFLAGS)], [with_wd=yes], [with_wd=no])
+AS_IF([test "x$enable_kae_920lite" = xyes], [
+    AS_IF([test -n "$with_openssl_install_dir"],
+          [CPPFLAGS="-I$with_openssl_install_dir/include $CPPFLAGS"])
+    AC_MSG_CHECKING([for OpenSSL 1.1.1 engine headers])
+    AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+        #include <openssl/engine.h>
+        #if OPENSSL_VERSION_NUMBER < 0x10101000L || OPENSSL_VERSION_NUMBER >= 0x10102000L || defined(OPENSSL_NO_ENGINE)
+        #error OpenSSL 1.1.1 engine support required
+        #endif
+    ]], [[]])], [AC_MSG_RESULT([yes])],
+        [AC_MSG_ERROR([920Lite requires OpenSSL 1.1.1 with engine support. Set --with-openssl_install_dir])])
+    AC_MSG_CHECKING([for 920Lite UADK v1 HPRE request fields])
+    AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+        #include <uadk/v1/wd_rsa.h>
+        #include <uadk/v1/wd_ecc.h>
+    ]], [[
+        struct wcrypto_rsa_op_data rsa = {0};
+        struct wcrypto_ecc_op_data ecc = {0};
+        rsa.bd_type = ecc.bd_type = WCRYPTO_BD_HISI;
+        return rsa.bd_type != WCRYPTO_BD_HISI;
+    ]])], [AC_MSG_RESULT([yes])],
+        [AC_MSG_ERROR([920Lite needs matching UADK v1 headers with bd_type and WCRYPTO_BD_HISI. Set CPPFLAGS=-I/path/to/include])])
+    AC_CHECK_LIB([wd], [wd_request_queue], [WD_LIBS="-lwd"; with_wd=yes],
+        [AC_MSG_ERROR([920Lite needs libwd. Set LDFLAGS=-L/path/to/lib])])
+    with_crypto=yes
+    with_crypto3=no
+], [
+    # The top-level build can also supply uninstalled UADK libraries via LIBS.
+    PKG_CHECK_MODULES([WD], [libwd libwd_crypto], [with_wd=yes], [with_wd=staged])
+    PKG_CHECK_MODULES(libcrypto, libcrypto < 3.0 libcrypto >= 1.1,
+                      [with_crypto=yes], [with_crypto=no])
+    PKG_CHECK_MODULES(libcrypto, libcrypto >= 3.0,
+                      [with_crypto3=yes], [with_crypto3=no])
+])
 AM_CONDITIONAL(HAVE_WD, [test "$with_wd" != "no"])
-
-PKG_CHECK_MODULES(libcrypto, libcrypto < 3.0 libcrypto >= 1.1,
-		  [with_crypto=yes], [with_crypto=no])
 AM_CONDITIONAL(HAVE_CRYPTO, test "$with_crypto" != "no")
-
-PKG_CHECK_MODULES(libcrypto, libcrypto >= 3.0,
-		  [with_crypto3=yes], [with_crypto3=no])
 AM_CONDITIONAL(HAVE_CRYPTO3, test "$with_crypto3" != "no")
 
 if test "x$enable_kae_boringssl" = "xyes"

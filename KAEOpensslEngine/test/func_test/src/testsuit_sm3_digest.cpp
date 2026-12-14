@@ -1,5 +1,8 @@
 #include "testsuit_common.h"
 
+#ifdef KAE_920LITE
+using DigestTestGroup = DigestTest;
+#else
 class DigestTestGroup:public testing::Test
 {
 protected:
@@ -11,6 +14,7 @@ protected:
     {
     }
 };
+#endif
 
 //sm3软算提取摘要
 int sm3_soft_digest_mode1(void)
@@ -78,6 +82,7 @@ TEST_F(DigestTestGroup, sm3_engine_digest_mode2)
     EXPECT_EQ(sm3_engine_digest_mode2(),0);
 }
 
+#ifndef KAE_920LITE
 //md5软算提取摘要
 int md5_soft_digest_mode1(void)
 {
@@ -143,27 +148,24 @@ TEST_F(DigestTestGroup, md5_engine_digest_mode2)
 {
     EXPECT_EQ(md5_engine_digest_mode2(),0);
 }
+#endif
 
+#ifdef KAE_920LITE
+TEST_F(DigestTestGroup, sm3_fork)
+#else
 TEST_F(DigestTestGroup, case3_mode_fork)
+#endif
 {
-    pid_t pid = fork();
-    if (pid > 0){
-        EXPECT_EQ(sm3_soft_digest_mode1(),0);
-        EXPECT_EQ(sm3_soft_digest_mode2(),0);
-        EXPECT_EQ(sm3_engine_digest_mode1(),0);
-        EXPECT_EQ(sm3_engine_digest_mode2(),0);
-        EXPECT_EQ(md5_soft_digest_mode1(),0);
-        EXPECT_EQ(md5_soft_digest_mode2(),0);
-        EXPECT_EQ(md5_engine_digest_mode1(),0);
-        EXPECT_EQ(md5_engine_digest_mode2(),0);
-    }else{
-        EXPECT_EQ(sm3_soft_digest_mode1(),0);
-        EXPECT_EQ(sm3_soft_digest_mode2(),0);
-        EXPECT_EQ(sm3_engine_digest_mode1(),0);
-        EXPECT_EQ(sm3_engine_digest_mode2(),0);
-        EXPECT_EQ(md5_soft_digest_mode1(),0);
-        EXPECT_EQ(md5_soft_digest_mode2(),0);
-        EXPECT_EQ(md5_engine_digest_mode1(),0);
-        EXPECT_EQ(md5_engine_digest_mode2(),0);
-    }
+    run_sec_fork([] {
+        EXPECT_EQ(sm3_soft_digest_mode1(), 0);
+        EXPECT_EQ(sm3_soft_digest_mode2(), 0);
+        EXPECT_EQ(sm3_engine_digest_mode1(), 0);
+        EXPECT_EQ(sm3_engine_digest_mode2(), 0);
+#ifndef KAE_920LITE
+        EXPECT_EQ(md5_soft_digest_mode1(), 0);
+        EXPECT_EQ(md5_soft_digest_mode2(), 0);
+        EXPECT_EQ(md5_engine_digest_mode1(), 0);
+        EXPECT_EQ(md5_engine_digest_mode2(), 0);
+#endif
+    });
 }

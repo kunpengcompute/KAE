@@ -1,39 +1,29 @@
-#!/bin/bash
-##############################################################
-## Copyright: Copyright (c) Huawei Technologies Co., Ltd. 2021-2021. All rights reserved.
-## @Filename: download.sh
-## @Usage:    sh download.sh download googletest source code
-##############################################################
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) Huawei Technologies Co., Ltd. 2021-2021. All rights reserved.
+set -eu
 
-curd=$(pwd)
-test=$curd/..
-root_path=$curd/../..
-
-if [ ! -d ./googletest-release-1.11.0 ]
-then
-    echo -e "\033[32m The googletest-release-1.11.0 directory already exists and does not need to be downloaded. \033[0m"
-    cd curd
-    cp ../../../KAEZlib/test/gtest/gtest-download/googletest-release-1.11.0.zip .
-    unzip googletest-release-1.11.0.zip
-    exit 0
+cd "$(dirname "$0")"
+name=googletest-release-1.11.0
+if [ -d "$name" ]; then
+    if [ -f "$name/googletest/src/gtest-all.cc" ] && [ -f "$name/googletest/include/gtest/gtest.h" ]; then
+        exit 0
+    fi
+    echo "Incomplete GoogleTest source directory: $name" >&2
+    exit 1
 fi
 
-if [ -d ./googletest-release-1.11.0.zip ]
-then
-    echo -e "\033[32m The googletest-release-1.11.0.zip was downloaded, now doing unzip. \033[0m"
-    unzip googletest-release-1.11.0.zip
-    exit 0
+work=$(mktemp -d .googletest-download.XXXXXX)
+trap 'rm -rf "$work"' 0
+url=${GTEST_DOWNLOAD_URL:-https://codeload.github.com/google/googletest/zip/refs/tags/release-1.11.0}
+if [ -f "$name.zip" ]; then
+    cp "$name.zip" "$work/gtest.zip"
+elif command -v curl >/dev/null 2>&1; then
+    curl -fsSL --retry 2 "$url" -o "$work/gtest.zip"
+else
+    wget -O "$work/gtest.zip" "$url"
 fi
-
-if [ -d ~/.ArtGet/conf/Setting.xml ]
-then
-    nohup artget config
-fi
-
-cmc_password=encryption:ETMsDgAAAX/ivQNAABRBRVMvQ0JDL1BLQ1M1UGFkZGluZwCAABAAEKr5STl2OcRhT+LTEVcntCgAAAAgj0qJKhxDoLlKf71D8TZ+svEoskxC48Ac2mbIsNPPDn8AFGxAXNHURIA/BEnJIapqrbN6LgqX && sed -i "/<password>/,/<\/password>/s#<password>.*</password>#<password>${cmc_password}</password>#g" ~/.ArtGet/conf/Setting.xml
-sed -i "/<userName>/,/<\/userName>/s#<userName>.*</userName>#<userName>pDriverCI</userName>#g" ~/.ArtGet/conf/Setting.xml
-sed -i "/<agentPath>/,/<\/agentPath>/s#<agentPath>.*</agentPath>#<agentPath>${test}</agentPath>#g" ~/.ArtGet/conf/Setting.xml
-
-artget pull -d download.xml
-
-unzip googletest-release-1.11.0.zip
+echo "353571c2440176ded91c2de6d6cd88ddd41401d14692ec1f99e35d013feda55a  $work/gtest.zip" | sha256sum -c -
+unzip -q "$work/gtest.zip" -d "$work"
+[ -f "$work/$name/googletest/src/gtest-all.cc" ]
+mv "$work/$name" .

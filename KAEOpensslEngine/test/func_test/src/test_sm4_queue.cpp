@@ -1,5 +1,18 @@
 #include "testsuit_common.h"
 
+#ifdef KAE_920LITE
+using Sm4QueueTestGroup = QueueTest;
+
+TEST_F(Sm4QueueTestGroup, sm4_cbc_cipher_queue_multiplexing)
+{
+    check_sec_queues(Algorithm::Cipher, Scenario::Reuse, 1);
+}
+
+TEST_F(Sm4QueueTestGroup, sm4_cbc_cipher_queue_unmultiplexing)
+{
+    check_sec_queues(Algorithm::Cipher, Scenario::Release, 1);
+}
+#else
 class Sm4QueueTestGroup:public testing::Test
 {
 protected:
@@ -95,3 +108,4 @@ TEST_F(Sm4QueueTestGroup, sm4_cbc_cipher_queue_unmultiplexing)
 {
     EXPECT_EQ(sm4_cbc_cipher_queue_unmultiplexing(),0);
 }
+#endif

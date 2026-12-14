@@ -250,18 +250,9 @@ static int hpre_dh_derive(EVP_PKEY_CTX* ctx, unsigned char* key, size_t* keylen)
 
 static int hpre_dh_ctx_poll(void *engine_ctx)
 {
-	int ret;
-	hpre_dh_engine_ctx_t *eng_ctx = (hpre_dh_engine_ctx_t *)engine_ctx;
-	struct wd_queue *q = eng_ctx->qlist->kae_wd_queue;
-poll_again:
-	ret = wcrypto_dh_poll(q, 1);
-	if (!ret) {
-		goto poll_again;
-	} else if (ret < 0) {
-		US_ERR("dh poll fail!\n");
-		return ret;
-	}
-	return ret;
+	hpre_dh_engine_ctx_t *ctx = engine_ctx;
+
+	return wcrypto_dh_poll(ctx->qlist->kae_wd_queue, 1);
 }
 
 static int hpre_dh_generate_key(DH *dh)

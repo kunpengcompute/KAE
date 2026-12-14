@@ -1,5 +1,8 @@
 #include "testsuit_common.h"
 
+#ifdef KAE_920LITE
+using AesCipherTestGroup = CipherTest;
+#else
 class AesCipherTestGroup:public testing::Test
 {
 protected:
@@ -11,7 +14,9 @@ protected:
     {
     }  
 };
+#endif
 
+#ifndef KAE_920LITE
 //aes_ctr,16字节倍数
 int aes_ctr_normal_mode1(void)
 {
@@ -101,6 +106,7 @@ TEST_F(AesCipherTestGroup, aes_ctr_mode2)
 {
     EXPECT_EQ(aes_ctr_mode2(),0);
 }
+#endif
 
 //aes_cbc,16字节倍数
 int aes_cbc_normal_mode1(void)
@@ -192,6 +198,7 @@ TEST_F(AesCipherTestGroup, aes_cbc_mode2)
     EXPECT_EQ(aes_cbc_mode2(),0);
 }
 */
+#ifndef KAE_920LITE
 //aes_ecb,16字节倍数
 int aes_ecb_normal_mode1(void)
 {
@@ -372,45 +379,29 @@ TEST_F(AesCipherTestGroup, aes_xts_mode2)
     EXPECT_EQ(aes_xts_mode2(),0);
 }
 */
+#endif
+
+#ifdef KAE_920LITE
+TEST_F(AesCipherTestGroup, aes_cbc_fork)
+#else
 TEST_F(AesCipherTestGroup, aes_ctr_cbc_ecb_xts_fork)
+#endif
 {
-    pid_t pid = fork();
-    if (pid > 0)
-    {
-        EXPECT_EQ(aes_ctr_normal_mode1(),0);
-        EXPECT_EQ(aes_ctr_normal_mode2(),0);
-        EXPECT_EQ(aes_ctr_mode1(),0);
-        EXPECT_EQ(aes_ctr_mode2(),0);
-        EXPECT_EQ(aes_cbc_normal_mode1(),0);
-        EXPECT_EQ(aes_cbc_normal_mode2(),0);
-        EXPECT_EQ(aes_cbc_mode1(),0);
-//        EXPECT_EQ(aes_cbc_mode2(),0);
-        EXPECT_EQ(aes_ecb_normal_mode1(),0);
-        EXPECT_EQ(aes_ecb_normal_mode2(),0);
-        EXPECT_EQ(aes_ecb_mode1(),0);
-//        EXPECT_EQ(aes_ecb_mode2(),0);
-        EXPECT_EQ(aes_xts_normal_mode1(),0);
-        EXPECT_EQ(aes_xts_normal_mode2(),0);
-        EXPECT_EQ(aes_xts_mode1(),0);
-//        EXPECT_EQ(aes_xts_mode2(),0);
-    }
-    else
-    {
-        EXPECT_EQ(aes_ctr_normal_mode1(),0);
-        EXPECT_EQ(aes_ctr_normal_mode2(),0);
-        EXPECT_EQ(aes_ctr_mode1(),0);
-        EXPECT_EQ(aes_ctr_mode2(),0);
-        EXPECT_EQ(aes_cbc_normal_mode1(),0);
-        EXPECT_EQ(aes_cbc_normal_mode2(),0);
-        EXPECT_EQ(aes_cbc_mode1(),0);
-//        EXPECT_EQ(aes_cbc_mode2(),0);
-        EXPECT_EQ(aes_ecb_normal_mode1(),0);
-        EXPECT_EQ(aes_ecb_normal_mode2(),0);
-        EXPECT_EQ(aes_ecb_mode1(),0);
-//        EXPECT_EQ(aes_ecb_mode2(),0);
-        EXPECT_EQ(aes_xts_normal_mode1(),0);
-        EXPECT_EQ(aes_xts_normal_mode2(),0);
-        EXPECT_EQ(aes_xts_mode1(),0);
-//        EXPECT_EQ(aes_xts_mode2(),0);
-    }
+    run_sec_fork([] {
+        EXPECT_EQ(aes_cbc_normal_mode1(), 0);
+        EXPECT_EQ(aes_cbc_normal_mode2(), 0);
+        EXPECT_EQ(aes_cbc_mode1(), 0);
+#ifndef KAE_920LITE
+        EXPECT_EQ(aes_ctr_normal_mode1(), 0);
+        EXPECT_EQ(aes_ctr_normal_mode2(), 0);
+        EXPECT_EQ(aes_ctr_mode1(), 0);
+        EXPECT_EQ(aes_ctr_mode2(), 0);
+        EXPECT_EQ(aes_ecb_normal_mode1(), 0);
+        EXPECT_EQ(aes_ecb_normal_mode2(), 0);
+        EXPECT_EQ(aes_ecb_mode1(), 0);
+        EXPECT_EQ(aes_xts_normal_mode1(), 0);
+        EXPECT_EQ(aes_xts_normal_mode2(), 0);
+        EXPECT_EQ(aes_xts_mode1(), 0);
+#endif
+    });
 }

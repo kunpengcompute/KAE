@@ -20,9 +20,11 @@
 #include <string.h>
 #include <dlfcn.h>
 #include <openssl/engine.h>
+#ifndef KAE_920LITE
 #include <uadk/wd.h>
-#include "v2/uadk.h"
 #include "v2/async/uadk_async.h"
+#endif
+#include "v2/uadk.h"
 #include "utils/engine_log.h"
 #ifdef KAE
 #include "v1/uadk_v1.h"
@@ -42,6 +44,7 @@
 const char *engine_uadk_id = "kae";
 static const char *engine_uadk_name = "uadk hardware engine support";
 
+#ifndef KAE_920LITE
 static int uadk_cipher;
 static int uadk_digest;
 static int uadk_rsa;
@@ -49,14 +52,17 @@ static int uadk_dh;
 static int uadk_ecc;
 static int uadk_inited;
 static pthread_mutex_t uadk_engine_mutex = PTHREAD_MUTEX_INITIALIZER;
+#endif
 
 #ifdef KAE
 static int uadk_cipher_nosva;
 static int uadk_digest_nosva;
 static int uadk_rsa_nosva;
-static int uadk_dh_nosva;
-#ifndef KAE_GMSSL
 static int uadk_sm2_nosva;
+#ifdef KAE_920LITE
+static int uadk_ecdsa_nosva;
+#else
+static int uadk_dh_nosva;
 #endif
 #endif
 
@@ -156,7 +162,7 @@ typedef enum kae_alg_type_enum {
 static const char* kae_alg_type_names[] = {
     [KAE_SM2_TYPE] = "sm2",
     [KAE_CIPHER_TYPE] = "cipher(aes/sm4)",
-    [KAE_DIGEST_TYPE] = "digest(md5/sm3)",
+    [KAE_DIGEST_TYPE] = "digest",
     [KAE_RSA_TYPE] = "rsa",
     [KAE_DH_TYPE] = "dh"
 };
@@ -295,6 +301,10 @@ static int uadk_engine_ctrl(ENGINE *e, int cmd, long i,
             sec_ciphers_set_enabled(NID_sms4_ecb, 1);
 			sec_ciphers_set_enabled(NID_sms4_gcm, 1);
         }
+#elif defined(KAE_920LITE)
+        sec_ciphers_set_enabled(NID_sm4_cbc, i != 0);
+        sec_ciphers_set_enabled(NID_sm4_ofb128, i != 0);
+        sec_ciphers_set_enabled(OBJ_sn2nid("SM4-GCM"), i != 0);
 #else
         if (i == 0) {
             sec_ciphers_set_enabled(NID_sm4_ctr, 0);
@@ -328,10 +338,16 @@ static int uadk_destroy(ENGINE *e)
 		sec_digests_free_methods();
 	if (uadk_rsa_nosva)
 		hpre_destroy();
+#ifdef KAE_920LITE
+	if (uadk_ecdsa_nosva)
+		hpre_destroy_ecdsa();
+#else
 	if (uadk_dh_nosva)
 		hpre_dh_destroy();
 #endif
+#endif
 	kae_debug_close_log();
+#ifndef KAE_920LITE
 #ifndef KAE_GMSSL //gmssl仅在920支持
 	if (uadk_cipher)
 		uadk_e_destroy_ciphers();
@@ -349,13 +365,14 @@ static int uadk_destroy(ENGINE *e)
 	pthread_mutex_lock(&uadk_engine_mutex);
 	uadk_inited = 0;
 	pthread_mutex_unlock(&uadk_engine_mutex);
+#endif
 
 	return 1;
 }
 
 static int uadk_init(ENGINE *e)
 {
-#ifdef KAE_GMSSL
+#if defined(KAE_GMSSL) || defined(KAE_920LITE)
     return 1;
 #else
 	int ret;
@@ -398,6 +415,7 @@ static int uadk_finish(ENGINE *e)
 	return 1;
 }
 
+#ifndef KAE_920LITE
 static void engine_init_child_at_fork_handler(void)
 {
 	US_DEBUG("call engine_init_child_at_fork_handler");
@@ -407,6 +425,7 @@ static void engine_init_child_at_fork_handler(void)
 	if (!ret)
 		fprintf(stderr, "failed to init child async module!\n");
 }
+#endif
 
 
 static void bind_kae_soft_alg(ENGINE *e, kae_alg_type_e kae_alg_type, int dev_num)
@@ -463,6 +482,13 @@ static void bind_fn_kae_alg(ENGINE *e)
     }
 #endif
 
+#ifdef KAE_920LITE
+	/* Register SM4-GCM by name even if the queue is temporarily unavailable. */
+	if (!cipher_module_init() || !ENGINE_set_ciphers(e, sec_engine_ciphers))
+		fprintf(stderr, "uadk bind cipher failed\n");
+	else
+		uadk_cipher_nosva = 1;
+#else
 	dev_num = wd_get_nosva_dev_num("cipher");
 	if (dev_num > 0) {
 		cipher_module_init();
@@ -475,6 +501,7 @@ static void bind_fn_kae_alg(ENGINE *e)
 	} else {
         bind_kae_soft_alg(e, KAE_CIPHER_TYPE, dev_num);
     }
+#endif
 
 	dev_num = wd_get_nosva_dev_num("digest");
 	if (dev_num > 0) {
@@ -492,7 +519,6 @@ static void bind_fn_kae_alg(ENGINE *e)
 	dev_num = wd_get_nosva_dev_num("rsa");
 	if (dev_num > 0) {
 		hpre_module_init();
-		ENGINE_set_pkey_meths(e, hpre_pkey_meths);
 		if (!ENGINE_set_RSA(e, hpre_get_rsa_methods())){
 			fprintf(stderr, "uadk bind rsa failed\n");
 		} else {
@@ -503,6 +529,14 @@ static void bind_fn_kae_alg(ENGINE *e)
         bind_kae_soft_alg(e, KAE_RSA_TYPE, dev_num);
     }
 
+#ifdef KAE_920LITE
+	/* HMAC and SM2 do not depend on the availability of an RSA queue. */
+	ENGINE_set_pkey_meths(e, hpre_pkey_meths);
+	if (wd_get_nosva_dev_num("ecdsa") > 0)
+		uadk_ecdsa_nosva = hpre_bind_ecdsa(e);
+#else
+	if (uadk_rsa_nosva)
+		ENGINE_set_pkey_meths(e, hpre_pkey_meths);
 	dev_num = wd_get_nosva_dev_num("dh");
 	if (dev_num > 0) {
 		hpre_module_dh_init();
@@ -515,9 +549,11 @@ static void bind_fn_kae_alg(ENGINE *e)
 	} else {
         bind_kae_soft_alg(e, KAE_DH_TYPE, dev_num);
     }
+#endif
 }
 #endif
 
+#ifndef KAE_920LITE
 struct uacce_dev *uadk_get_accel_dev(const char *alg_name)
 {
 	struct uacce_dev *dev;
@@ -602,6 +638,7 @@ static void bind_fn_uadk_alg(ENGINE *e)
 	}
 }
 #endif
+#endif
 /*
  * Connect uadk_engine to OpenSSL engine library.
  */
@@ -623,15 +660,20 @@ static int bind_fn(ENGINE *e, const char *id)
 #ifdef KAE
 	bind_fn_kae_alg(e);
 
+#ifdef KAE_920LITE
+	if (uadk_ecdsa_nosva || uadk_cipher_nosva || uadk_digest_nosva ||
+	    uadk_rsa_nosva || uadk_sm2_nosva) {
+#else
 	if (uadk_cipher_nosva || uadk_digest_nosva || uadk_rsa_nosva ||
-	    uadk_dh_nosva) {
+	    uadk_dh_nosva || uadk_sm2_nosva) {
+#endif
 		async_module_init_v1();
 		pthread_atfork(NULL, NULL, engine_init_child_at_fork_handler_v1);
 		US_INFO("enable nosva");
 	}
 #endif
 
-#ifndef KAE_GMSSL //gmssl仅在920支持
+#if !defined(KAE_GMSSL) && !defined(KAE_920LITE)
 	bind_fn_uadk_alg(e);
 
 	if (uadk_cipher || uadk_digest || uadk_rsa || uadk_dh || uadk_ecc) {

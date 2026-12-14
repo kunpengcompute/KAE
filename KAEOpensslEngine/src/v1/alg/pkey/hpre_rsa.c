@@ -28,8 +28,12 @@
 #include "../../../utils/engine_log.h"
 
 #ifndef KAE_BORINGSSL
-#include "../dh/hpre_dh.h"
 #include "hpre_sm2.h"
+#ifdef KAE_920LITE
+#include "../digests/sec_digests.h"
+#else
+#include "../dh/hpre_dh.h"
+#endif
 #include "../../async/async_poll.h"
 #endif
 
@@ -223,6 +227,9 @@ RSA_METHOD *hpre_get_rsa_methods(void)
 	ret &= RSA_meth_set_priv_bssl(g_hpre_rsa_method, 
 							hpre_rsa_bssl_private_encrypt, hpre_rsa_bssl_private_decrypt);
 #else
+	/* Software fallback caches Montgomery contexts on the caller's RSA key. */
+	ret &= RSA_meth_set_init(g_hpre_rsa_method, RSA_meth_get_init(RSA_PKCS1_OpenSSL()));
+	ret &= RSA_meth_set_finish(g_hpre_rsa_method, RSA_meth_get_finish(RSA_PKCS1_OpenSSL()));
 	ret &= RSA_meth_set_pub_enc(g_hpre_rsa_method, hpre_rsa_public_encrypt);
 	ret &= RSA_meth_set_pub_dec(g_hpre_rsa_method, hpre_rsa_public_decrypt);
 	ret &= RSA_meth_set_priv_enc(g_hpre_rsa_method, hpre_rsa_private_encrypt);
@@ -256,18 +263,9 @@ static void hpre_free_rsa_methods(void)
 
 int hpre_engine_ctx_poll(void *engine_ctx)
 {
-	int ret;
-	hpre_engine_ctx_t *eng_ctx = (hpre_engine_ctx_t *)engine_ctx;
-	struct wd_queue *q = eng_ctx->qlist->kae_wd_queue;
-poll_again:
-	ret = wcrypto_rsa_poll(q, 1);
-	if (!ret) {
-		goto poll_again;
-	} else if (ret < 0) {
-		US_ERR("rsa poll fail!\n");
-		return ret;
-	}
-	return ret;
+	hpre_engine_ctx_t *ctx = engine_ctx;
+
+	return wcrypto_rsa_poll(ctx->qlist->kae_wd_queue, 1);
 }
 
 int hpre_module_init(void)
@@ -596,7 +594,7 @@ EVP_PKEY_METHOD *get_rsa_pkey_meth(void)
 	return NULL;
 #endif
 
-#ifdef KAE_GMSSL
+#if defined(KAE_GMSSL) || defined(KAE_920LITE)
     const EVP_PKEY_METHOD *def_rsa = EVP_PKEY_meth_find(EVP_PKEY_RSA);
 #else
 	const EVP_PKEY_METHOD *def_rsa = EVP_PKEY_meth_get0(RSAPKEYMETH_IDX);
@@ -736,17 +734,17 @@ static int hpre_evp_verify(EVP_PKEY_CTX *ctx, const unsigned char *sig, size_t s
 }
 #endif
 
-#define PKEY_METHOD_TYPE_NUM   4
-
-#ifndef KAE_BORINGSSL
+#ifdef KAE_920LITE
+static const int g_pkey_method_types[] = {EVP_PKEY_RSA, EVP_PKEY_SM2, EVP_PKEY_HMAC, EVP_PKEY_EC};
+#elif !defined(KAE_BORINGSSL)
 #ifndef KAE_GMSSL
-const int g_pkey_method_types[PKEY_METHOD_TYPE_NUM] = {EVP_PKEY_RSA, EVP_PKEY_DH, EVP_PKEY_DHX, EVP_PKEY_SM2};
+static const int g_pkey_method_types[] = {EVP_PKEY_RSA, EVP_PKEY_DH, EVP_PKEY_DHX, EVP_PKEY_SM2};
 #else
-const int g_pkey_method_types[PKEY_METHOD_TYPE_NUM] = {EVP_PKEY_RSA, EVP_PKEY_DH, EVP_PKEY_DHX};
+static const int g_pkey_method_types[] = {EVP_PKEY_RSA, EVP_PKEY_DH, EVP_PKEY_DHX};
 #endif 
 
 #else
-const int g_pkey_method_types[PKEY_METHOD_TYPE_NUM] = {EVP_PKEY_RSA};
+static const int g_pkey_method_types[] = {EVP_PKEY_RSA};
 #endif
 
 static int hpre_check_meth_args(EVP_PKEY_METHOD **pmeth,
@@ -788,12 +786,21 @@ int hpre_pkey_meths(ENGINE *e, EVP_PKEY_METHOD **pmeth,
 		*pmeth = get_rsa_pkey_meth();
 		break;
 #ifndef KAE_BORINGSSL
+#ifdef KAE_920LITE
+	case EVP_PKEY_EC:
+		*pmeth = hpre_ecdsa_pkey_meth();
+		break;
+	case EVP_PKEY_HMAC:
+		*pmeth = sec_get_hmac_method();
+		break;
+#else
 	case EVP_PKEY_DH:
 		*pmeth = get_dh_pkey_meth();
 		break;
 	case EVP_PKEY_DHX:
 		*pmeth = (EVP_PKEY_METHOD *)EVP_PKEY_meth_find(EVP_PKEY_DHX);
 		break;
+#endif
 #ifndef KAE_GMSSL
 	case EVP_PKEY_SM2:
 		if (!sm2_pkey_soft) {
@@ -895,6 +902,29 @@ static int hpre_rsa_prepare_opdata(const BIGNUM *n, int flen,
 	return HPRE_CRYPTO_SUCC;
 }
 
+static int hpre_rsa_prepare_buffers(hpre_engine_ctx_t *eng_ctx,
+				    const unsigned char *input, size_t len)
+{
+	struct wcrypto_rsa_op_data *op = &eng_ctx->opdata;
+	void *pool = eng_ctx->rsa_setup.br.usr;
+	size_t size = eng_ctx->priv_ctx.key_size;
+
+	/* The libwd pool is opaque. RSA input and output each need one modulus. */
+	if (len > size)
+		return HPRE_CRYPTO_FAIL;
+	op->in = eng_ctx->rsa_setup.br.alloc(pool, size);
+	if (!op->in)
+		return HPRE_CRYPTO_FAIL;
+	op->out = eng_ctx->rsa_setup.br.alloc(pool, size);
+	if (!op->out)
+		return HPRE_CRYPTO_FAIL; /* hpre_free_eng_ctx releases op->in. */
+
+	op->in_bytes = size;
+	if (len < size)
+		kae_memset(op->in, 0, size - len);
+	kae_memcpy((unsigned char *)op->in + (size - len), input, len);
+	return HPRE_CRYPTO_SUCC;
+}
 
 static int hpre_rsa_public_encrypt(int flen, const unsigned char *from,
 		unsigned char *to, RSA *rsa, int padding)
@@ -952,13 +982,11 @@ static int hpre_rsa_public_encrypt(int flen, const unsigned char *from,
 			KAE_F_HPRE_RSA_PUBENC, KAE_R_RSA_PADDING_FAILURE);
 
 	hpre_rsa_fill_pubkey(e, n, eng_ctx);
-	eng_ctx->opdata.in_bytes = eng_ctx->priv_ctx.key_size;
 	eng_ctx->opdata.op_type = WCRYPTO_RSA_VERIFY;
-	eng_ctx->opdata.in = eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool,
-			eng_ctx->qlist->kae_queue_mem_pool->block_size);
-	eng_ctx->opdata.out = eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool,
-			eng_ctx->qlist->kae_queue_mem_pool->block_size);
-	kae_memcpy(eng_ctx->opdata.in, in_buf, eng_ctx->opdata.in_bytes);
+	if (!hpre_rsa_prepare_buffers(eng_ctx, in_buf, num_bytes)) {
+		rsa_soft_mark = 1;
+		goto end;
+	}
 
 	ret = hpre_rsa_crypto(eng_ctx, &eng_ctx->opdata);
 	GOTOEND_IF(ret == HPRE_CRYPTO_FAIL, "hpre rsa pub encrypt failed!",
@@ -1055,13 +1083,11 @@ static int hpre_rsa_private_encrypt(int flen, const unsigned char *from,
 	hpre_rsa_fill_pubkey(e, n, eng_ctx);
 	hpre_rsa_fill_prikey(rsa, eng_ctx, version, p, q, dmp1, dmq1, iqmp);
 
-	eng_ctx->opdata.in_bytes = eng_ctx->priv_ctx.key_size;
 	eng_ctx->opdata.op_type = WCRYPTO_RSA_SIGN;
-	eng_ctx->opdata.in = eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool,
-			eng_ctx->qlist->kae_queue_mem_pool->block_size);
-	eng_ctx->opdata.out = eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool,
-			eng_ctx->qlist->kae_queue_mem_pool->block_size);
-	kae_memcpy(eng_ctx->opdata.in, in_buf, eng_ctx->opdata.in_bytes);
+	if (!hpre_rsa_prepare_buffers(eng_ctx, in_buf, num_bytes)) {
+		rsa_soft_mark = 1;
+		goto end;
+	}
 
 	ret = hpre_rsa_crypto(eng_ctx, &eng_ctx->opdata);
 	if (ret == HPRE_CRYPTO_FAIL) {
@@ -1089,6 +1115,34 @@ end_soft:
 
 	return ret;
 }
+
+#ifdef KAE_920LITE
+/* Prepare e in ordinary memory. With a full-width exponent the v1 driver
+ * can skip probing and shifting bytes in the DMA key slot at submission. */
+static int hpre_rsa_fill_verify_key(hpre_engine_ctx_t *eng_ctx, const BIGNUM *e,
+		const BIGNUM *n, unsigned char *buf, int width)
+{
+	struct wcrypto_rsa_pubkey *pubkey = NULL;
+	struct wd_dtb *wd_e = NULL, *wd_n = NULL;
+
+	wcrypto_get_rsa_pubkey(eng_ctx->ctx, &pubkey);
+	if (!pubkey)
+		return HPRE_CRYPTO_FAIL;
+	wcrypto_get_rsa_pubkey_params(pubkey, &wd_e, &wd_n);
+	if (!wd_e || !wd_n || !wd_e->data || !wd_n->data ||
+	    wd_e->bsize != (unsigned int)width || wd_n->bsize != (unsigned int)width)
+		return HPRE_CRYPTO_FAIL;
+
+	if (BN_bn2binpad(e, buf, width) != width ||
+	    BN_bn2bin(n, (unsigned char *)wd_n->data) != width)
+		return HPRE_CRYPTO_FAIL;
+	kae_memcpy(wd_e->data, buf, width);
+	wd_e->dsize = width;
+	wd_n->dsize = width;
+	eng_ctx->priv_ctx.is_pubkey_ready = ISSET;
+	return HPRE_CRYPTO_SUCC;
+}
+#endif
 
 static int hpre_rsa_public_decrypt(int flen, const unsigned char *from,
 		unsigned char *to, RSA *rsa, int padding)
@@ -1134,25 +1188,49 @@ static int hpre_rsa_public_decrypt(int flen, const unsigned char *from,
 		goto end;
 	}
 
-	hpre_rsa_fill_pubkey(e, n, eng_ctx);
-	eng_ctx->opdata.in_bytes = eng_ctx->priv_ctx.key_size;
+#ifdef KAE_920LITE
+	if (padding == RSA_PKCS1_PADDING && flen == num_bytes &&
+	    !BN_is_zero(e) && !BN_is_negative(e)) {
+		if (!hpre_rsa_fill_verify_key(eng_ctx, e, n, buf, num_bytes)) {
+			rsa_soft_mark = 1;
+			goto end;
+		}
+	} else
+#endif
+		hpre_rsa_fill_pubkey(e, n, eng_ctx);
 	eng_ctx->opdata.op_type = WCRYPTO_RSA_VERIFY;
-	eng_ctx->opdata.in = eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool,
-			eng_ctx->qlist->kae_queue_mem_pool->block_size);
-	eng_ctx->opdata.out = eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool,
-			eng_ctx->qlist->kae_queue_mem_pool->block_size);
-	kae_memcpy(eng_ctx->opdata.in, from, eng_ctx->opdata.in_bytes);
+	if (!hpre_rsa_prepare_buffers(eng_ctx, from, flen)) {
+		rsa_soft_mark = 1;
+		goto end;
+	}
 
 	ret = hpre_rsa_crypto(eng_ctx, &eng_ctx->opdata);
 	GOTOEND_IF(ret == HPRE_CRYPTO_FAIL, "hpre rsa pub decrypt failed!",
 			KAE_F_HPRE_RSA_PUBDEC, KAE_R_PUBLIC_DECRYPTO_FAILURE);
 
-	BN_bin2bn((const unsigned char *)eng_ctx->opdata.out, eng_ctx->opdata.out_bytes, bn_ret);
-	if ((padding == RSA_X931_PADDING) && ((bn_get_words(bn_ret)[0] & 0xf) != 12)) { // not 12 then BN_sub
-		GOTOEND_IF(!BN_sub(bn_ret, n, bn_ret), "BN_sub failed",
-				KAE_F_HPRE_RSA_PUBDEC, KAE_R_ERR_LIB_BN);
+#ifdef KAE_920LITE
+	if (!eng_ctx->opdata.out || !eng_ctx->opdata.out_bytes ||
+	    eng_ctx->opdata.out_bytes > (unsigned int)num_bytes) {
+		rsa_soft_mark = 1;
+		goto end;
 	}
-	len = BN_bn2binpad(bn_ret, buf, num_bytes);
+
+	/* Read the fixed-width block once. Walking the DMA buffer in
+	 * BN_bin2bn is expensive, and PKCS#1 needs the same bytes back. */
+	if (padding == RSA_PKCS1_PADDING &&
+	    eng_ctx->opdata.out_bytes == (unsigned int)num_bytes) {
+		kae_memcpy(buf, eng_ctx->opdata.out, num_bytes);
+		len = num_bytes;
+	} else
+#endif
+	{
+		BN_bin2bn(eng_ctx->opdata.out, eng_ctx->opdata.out_bytes, bn_ret);
+		if (padding == RSA_X931_PADDING && (bn_get_words(bn_ret)[0] & 0xf) != 12) {
+			GOTOEND_IF(!BN_sub(bn_ret, n, bn_ret), "BN_sub failed",
+					KAE_F_HPRE_RSA_PUBDEC, KAE_R_ERR_LIB_BN);
+		}
+		len = BN_bn2binpad(bn_ret, buf, num_bytes);
+	}
 	ret = check_rsa_padding(to, num_bytes, buf, len, padding, PUB_DEC);
 	if (ret == HPRE_CRYPTO_FAIL) {
 		US_WARN("hpre rsa check padding failed.switch to soft");
@@ -1247,13 +1325,11 @@ static int hpre_rsa_private_decrypt(int flen, const unsigned char *from,
 	hpre_rsa_fill_pubkey(e, n, eng_ctx);
 	hpre_rsa_fill_prikey(rsa, eng_ctx, version, p, q, dmp1, dmq1, iqmp);
 
-	eng_ctx->opdata.in_bytes = eng_ctx->priv_ctx.key_size;
 	eng_ctx->opdata.op_type = WCRYPTO_RSA_SIGN;
-	eng_ctx->opdata.in = eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool,
-			eng_ctx->qlist->kae_queue_mem_pool->block_size);
-	eng_ctx->opdata.out = eng_ctx->rsa_setup.br.alloc(eng_ctx->qlist->kae_queue_mem_pool,
-			eng_ctx->qlist->kae_queue_mem_pool->block_size);
-	kae_memcpy(eng_ctx->opdata.in, from, eng_ctx->opdata.in_bytes);
+	if (!hpre_rsa_prepare_buffers(eng_ctx, from, flen)) {
+		rsa_soft_mark = 1;
+		goto end;
+	}
 
 	ret = hpre_rsa_crypto(eng_ctx, &eng_ctx->opdata);
 	if (ret == HPRE_CRYPTO_FAIL) {

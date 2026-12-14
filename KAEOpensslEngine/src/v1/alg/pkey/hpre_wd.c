@@ -369,8 +369,9 @@ int hpre_rsa_sync(void *ctx, struct wcrypto_rsa_op_data *opdata)
 		return HPRE_CRYPTO_FAIL;
 	}
 
+	KAE_SET_HPRE_BD(opdata);
 	ret = wcrypto_do_rsa(ctx, opdata, tag);
-	if (ret != WD_SUCCESS) {
+	if (ret != WD_SUCCESS || opdata->status != WD_SUCCESS) {
 		US_ERR("hpre do rsa fail!");
 		return HPRE_CRYPTO_FAIL;
 	}
@@ -387,6 +388,7 @@ int hpre_rsa_async(hpre_engine_ctx_t *eng_ctx,
 	enum task_type_wd type = ASYNC_TASK_WD_RSA;
 	void *tag = eng_ctx;
 
+	KAE_SET_HPRE_BD(opdata);
 	do {
 		if (cnt > MAX_SEND_TRY_CNTS)
 			break;
@@ -449,7 +451,7 @@ int hpre_rsa_crypto(hpre_engine_ctx_t *eng_ctx, struct wcrypto_rsa_op_data *opda
 
 	while (!op_done.flag || ASYNC_CHK_JOB_RESUMED_UNEXPECTEDLY(job_ret));
 
-	if (op_done.verifyRst <= 0) {
+	if (op_done.verifyRst <= 0 || eng_ctx->opdata.status != WD_SUCCESS) {
 		US_ERR("hpre rsa verify result failed with %d", op_done.verifyRst);
 		async_cleanup_op_done_v1(&op_done);
 		return HPRE_CRYPTO_FAIL;

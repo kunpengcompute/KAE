@@ -1,6 +1,7 @@
 # KAEOpensslEngine
 
 - The KAE encryption and decryption module implements the RSA, SM2, SM3, SM4, DH, MD5, and AES algorithms. It provides high-performance symmetric and asymmetric encryption and decryption based on the lossless user-mode driver framework. It is compatible with OpenSSL 1.1.1x, OpenSSL 3.0.x, Tongsuo 8.4.0, and BoringSSL, and supports synchronous and asynchronous mechanisms.
+- 920Lite uses UADK v1 to accelerate symmetric encryption and decryption, hashing, message authentication, and public-key operations in OpenSSL 1.1.1. See the [920Lite OpenSSL Engine guide](./README_920lite.md) (in Chinese) for supported algorithms, API usage, and build instructions.
 - For more information, see https://www.hikunpeng.com/document/detail/en/kunpengaccel/kae/usermanual/kunpengaccel_16_0002.html.
 
 # Licenses and copyright

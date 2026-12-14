@@ -45,6 +45,8 @@ Kunpeng Accelerator Engine (KAE) is a hardware-based acceleration solution built
 
 ### Supported Algorithms and Specifications
 
+> The specifications below apply to standard Kunpeng builds. For supported algorithms, API usage, and build instructions on 920Lite, see the [920Lite OpenSSL Engine guide](./KAEOpensslEngine/README_920lite.md) (in Chinese).
+
 This section describes the algorithms and models supported by the KAE encryption and decryption module and KAE decompression module (including KAEZlib, KAEZstd, KAELz4, and KAESnappy), and lists the processor models compatible with each algorithm.
 
 **KAE Encryption and Decryption<a name="section420191313182"></a>**

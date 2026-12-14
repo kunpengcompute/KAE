@@ -1,424 +1,278 @@
-#include"testsuit_common.h"
+#include "testsuit_common.h"
 
+namespace {
+using RsaKey = std::unique_ptr<RSA, decltype(&RSA_free)>;
+#ifdef KAE_920LITE
+using Number = std::unique_ptr<BIGNUM, decltype(&BN_clear_free)>;
+#endif
+} // namespace
 
-class RsaTestGroup:public testing::Test
+class RsaTestGroup : public testing::Test
 {
 protected:
-    virtual void SetUp()
+    std::unique_ptr<ENGINE, decltype(&ENGINE_free)> engine{nullptr, ENGINE_free};
+
+    void SetUp() override
     {
-        init_openssl();
-    }
-    virtual void TearDown()
-    {
- 
+        engine.reset(ENGINE_by_id("kae"));
+        ASSERT_NE(engine, nullptr);
     }
 
+    void check_low_level(bool private_encrypt)
+    {
+        RsaKey key(RSA_new_method(engine.get()), RSA_free);
+        ASSERT_NE(key, nullptr);
+        ASSERT_TRUE(generate_rsa(key.get(), 2048));
+        unsigned char input[] = "000056789";
+        Bytes encrypted(RSA_size(key.get())), plain(encrypted.size());
+        auto encrypt = private_encrypt ? RSA_private_encrypt : RSA_public_encrypt;
+        auto decrypt = private_encrypt ? RSA_public_decrypt : RSA_private_decrypt;
+        int len = encrypt(sizeof(input) - 1, input, encrypted.data(), key.get(), RSA_PKCS1_PADDING);
+        ASSERT_EQ(len, RSA_size(key.get()));
+        len = decrypt(len, encrypted.data(), plain.data(), key.get(), RSA_PKCS1_PADDING);
+        ASSERT_EQ(len, static_cast<int>(sizeof(input) - 1));
+        EXPECT_EQ(memcmp(plain.data(), input, len), 0);
+    }
+
+    void check_evp(bool generate_with_engine)
+    {
+        RsaKey rsa(RSA_new_method(generate_with_engine ? engine.get() : nullptr), RSA_free);
+        ASSERT_NE(rsa, nullptr);
+        ASSERT_TRUE(generate_rsa(rsa.get(), 1024));
+
+        // ASN.1 duplication does not preserve the source method. Check the keys
+        // used in the final EVP operations, including the imported-key case.
+        RsaKey pub(RSAPublicKey_dup(rsa.get()), RSA_free);
+        RsaKey priv(RSAPrivateKey_dup(rsa.get()), RSA_free);
+        std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> public_key(EVP_PKEY_new(), EVP_PKEY_free);
+        std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> private_key(EVP_PKEY_new(), EVP_PKEY_free);
+        ASSERT_TRUE(pub && priv && public_key && private_key);
+        const RSA_METHOD *method = ENGINE_get_RSA(engine.get());
+        ASSERT_NE(method, nullptr);
+        ASSERT_EQ(RSA_set_method(pub.get(), method), 1);
+        ASSERT_EQ(RSA_set_method(priv.get(), method), 1);
+        ASSERT_EQ(EVP_PKEY_set1_RSA(public_key.get(), pub.get()), 1);
+        ASSERT_EQ(EVP_PKEY_set1_RSA(private_key.get(), priv.get()), 1);
+        ASSERT_EQ(RSA_get_method(EVP_PKEY_get0_RSA(public_key.get())), method);
+        ASSERT_EQ(RSA_get_method(EVP_PKEY_get0_RSA(private_key.get())), method);
+
+        unsigned char input[] = "123456789";
+        Bytes data(RSA_size(rsa.get())), plain(data.size());
+        size_t size = data.size(), length = plain.size();
+        ASSERT_EQ(evp_encrypt(public_key.get(), data.data(), &size, input, engine.get()), 1);
+        ASSERT_EQ(size, data.size());
+        ASSERT_EQ(evp_decrypt(private_key.get(), plain.data(), &length, data.data(), size, engine.get()), 1);
+        ASSERT_EQ(length, sizeof(input) - 1);
+        EXPECT_EQ(memcmp(plain.data(), input, length), 0);
+        size = data.size();
+        ASSERT_EQ(evp_sign(private_key.get(), data.data(), &size, input, engine.get()), 1);
+        ASSERT_EQ(size, data.size());
+        EXPECT_EQ(evp_verify(public_key.get(), input, length, data.data(), size, engine.get()), 1);
+    }
 };
-//硬算生成私钥
+
 TEST_F(RsaTestGroup, case0)
 {
-    OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL);
-    ENGINE *engine = ENGINE_by_id("kae");
-    ASSERT_FALSE(engine == NULL);
-    
-    unsigned long e = RSA_F4;  // 65537
-    BIGNUM *e_value = BN_new();
-    BN_set_word(e_value, e);
-
-    RSA *rsa = RSA_new_method(engine);
-    ASSERT_FALSE(rsa == NULL);
-    
-    int bit = 1024;
-    RSA_generate_key_ex(rsa, bit, e_value, NULL);
-    ASSERT_GE(RSA_check_key_ex(rsa, NULL) , 0);
-
-    RSA_free(rsa); 
-
+    RsaKey rsa(RSA_new_method(engine.get()), RSA_free);
+    ASSERT_NE(rsa, nullptr);
+    ASSERT_TRUE(generate_rsa(rsa.get(), 1024));
 }
 
-//硬算加解密--公钥加密私钥解密
-TEST_F(RsaTestGroup, case1)
+TEST_F(RsaTestGroup, case1) { check_low_level(false); }
+TEST_F(RsaTestGroup, case2) { check_low_level(true); }
+TEST_F(RsaTestGroup, case3) { check_evp(true); }
+TEST_F(RsaTestGroup, case4) { check_evp(false); }
+
+// Keep the existing Kunpeng test names and stress counts.
+static void check_padding(int bit, int padding, int overhead)
 {
-    OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL);
-    ENGINE *engine = ENGINE_by_id("kae");
-    ASSERT_FALSE(engine == NULL);
-    
-    unsigned long e = RSA_F4;  // 65537
-    BIGNUM *e_value = BN_new();
-    BN_set_word(e_value, e);
-
-    RSA *rsa = RSA_new_method(engine);
-    ASSERT_FALSE(rsa == NULL);
-    
-    int bit = 2048;
-    RSA_generate_key_ex(rsa, bit, e_value, NULL); //创建⼀对rsa的公钥私钥
-    ASSERT_GE(RSA_check_key_ex(rsa, NULL) , 0);
-  
-    int enclen, declen;
-    unsigned char *srcStr = (unsigned char *)"000056789";
-    int key_len = RSA_size(rsa);
-    unsigned char *encData = (unsigned char *)malloc(key_len + 1);
-    memset(encData, 0, key_len + 1);
-    unsigned char *decData = (unsigned char *)malloc(key_len + 1);
-    memset(decData, 0, key_len + 1);
-
-    // srcStr  ==公钥加密==》 encData
-    enclen = rsa_public_encrypt(rsa, encData, srcStr, RSA_PKCS1_PADDING);
-    ASSERT_GT(enclen , 0);
-
-    // encData ==私钥解密==》 decData
-    declen = rsa_private_decrypt(rsa, decData, encData, enclen, RSA_PKCS1_PADDING);
-    ASSERT_GE(declen , 0);
-
-    EXPECT_EQ(memcmp(decData, srcStr, declen), 0);
-
-    RSA_free(rsa);
+    SCOPED_TRACE(bit);
+    Bytes input(bit / 8 - overhead, 'a');
+    input[input.size() / 2] = 0; // Include an embedded zero at the maximum input length.
+    int iterations = 1;
+    if (padding == RSA_PKCS1_OAEP_PADDING)
+        iterations = bit == 1024 ? 250 : (bit == 4096 ? 1 : 5);
+    for (int i = 0; i < iterations; ++i)
+        ASSERT_EQ(rsa_various_padding_mode(bit, input, padding), 1);
 }
 
-////硬算加解密--私钥加密公钥解密
-TEST_F(RsaTestGroup, case2)
-{
-    OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL);
-    ENGINE *engine = ENGINE_by_id("kae");
-    ASSERT_FALSE(engine == NULL);
-    
-    unsigned long e = RSA_F4;  // 65537
-    BIGNUM *e_value = BN_new();
-    BN_set_word(e_value, e);
-
-    RSA *rsa = RSA_new_method(engine);
-    ASSERT_FALSE(rsa == NULL);
-    
-    int bit = 2048;
-    RSA_generate_key_ex(rsa, bit, e_value, NULL); //创建⼀对rsa的公钥私钥
-    ASSERT_GE(RSA_check_key_ex(rsa, NULL) , 0);
-  
-    int enclen, declen;
-    unsigned char *srcStr = (unsigned char *)"000056789";
-    int key_len = RSA_size(rsa);
-    unsigned char *encData = (unsigned char *)malloc(key_len + 1);
-    memset(encData, 0, key_len + 1);
-    unsigned char *decData = (unsigned char *)malloc(key_len + 1);
-    memset(decData, 0, key_len + 1);
-
-    // srcStr  ==私钥加密==》 encData
-    enclen = rsa_private_encrypt(rsa, encData, srcStr, RSA_PKCS1_PADDING);
-    ASSERT_GT(enclen , 0);
-
-    // encData ==公钥解密==》 decData
-    declen = rsa_public_decrypt(rsa, decData, encData, enclen, RSA_PKCS1_PADDING);
-    ASSERT_GT(declen , 0);
-
-    EXPECT_EQ(memcmp(decData, srcStr, declen) , 0);
-
-    RSA_free(rsa);
-}
-
-//硬算加解密、签名验签（evp） 
-TEST_F(RsaTestGroup, case3)
-{
-    OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL);
-    ENGINE *engine = ENGINE_by_id("kae");
-    ASSERT_FALSE(engine == NULL);
-    
-    unsigned long e = RSA_F4;  // 65537
-    BIGNUM *e_value = BN_new();
-    BN_set_word(e_value, e);
-
-    RSA *rsa = RSA_new_method(engine);
-    ASSERT_FALSE(rsa == NULL);
-    
-    int bit = 1024;
-    RSA_generate_key_ex(rsa, bit, e_value, NULL);
-    ASSERT_GE(RSA_check_key_ex(rsa, NULL) , 0);
-
-    EVP_PKEY *pkey, *pri_key;
-    pkey = EVP_PKEY_new();
-    pri_key = EVP_PKEY_new();
-
-    RSA *public_key = RSAPublicKey_dup(rsa);
-    RSA *private_key = RSAPrivateKey_dup(rsa);
-    EVP_PKEY_set1_RSA(pkey, public_key);
-    EVP_PKEY_set1_RSA(pri_key, private_key);
-
-    int ret;
-    size_t enclen, declen, siglen;
-    unsigned char *srcStr = (unsigned char *)"123456789";
-    int key_len = RSA_size(rsa);
-    unsigned char *encData = (unsigned char *)malloc(key_len + 1);
-    memset(encData, 0, key_len + 1);
-    unsigned char *decData = (unsigned char *)malloc(key_len + 1);
-    memset(decData, 0, key_len + 1);
-
-    unsigned char *signData = (unsigned char *)malloc(key_len + 1);
-    memset(signData, 0, key_len + 1);
-
-    enclen = key_len + 1;
-    ret = evp_encrypt(pkey, encData, &enclen, srcStr, engine);
-    ASSERT_GT(ret , 0);
-    declen = key_len + 1;
-    ret = evp_decrypt(pri_key, decData, &declen, encData, enclen, engine);
-    ASSERT_GT(ret , 0);
-    EXPECT_EQ(memcmp(decData, srcStr, declen) , 0);
-
-    siglen = key_len + 1;
-    ret = evp_sign(pri_key, signData, &siglen, srcStr, engine);
-    ASSERT_GT(ret , 0);
-    ret = evp_verify(pkey, srcStr, strlen((const char *)srcStr), signData, siglen, engine);
-    EXPECT_EQ(ret , 1);
-	
-    RSA_free(rsa);
-}
-
-//Evp这些用例当前没走到硬算，API方式被劫持到其他接口了，但是cli的方式调用正常，需要分析。
-TEST_F(RsaTestGroup, case4)
-{
-    OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL);
-    ENGINE *engine = ENGINE_by_id("kae");
-
-    unsigned long e = RSA_F4;  // 65537
-    BIGNUM *e_value = BN_new();
-    BN_set_word(e_value, e);
-
-    RSA *rsa = RSA_new_method(NULL);
-    ASSERT_FALSE(rsa == NULL);
-    
-    int bit = 1024;
-    RSA_generate_key_ex(rsa, bit, e_value, NULL);
-    ASSERT_GE(RSA_check_key_ex(rsa, NULL) , 0);
-
-    EVP_PKEY *pkey, *pri_key;
-    pkey = EVP_PKEY_new();
-    pri_key = EVP_PKEY_new();
-
-    const RSA_METHOD *hw_rsa = ENGINE_get_RSA(engine);
-    RSA_set_method(rsa, hw_rsa);
-    RSA *public_key = RSAPublicKey_dup(rsa);
-    RSA *private_key = RSAPrivateKey_dup(rsa);
-    EVP_PKEY_set1_RSA(pkey, public_key);
-    EVP_PKEY_set1_RSA(pri_key, private_key);
-
-    int ret;
-    size_t enclen, declen;
-    unsigned char *srcStr = (unsigned char *)"123456789";
-    int key_len = RSA_size(rsa);
-    unsigned char *encData = (unsigned char *)malloc(key_len + 1);
-    memset(encData, 0, key_len + 1);
-    unsigned char *decData = (unsigned char *)malloc(key_len + 1);
-    memset(decData, 0, key_len + 1);
-
-    unsigned char *signData = (unsigned char *)malloc(key_len + 1);
-    memset(signData, 0, key_len + 1);
-
-    unsigned char *verData = (unsigned char *)malloc(key_len + 1);
-    memset(verData, 0, key_len + 1);
-
-    ret = evp_encrypt(pkey, encData, &enclen, srcStr, engine);
-    ASSERT_GT(ret , 0);
-    ret = evp_decrypt(pri_key, decData, &declen, encData, enclen, engine);
-    ASSERT_GT(ret , 0);
-    EXPECT_EQ(memcmp(decData, srcStr, declen) , 0);
-
-    ret = evp_sign(pri_key, encData, &enclen, srcStr, engine);
-    ASSERT_GT(ret , 0);
-    ret = evp_verify(pkey, srcStr, strlen((const char *)srcStr), encData, enclen, engine);
-    EXPECT_EQ(ret , 1);
-
-    RSA_free(rsa);
-}
-
-//RSA不同加密长度 NO_PADDING模式:输入必须和RSA秘钥模长度一致，如果输入明文过长，必须切割,输出长度为RSA秘钥模长度。
+#ifndef KAE_920LITE
 TEST_F(RsaTestGroup, case5)
-{   
-    int ret = 0;	
-
-    char srcStr2[128+1]="a";//128*8=1024
-	
-    for(int i = 0;i<11;i++)
-    {
-        strcat(srcStr2,"00000000abc");
-    }
-    strcat(srcStr2,"abcbfd");
-    EXPECT_EQ(strlen(srcStr2),128);
-    ret = rsa_various_padding_mode(1024, (unsigned char *)srcStr2, RSA_NO_PADDING);
-    EXPECT_EQ(ret , 1);
-
-    char srcStr3[256+1]="a";//256*8=2048
-
-    for(int i = 0;i<22;i++)
-    {
-        strcat(srcStr3,"00000000abc");//11*22=242
-    }
-    strcat(srcStr3,"aBCddddddppps");//1+242+13=256=2048bits
-    EXPECT_EQ(strlen(srcStr3),256);
-    ret = rsa_various_padding_mode(2048, (unsigned char *)srcStr3, RSA_NO_PADDING);
-    EXPECT_EQ(ret , 1);
-
-    char srcStr4[384+1]="a";//384*8=3072
-	
-    for(int i = 0;i<34;i++)
-    {
-        strcat(srcStr4,"00000000abc");
-    }
-    strcat(srcStr4,"adfsdfsty");
-    EXPECT_EQ(strlen(srcStr4),384);
-    ret = rsa_various_padding_mode(3072, (unsigned char *)srcStr4, RSA_NO_PADDING);
-    EXPECT_EQ(ret , 1);
-
-    char srcStr5[512+1]="a";//512*8=4096
-	
-    for(int i = 0;i<46;i++)
-    {
-        strcat(srcStr5,"00000000abc");
-    }
-    strcat(srcStr5,"adddf");
-    EXPECT_EQ(strlen(srcStr5),512);
-    ret = rsa_various_padding_mode(4096, (unsigned char *)srcStr5, RSA_NO_PADDING);
-    EXPECT_EQ(ret , 1);
-    
+{
+    for (int bit : {1024, 2048, 3072, 4096})
+        check_padding(bit, RSA_NO_PADDING, 0);
 }
 
-  
-//RSA不同加密长度 RSA_PKCS1_OAEP_PADDING模式:输入明文长度小于RSA_size(rsa)-41,输出长度为RSA秘钥模长度。
 TEST_F(RsaTestGroup, case6)
 {
-    int ret = 0;
-    char srcStr1[] = "0000000789";
-
-    char srcStr2[86+1]="a";
-	
-    for(int i = 0;i<8;i++)
-    {
-        strcat(srcStr2,srcStr1);
-    }
-    strcat(srcStr2,"abcds");
-
-    // printf("[%d][%s]\n", strlen(srcStr2), srcStr2);
-    
-    for (int j = 0; j < 250; j++) {
-        ret = rsa_various_padding_mode(1024, (unsigned char *)srcStr2, RSA_PKCS1_OAEP_PADDING); //1024/8-41=87 (应该选86及以下)
-        EXPECT_EQ(ret , 1);
-    }
-    
-    char srcStr3[214]="a";
-    for(int i = 0;i<21;i++)
-    {
-        strcat(srcStr3,srcStr1);
-    }
-    strcat(srcStr3,"abc");
-
-    for (int j = 0; j < 5; j++) {
-        ret = rsa_various_padding_mode(2048, (unsigned char *)srcStr3, RSA_PKCS1_OAEP_PADDING);
-        EXPECT_EQ(ret , 1);
-    }
-
-    char srcStr4[342]="a";
-	
-    for(int i = 0;i<34;i++)
-    {
-        strcat(srcStr4,srcStr1);
-    }
-    strcat(srcStr4,"a");
-
-    for (int j = 0; j < 5; j++) {
-        ret = rsa_various_padding_mode(3072, (unsigned char *)srcStr4, RSA_PKCS1_OAEP_PADDING);
-        EXPECT_EQ(ret , 1);
-    }
-
-    char srcStr5[470]="a";
-	
-    for(int i = 0;i<46;i++)
-    {
-        strcat(srcStr5,srcStr1);
-    }
-    strcat(srcStr5,"abcfghjkd");
-
-    for (int j = 0; j < 1; j++) {
-        ret = rsa_various_padding_mode(4096, (unsigned char *)srcStr5, RSA_PKCS1_OAEP_PADDING);
-        EXPECT_EQ(ret , 1);
-    }
+    for (int bit : {1024, 2048, 3072, 4096})
+        check_padding(bit, RSA_PKCS1_OAEP_PADDING, 42);
 }
 
-//RSA不同加密长度 RSA_PKCS1_PADDING模式 1024/8-11 :输入至少小于RSA_size(rsa)-11,输出长度为RSA秘钥模长度。
 TEST_F(RsaTestGroup, case7)
 {
-    int ret = 0;
-    char srcStr1[] = "0000000789";
-    unsigned char *srcStr = (unsigned char *)"123456789";   
-    ret = rsa_various_padding_mode(1020, srcStr, RSA_PKCS1_PADDING);
-    EXPECT_EQ(ret , 1);
-    char srcStr2[373]="a";	
-    
-    for(int i = 0;i<37;i++)
-    {
-        strcat(srcStr2,srcStr1);
-    }
-    strcat(srcStr2,"aB");
-    //printf("[%d][%s]\n", strlen(srcStr2), srcStr2);
-    ret = rsa_various_padding_mode(3072, (unsigned char *)srcStr2, RSA_PKCS1_PADDING);
-    EXPECT_EQ(ret , 1);
-    char srcStr3[501]="a";
-  
-    for(int i = 0;i<50;i++)
-    {
-        strcat(srcStr3,srcStr1);
-    }
+    const Bytes input(9, 0x31);
+    EXPECT_EQ(rsa_various_padding_mode(1020, input, RSA_PKCS1_PADDING), 1);
+    for (int bit : {1024, 2048, 3072, 4096})
+        check_padding(bit, RSA_PKCS1_PADDING, 11);
+}
+#else
+class RsaSize : public LiteTest, public testing::WithParamInterface<int> {};
+INSTANTIATE_TEST_SUITE_P(KAE920Lite, RsaSize, testing::ValuesIn(lite::rsa_bits),
+    [](const testing::TestParamInfo<int> &p) { return "Bits" + std::to_string(p.param); });
 
-    ret = rsa_various_padding_mode(4096, (unsigned char *)srcStr3, RSA_PKCS1_PADDING);
-    EXPECT_EQ(ret , 1);
-    char srcStr4[245]="0";
-	
-    for(int i = 0;i<24;i++)
-    {
-        strcat(srcStr4,srcStr1);
+TEST_P(RsaSize, NoPadding) { check_padding(GetParam(), RSA_NO_PADDING, 0); }
+TEST_P(RsaSize, Oaep) { check_padding(GetParam(), RSA_PKCS1_OAEP_PADDING, 42); }
+TEST_P(RsaSize, Pkcs1) { check_padding(GetParam(), RSA_PKCS1_PADDING, 11); }
+
+namespace {
+// Import just n, e and d to exercise the non-CRT private operation.
+RsaKey plain_private(ENGINE *engine, RSA *source)
+{
+    RsaKey key(RSA_new_method(engine), RSA_free);
+    Number n(BN_dup(RSA_get0_n(source)), BN_clear_free);
+    Number e(BN_dup(RSA_get0_e(source)), BN_clear_free);
+    Number d(BN_dup(RSA_get0_d(source)), BN_clear_free);
+    if (!key || !n || !e || !d || !RSA_set0_key(key.get(), n.get(), e.get(), d.get())) {
+        key.reset();
+        return key;
     }
-    strcat(srcStr4,"abc");
-    ret = rsa_various_padding_mode(2048, (unsigned char *)srcStr4, RSA_PKCS1_PADDING);
-    EXPECT_EQ(ret , 1);
-    char srcStr5[117]="0";
-    
-    for(int i = 0; i < 11; i++)
-    {
-        strcat(srcStr5,srcStr1);
-    }
-    strcat(srcStr5,"abcdef");
-    ret = rsa_various_padding_mode(1024, (unsigned char *)srcStr5, RSA_PKCS1_PADDING);
-    EXPECT_EQ(ret , 1);
+    n.release();
+    e.release();
+    d.release();
+    return key;
 }
 
-//不同秘钥长度硬算切换软算
+void rsa_interop(RSA *signer, RSA *verifier)
+{
+    Bytes input(32, 0x59), cipher(RSA_size(signer)), output(cipher.size()), sig(cipher.size());
+    int len = RSA_public_encrypt(input.size(), input.data(), cipher.data(), signer, RSA_PKCS1_PADDING);
+    ASSERT_EQ(len, RSA_size(signer));
+    len = RSA_private_decrypt(len, cipher.data(), output.data(), verifier, RSA_PKCS1_PADDING);
+    ASSERT_EQ(len, static_cast<int>(input.size()));
+    output.resize(len);
+    EXPECT_EQ(output, input);
+    unsigned int size = 0;
+    ASSERT_EQ(RSA_sign(NID_sha256, input.data(), input.size(), sig.data(), &size, signer), 1);
+    ASSERT_EQ(size, sig.size());
+    ASSERT_EQ(RSA_verify(NID_sha256, input.data(), input.size(), sig.data(), size, verifier), 1);
+    sig.back() ^= 1;
+    EXPECT_EQ(RSA_verify(NID_sha256, input.data(), input.size(), sig.data(), size, verifier), 0);
+    ERR_clear_error();
+}
+
+TEST_P(RsaSize, CrtAndPlainInterop)
+{
+    RsaKey crt(RSA_new_method(engine), RSA_free);
+    ASSERT_NE(crt, nullptr);
+    ASSERT_TRUE(generate_rsa(crt.get(), GetParam()));
+    ASSERT_NE(RSA_get0_iqmp(crt.get()), nullptr);
+    RsaKey software(RSAPrivateKey_dup(crt.get()), RSA_free);
+    ASSERT_NE(software, nullptr);
+    ASSERT_EQ(RSA_get_method(software.get()), RSA_PKCS1_OpenSSL());
+    auto plain = plain_private(engine, crt.get());
+    ASSERT_NE(plain, nullptr);
+    ASSERT_EQ(RSA_get0_p(plain.get()), nullptr);
+    for (auto *key : {crt.get(), plain.get()}) {
+        ASSERT_EQ(RSA_get_method(key), ENGINE_get_RSA(engine));
+        rsa_interop(key, software.get());
+        rsa_interop(software.get(), key);
+    }
+}
+
+void check_private_path(ENGINE *engine, int bits, bool fallback)
+{
+    SCOPED_TRACE(bits);
+    const RSA_METHOD *method = ENGINE_get_RSA(engine);
+    ASSERT_NE(method, nullptr);
+    RsaKey crt(RSA_new_method(engine), RSA_free);
+    ASSERT_NE(crt, nullptr);
+    ASSERT_EQ(RSA_get_method(crt.get()), method);
+    ASSERT_EQ(lite::operation("rsa", [&] { return generate_rsa(crt.get(), bits); },
+                              fallback ? lite::Path::Software : lite::Path::Sync), 1);
+    if (fallback) {
+        // hpre_rsa_soft_genkey leaves the key on OpenSSL. Rebind it so CRT
+        // signing exercises KAE's private-operation fallback independently.
+        ASSERT_EQ(RSA_get_method(crt.get()), RSA_PKCS1_OpenSSL());
+        ASSERT_EQ(RSA_set_method(crt.get(), method), 1);
+    }
+    RsaKey software(RSAPrivateKey_dup(crt.get()), RSA_free);
+    auto plain = plain_private(engine, crt.get());
+    ASSERT_TRUE(software && plain);
+    ASSERT_EQ(RSA_get_method(software.get()), RSA_PKCS1_OpenSSL());
+    Bytes hash(32, 0x41), sig(RSA_size(crt.get()));
+    for (RSA *key : {crt.get(), plain.get()}) {
+        unsigned int len = 0;
+        ASSERT_EQ(RSA_get_method(key), method);
+        ASSERT_EQ(lite::operation("rsa", [&] {
+            return RSA_sign(NID_sha256, hash.data(), hash.size(), sig.data(), &len, key);
+        }, fallback ? lite::Path::Software : lite::Path::Async), 1);
+        ASSERT_EQ(len, sig.size());
+        ASSERT_EQ(RSA_verify(NID_sha256, hash.data(), hash.size(), sig.data(), len, software.get()), 1);
+    }
+}
+
+TEST_F(Offload, RsaPrivate)
+{
+    for (int bits : lite::rsa_bits)
+        check_private_path(engine, bits, false);
+}
+
+void check_rsa_verify(ENGINE *engine, int bits)
+{
+    SCOPED_TRACE(bits);
+    // Match the PKCS#1 v1.5 input used by OpenSSL 1.1.1 speed.
+    RsaKey signer(RSA_new(), RSA_free);
+    ASSERT_TRUE(generate_rsa(signer.get(), bits));
+    RsaKey verifier(RSAPublicKey_dup(signer.get()), RSA_free);
+    ASSERT_NE(verifier, nullptr);
+    ASSERT_EQ(RSA_set_method(verifier.get(), ENGINE_get_RSA(engine)), 1);
+    Bytes digest(36, 0x41), sig(RSA_size(signer.get()));
+    unsigned int len = 0;
+    ASSERT_EQ(RSA_sign(NID_md5_sha1, digest.data(), digest.size(), sig.data(), &len, signer.get()), 1);
+    ASSERT_EQ(len, sig.size());
+    auto verify = [&] {
+        return RSA_verify(NID_md5_sha1, digest.data(), digest.size(), sig.data(), len, verifier.get());
+    };
+    for (auto path : {lite::Path::Sync, lite::Path::Async})
+        ASSERT_EQ(lite::operation("rsa-verify-f4", verify, path, 1), 1);
+
+    digest[0] ^= 1;
+    EXPECT_EQ(verify(), 0);
+    ERR_clear_error();
+}
+
+TEST_F(Offload, RsaVerify)
+{
+    for (int bits : lite::rsa_bits)
+        ASSERT_NO_FATAL_FAILURE(check_rsa_verify(engine, bits));
+}
+
+TEST_F(Offload, Rsa3072Fallback)
+{
+    check_private_path(engine, 3072, true);
+}
+} // namespace
+#endif
+
+static void check_rsa_fallback()
+{
+#ifdef KAE_920LITE
+    // Start from the engine's RSA method so the 3072-bit fallback is exercised.
+    const Bytes input(9, 0x31);
+    EXPECT_EQ(rsa_various_padding_mode(3072, input, RSA_PKCS1_PADDING), 1);
+#else
+    for (int bits : {512, 5120, 6144})
+        EXPECT_EQ(rsa_software_and_hardware_switch_mode(bits), 1) << bits;
+#endif
+}
+
 TEST_F(RsaTestGroup, case8)
 {
-    
-    EXPECT_EQ(rsa_software_and_hardware_switch_mode(512), 1);
-    
-    EXPECT_EQ( rsa_software_and_hardware_switch_mode(5120), 1);
-    
-    EXPECT_EQ( rsa_software_and_hardware_switch_mode(6144), 1);
-    
+    check_rsa_fallback();
 }
-//不同秘钥长度硬算切换软算(多进程)
+
 TEST_F(RsaTestGroup, case9)
 {
-    pid_t pid = fork();
-    if (pid > 0)
-    {
-    
-        EXPECT_EQ(rsa_software_and_hardware_switch_mode(512), 1);
-    
-        EXPECT_EQ( rsa_software_and_hardware_switch_mode(5120), 1);
-    
-        EXPECT_EQ( rsa_software_and_hardware_switch_mode(6144), 1);
-    }
-    else
-    {
-        EXPECT_EQ(rsa_software_and_hardware_switch_mode(512), 1);
-    
-        EXPECT_EQ( rsa_software_and_hardware_switch_mode(5120), 1);
-    
-        EXPECT_EQ( rsa_software_and_hardware_switch_mode(6144), 1);
-
-    }
-    waitpid(pid,NULL,0);
-    
+    run_fork_test(check_rsa_fallback);
 }

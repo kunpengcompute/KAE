@@ -60,6 +60,8 @@ static void *async_poll_process_func(void *args)
 			US_ERR("wait async full_sem failed, errno:%d", errno); //lint !e666
 		}
 
+		if (__atomic_load_n(&g_async_poll_queue.shutdown, __ATOMIC_ACQUIRE))
+			break;
 		task = async_get_queue_task_v1();
 		if (task == NULL) {
 			usleep(1);
@@ -72,7 +74,14 @@ static void *async_poll_process_func(void *args)
 
 		US_DEBUG("async poll thread start to recv result.");
 
-		ret = g_async_recv_func[type](eng_ctx);
+		do {
+			/* Do not report an unfinished DMA request as completed on exit. */
+			if (__atomic_load_n(&g_async_poll_queue.shutdown, __ATOMIC_ACQUIRE))
+				return NULL;
+			ret = g_async_recv_func[type](eng_ctx);
+		} while (!ret);
+		if (ret < 0)
+			US_ERR("async poll failed, type=%d, ret=%d", type, ret);
 
 		op_done->verifyRst = ret;
 
@@ -111,7 +120,7 @@ int async_polling_thread_init(void)
 		return 0;
 	}
 
-	if (kae_create_thread(&thread_id, NULL, async_poll_process_func, NULL) == 0) {
+	if (kae_create_thread_joinable(&thread_id, NULL, async_poll_process_func, NULL) == 0) {
 		US_DEBUG("fail to create polling thread");
 		goto _err;
 	}
@@ -129,9 +138,13 @@ _err:
 
 static void async_polling_thread_destroy(void)
 {
-	if (g_async_poll_queue.exit_mark == 1)
+	if (g_async_poll_queue.init_mark != INITED || g_async_poll_queue.exit_mark == 1)
 		return;
 
+	/* Stop the waiter before releasing its semaphore and queue. */
+	__atomic_store_n(&g_async_poll_queue.shutdown, 1, __ATOMIC_RELEASE);
+	sem_post(&g_async_poll_queue.full_sem);
+	pthread_join(g_async_poll_queue.thread_id, NULL);
 	async_poll_task_free_v1();
 	g_async_poll_queue.exit_mark = 1;
 }

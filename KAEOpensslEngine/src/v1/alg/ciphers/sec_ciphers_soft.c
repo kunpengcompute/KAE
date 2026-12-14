@@ -287,7 +287,7 @@ int sec_ciphers_sw_hw_ctx_sync(EVP_CIPHER_CTX *ctx, sec_cipher_priv_ctx_syncto_t
 	if (direction == SEC_CIHPER_SYNC_S2W) {
 		kae_memcpy(priv_ctx->iv, EVP_CIPHER_CTX_iv_noconst(ctx), EVP_CIPHER_CTX_iv_length(ctx));
 		num = EVP_CIPHER_CTX_num(ctx);
-		if (num)
+		if (num && priv_ctx->c_mode == CTR)
 			sec_ciphers_ctr_iv_sub(priv_ctx->iv);
 		priv_ctx->offset = num;
 		priv_ctx->left_len = 0;
