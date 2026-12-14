@@ -43,10 +43,15 @@ int kae_create_thread_joinable(
     (void)attr;
     pthread_attr_t thread_attr;
 
-    pthread_attr_init(&thread_attr);
-    pthread_attr_setdetachstate(&thread_attr, PTHREAD_CREATE_JOINABLE);
-    if (pthread_create(thread_id, &thread_attr, start_func, p_arg) != 0) {
-        US_ERR("fail to create thread, reason:%s", strerror(errno));  // lint !e666
+    int ret = pthread_attr_init(&thread_attr);
+    if (ret == 0) {
+        ret = pthread_attr_setdetachstate(&thread_attr, PTHREAD_CREATE_JOINABLE);
+        if (ret == 0)
+            ret = pthread_create(thread_id, &thread_attr, start_func, p_arg);
+        pthread_attr_destroy(&thread_attr);
+    }
+    if (ret != 0) {
+        US_ERR("fail to create thread, reason:%s", strerror(ret));
         return 0;
     }
     return 1;

@@ -1926,18 +1926,18 @@ static uint32_t ilog_e(uint64_t v)
 	 * to go here that checks v < scale and if so multiplies it by 2 and
 	 * reduces r by scale.  This also means making r signed.
 	 */
-	while (v >= (DH_C1_923 << 1)) {
+	while (v >= (DH_SCALE << 1)) {
 		v >>= 1;
-		r += DH_C1_923;
+		r += DH_SCALE;
 	}
-	for (i = (DH_C1_923 >> 1); i != 0; i = (i >> 1)) {
+	for (i = (DH_SCALE >> 1); i != 0; i = (i >> 1)) {
 		v = mul2(v, v);
-		if (v >= (DH_C1_923 << 1)) {
+		if (v >= (DH_SCALE << 1)) {
 			v >>= 1;
 			r += i;
 		}
 	}
-	r = (r * (uint64_t)DH_C1_923) / DH_LOG_E;
+	r = (r * (uint64_t)DH_SCALE) / DH_LOG_E;
 
 	return r;
 }
@@ -2018,7 +2018,7 @@ uint16_t ossl_ifc_ffc_compute_security_bits(int n)
 	else
 		cap = DH_P_SECURITY_1200BITS;
 
-	x = n * DH_LOG_2;
+	x = (uint64_t)n * DH_LOG_2;
 	lx = ilog_e(x);
 	y = (uint16_t)((mul2(DH_C1_923, icbrt64(mul2(mul2(x, lx), lx))) - DH_C4_690) /
 		       DH_LOG_2);

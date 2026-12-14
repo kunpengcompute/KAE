@@ -48,9 +48,7 @@ static void *async_poll_process_func(void *args)
 {
     (void)args;
     int ret;
-    async_poll_task *task;
-    void *eng_ctx;
-    int type;
+    async_poll_task task;
     op_done_t *op_done;
 
     while (1) {
@@ -64,19 +62,16 @@ static void *async_poll_process_func(void *args)
 
         if (__atomic_load_n(&g_async_poll_queue.shutdown, __ATOMIC_ACQUIRE))
             break;
-        task = async_get_queue_task_v1();
-        if (task == NULL) {
+        if (!async_get_queue_task_v1(&task)) {
             usleep(1);
             continue;
         }
 
-        eng_ctx = task->eng_ctx;
-        op_done = task->op_done;
-        type = task->type;
+        op_done = task.op_done;
 
         US_DEBUG("async poll thread start to recv result.");
 
-        ret = g_async_recv_func[type](eng_ctx);
+        ret = g_async_recv_func[task.type](task.eng_ctx);
 
         op_done->verifyRst = ret;
 

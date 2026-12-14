@@ -23,6 +23,7 @@
 #include <uadk/v1/wd.h>
 
 #include <semaphore.h>
+#include "../../common/kae_utils.h"
 
 enum task_type_wd {
     ASYNC_TASK_WD_CIPHER = 0x1,
@@ -52,7 +53,7 @@ typedef struct async_poll_queue_t {
     int shutdown;
     sem_t empty_sem;
     sem_t full_sem;
-    pthread_mutex_t async_task_mutex;
+    struct kae_spinlock task_lock;
     pthread_t thread_id;
     int init_mark;
     int exit_mark;
@@ -63,8 +64,10 @@ extern async_recv_t g_async_recv_func[ASYNC_TASK_WD_MAX];
 
 int async_register_poll_fn_v1(int type, async_recv_t async_recv);
 int async_poll_task_init_v1(void);
-async_poll_task *async_get_queue_task_v1(void);
+int async_get_queue_task_v1(async_poll_task *task);
 
+/* submit must perform one nonblocking submission, returning zero on acceptance. */
+int async_submit_poll_task_v1(void *ctx, op_done_t *op_done, enum task_type_wd type, int (*submit)(void *ctx));
 int async_add_poll_task_v1(void *ctx, op_done_t *op_done, enum task_type_wd type);
 void async_poll_task_free_v1(void);
 

@@ -159,11 +159,10 @@ static int sec_digests_update_inner(sec_digest_priv *md_ctx, size_t data_len, co
 
 int sec_digests_update(sec_digest_priv *md_ctx, const void *data, size_t data_len)
 {
-    // SEC_DIGESTS_RETURN_FAIL_IF(unlikely(!ctx || !data),   "ctx is NULL.", OPENSSL_FAIL);
-    // sec_digest_priv *md_ctx = (sec_digest_priv *)EVP_MD_CTX_md_data(ctx);
-    // sec_digest_priv *md_ctx = ctx->priv;
     SEC_DIGESTS_RETURN_FAIL_IF(unlikely(md_ctx == NULL), "md_ctx is NULL.", OPENSSL_FAIL);
-    if (data_len > UINT64_MAX - md_ctx->total_data_len)
+    if (data_len == 0)
+        return OPENSSL_SUCCESS;
+    if (data == NULL || data_len > UINT64_MAX - md_ctx->total_data_len)
         return OPENSSL_FAIL;
     if (md_ctx->e_digest_ctx == NULL && md_ctx->switch_flag != 1) {
         md_ctx->e_digest_ctx = wd_digests_get_engine_ctx(md_ctx);
@@ -503,7 +502,8 @@ POLL_AGAIN:
 
 int sec_digest_module_init(void)
 {
-    wd_digests_init_qnode_pool();
+    if (wd_digests_init_qnode_pool() != KAE_SUCCESS)
+        return 0;
     async_register_poll_fn_v1(ASYNC_TASK_WD_DIGEST, sec_digest_engine_ctx_poll);
 
     return 1;

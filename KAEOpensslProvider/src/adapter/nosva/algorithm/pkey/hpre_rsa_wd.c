@@ -50,13 +50,13 @@ KAE_QUEUE_POOL_HEAD_S *g_hpre_rsa_qnode_pool;
 
 void wd_hpre_uninit_qnode_pool(void)
 {
-    kae_queue_pool_destroy(g_hpre_rsa_qnode_pool, NULL);
-    g_hpre_rsa_qnode_pool = NULL;
+    (void)kae_queue_pool_destroy(&g_hpre_rsa_qnode_pool, NULL);
 }
 
 int wd_hpre_init_qnode_pool(void)
 {
-    kae_queue_pool_destroy(g_hpre_rsa_qnode_pool, NULL);
+    if (kae_queue_pool_destroy(&g_hpre_rsa_qnode_pool, NULL) != 0)
+        return KAE_FAIL;
 
     g_hpre_rsa_qnode_pool = kae_init_queue_pool(WCRYPTO_RSA);
     if (g_hpre_rsa_qnode_pool == NULL) {
@@ -294,7 +294,6 @@ int hpre_fill_keygen_opdata(void *ctx, struct wcrypto_rsa_op_data *opdata)
     }
     opdata->out = wcrypto_new_kg_out(ctx);
     if (!opdata->out) {
-        wcrypto_del_kg_in(ctx, (struct wcrypto_rsa_kg_in *)opdata->in);
         US_ERR("create rsa kgen out fail\n");
         return -ENOMEM;
     }
@@ -305,11 +304,7 @@ int hpre_fill_keygen_opdata(void *ctx, struct wcrypto_rsa_op_data *opdata)
 int hpre_rsa_get_keygen_param(
     struct wcrypto_rsa_op_data *opdata, void *ctx, RSA *rsa, BIGNUM *e_value, BIGNUM *p, BIGNUM *q)
 {
-    BIGNUM *n = BN_new();
-    BIGNUM *d = BN_new();
-    BIGNUM *dmp1 = BN_new();
-    BIGNUM *dmq1 = BN_new();
-    BIGNUM *iqmp = BN_new();
+    BIGNUM *n, *d, *dmp1, *dmq1, *iqmp;
     struct wd_dtb wd_d;
     struct wd_dtb wd_n;
     struct wd_dtb wd_qinv;
@@ -323,20 +318,36 @@ int hpre_rsa_get_keygen_param(
     wcrypto_get_rsa_kg_out_params(out, &wd_d, &wd_n);
     wcrypto_get_rsa_kg_out_crt_params(out, &wd_qinv, &wd_dq, &wd_dp);
 
-    BN_bin2bn((unsigned char *)wd_d.data, key_size, d);
-    BN_bin2bn((unsigned char *)wd_n.data, key_size, n);
-    BN_bin2bn((unsigned char *)wd_qinv.data, wd_qinv.dsize, iqmp);
-    BN_bin2bn((unsigned char *)wd_dq.data, wd_dq.dsize, dmq1);
-    BN_bin2bn((unsigned char *)wd_dp.data, wd_dp.dsize, dmp1);
+    d = BN_bin2bn((unsigned char *)wd_d.data, key_size, NULL);
+    n = BN_bin2bn((unsigned char *)wd_n.data, key_size, NULL);
+    iqmp = BN_bin2bn((unsigned char *)wd_qinv.data, wd_qinv.dsize, NULL);
+    dmq1 = BN_bin2bn((unsigned char *)wd_dq.data, wd_dq.dsize, NULL);
+    dmp1 = BN_bin2bn((unsigned char *)wd_dp.data, wd_dp.dsize, NULL);
+    if (!d || !n || !iqmp || !dmq1 || !dmp1)
+        goto free_key;
 
-    if (!(RSA_set0_key(rsa, n, e_value, d) && RSA_set0_factors(rsa, p, q) &&
-            RSA_set0_crt_params(rsa, dmp1, dmq1, iqmp))) {
-        KAEerr(KAE_F_RSA_FILL_KENGEN_PARAM, KAE_R_RSA_KEY_NOT_COMPELET);
-        US_ERR("set key failed!");
-        return OPENSSL_FAIL;
-    } else {
-        return OPENSSL_SUCCESS;
-    }
+    if (!RSA_set0_key(rsa, n, e_value, d))
+        goto free_key;
+    if (!RSA_set0_factors(rsa, p, q))
+        goto free_factors;
+    if (!RSA_set0_crt_params(rsa, dmp1, dmq1, iqmp))
+        goto free_crt;
+    return OPENSSL_SUCCESS;
+
+free_key:
+    BN_free(n);
+    BN_free(e_value);
+    BN_clear_free(d);
+free_factors:
+    BN_clear_free(p);
+    BN_clear_free(q);
+free_crt:
+    BN_clear_free(dmp1);
+    BN_clear_free(dmq1);
+    BN_clear_free(iqmp);
+    KAEerr(KAE_F_RSA_FILL_KENGEN_PARAM, KAE_R_RSA_KEY_NOT_COMPELET);
+    US_ERR("could not populate RSA key parameters");
+    return OPENSSL_FAIL;
 }
 
 static void hpre_rsa_cb(const void *message, void *tag)

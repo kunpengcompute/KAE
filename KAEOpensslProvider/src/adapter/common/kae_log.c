@@ -55,38 +55,31 @@ static void kae_set_conf_debuglevel(void)
     unsigned int i = 0;
     const char *filename = KAE_CONFIG_FILE_NAME;
     char *file_path = (char *)NULL;
-    char *debuglev = (char *)NULL;
+    char debuglev[MAX_LEVEL_LEN];
     int ret;
 
     if (conf_path == NULL || strlen(conf_path) > MAX_CONFIG_LEN)
         goto err;
     file_path = (char *)kae_malloc(strlen(conf_path) + strlen(filename) + 1);
-    debuglev = (char *)kae_malloc(MAX_LEVEL_LEN);
-    if (!file_path || !debuglev)
+    if (!file_path)
         goto err;
-    memset(debuglev, 0, MAX_LEVEL_LEN);
     memset(file_path, 0, strlen(conf_path) + strlen(filename) + 1);
     strcat(file_path, conf_path);
     strcat(file_path, filename);
-    ret = kae_drv_get_item(file_path, "LogSection", "debug_level", debuglev);
+    ret = kae_drv_get_item(file_path, "LogSection", "debug_level", debuglev, sizeof(debuglev));
     if (ret != 0)
         goto err;
 
     for (i = 0; i < sizeof(g_log_level) / sizeof(g_log_level[0]); i++) {
-        if (strncmp(g_log_level[i], debuglev, strlen(debuglev) - 1) == 0) {
+        if (strcmp(g_log_level[i], debuglev) == 0) {
             g_kae_log_level = i;
             kae_free(file_path);
-            kae_free(debuglev);
             return;
         }
     }
 
 err:
     g_kae_log_level = KAE_ERROR;
-    if (debuglev != NULL) {
-        kae_free(debuglev);
-        debuglev = (char *)NULL;
-    }
     if (file_path != NULL) {
         kae_free(file_path);
         file_path = (char *)NULL;

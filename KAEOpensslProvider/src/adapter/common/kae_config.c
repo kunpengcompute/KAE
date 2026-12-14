@@ -42,24 +42,23 @@ int kae_drv_findsection(FILE *stream, const char *v_pszSection)
     return -1;
 }
 
-void kae_drv_get_value(char *pos, char *v_pszValue)
+static int kae_drv_get_value(const char *pos, char *value, size_t value_size)
 {
-    while (*pos != '\0') {
-        if (*pos == ' ') {
-            pos++;
-            continue;
-        }
+    size_t len;
 
-        if (*pos == ';') {
-            *(v_pszValue++) = '\0';
-            return;
-        }
+    pos += strspn(pos, " \t");
+    len = strcspn(pos, ";\r\n");
+    while (len > 0 && (pos[len - 1] == ' ' || pos[len - 1] == '\t'))
+        len--;
+    if (len == 0 || len >= value_size)
+        return -1;
 
-        *(v_pszValue++) = *(pos++);
-    }
+    memcpy(value, pos, len);
+    value[len] = '\0';
+    return 0;
 }
 
-int kae_drv_find_item(FILE *stream, const char *v_pszItem, char *v_pszValue)
+static int kae_drv_find_item(FILE *stream, const char *v_pszItem, char *v_pszValue, size_t value_size)
 {
     char line[256];  // array length:256
     char *pos = NULL;
@@ -72,8 +71,9 @@ int kae_drv_find_item(FILE *stream, const char *v_pszItem, char *v_pszValue)
             pos = strstr(line, "=");
             if (pos != NULL) {
                 pos++;
-                kae_drv_get_value(pos, v_pszValue);
-                return 0;
+                if (strpbrk(pos, ";\r\n") == NULL && !feof(stream))
+                    return -1;
+                return kae_drv_get_value(pos, v_pszValue, value_size);
             }
         }
 
@@ -84,7 +84,8 @@ int kae_drv_find_item(FILE *stream, const char *v_pszItem, char *v_pszValue)
     return -1;
 }
 
-int kae_drv_get_item(const char *config_file, const char *v_pszSection, const char *v_pszItem, char *v_pszValue)
+int kae_drv_get_item(const char *config_file, const char *v_pszSection, const char *v_pszItem,
+    char *v_pszValue, size_t value_size)
 {
     FILE *stream;
     int retvalue = -1;
@@ -94,7 +95,7 @@ int kae_drv_get_item(const char *config_file, const char *v_pszSection, const ch
         return -1;
 
     if (kae_drv_findsection(stream, v_pszSection) == 0)
-        retvalue = kae_drv_find_item(stream, v_pszItem, v_pszValue);
+        retvalue = kae_drv_find_item(stream, v_pszItem, v_pszValue, value_size);
 
     fclose(stream);
 
