@@ -430,6 +430,10 @@ static int kae_asym_cipher_rsa_decrypt(
     size_t len = kae_rsa_size(priv->rsa);
     int ret;
 
+    /* TLS uses a 48-byte premaster secret, not a modulus-sized output buffer. */
+    if (priv->pad_mode == RSA_PKCS1_WITH_TLS_PADDING)
+        goto default_decrypt;
+
     if (out == NULL) {
         if (len == 0) {
             US_WARN("invalid: rsa size is zero.");
@@ -448,13 +452,11 @@ static int kae_asym_cipher_rsa_decrypt(
         return OPENSSL_FAIL;
     if (RSA_get_multi_prime_extra_count(priv->rsa) > 0)
         goto soft;
-    /* Preserve the default provider's implicit rejection and TLS checks. */
+    /* Preserve the default provider's implicit rejection. */
 #ifdef KAE_OPENSSL_3_5
     if (priv->pad_mode == RSA_PKCS1_PADDING && priv->implicit_rejection)
         goto soft;
 #endif
-    if (priv->pad_mode == RSA_PKCS1_WITH_TLS_PADDING)
-        goto soft;
     if (priv->pad_mode == RSA_PKCS1_OAEP_PADDING) {
         unsigned char *encoded = OPENSSL_malloc(len);
 
@@ -482,6 +484,7 @@ static int kae_asym_cipher_rsa_decrypt(
 
 soft:
     US_WARN("kae prov rsa decrypt failed, switch to execute openssl software calculation.\n");
+default_decrypt:
     if (!get_default_rsa_asym_cipher().decrypt) {
         US_WARN("failed to get rsa asym decrypt function.");
         return KAE_P_FAIL;

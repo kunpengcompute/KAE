@@ -7,7 +7,7 @@ status:"stable"
 
 # 安装指南
 
-本文介绍KAE2.0全栈部署（内核驱动、UADK框架、OpenSSL 3.0.x Provider、KAEZlib、KAEZstd、KAELz4、KAESnappy压缩库）、安装后测试、卸载等内容，覆盖鲲鹏920处理器、鲲鹏920新型号处理器、鲲鹏950处理器三类处理器。
+本文介绍KAE2.0全栈部署（内核驱动、UADK框架、KAE Provider、KAEZlib、KAEZstd、KAELz4、KAESnappy压缩库）、安装后测试、卸载等内容，覆盖鲲鹏920处理器、鲲鹏920新型号处理器、鲲鹏950处理器三类处理器。
 
 ## 环境部署
 
@@ -112,7 +112,9 @@ status:"stable"
 
 ### 安装OpenSSL/Tongsuo
 
-KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的Engine版本。
+KAE Provider可使用OpenSSL 3.0.x或3.5.x从源码构建。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的Engine版本。
+
+编译Provider时使用目标OpenSSL的开发头文件，运行时使用同一套OpenSSL安装。升级或切换到另一版本系列时，使用目标版本的安装路径重新执行`bash build.sh ossl_provider`。为OpenSSL 3.0.x编译的模块与为3.5.x编译的模块不可混用。
 
 >![note](public_sys-resources/icon-note.gif) **说明：**
 >
@@ -218,7 +220,7 @@ KAE Provider使用OpenSSL 3.0.x。OpenSSL 1.1.1x和Tongsuo 8.4.0用于已有的E
     openssl version
     ```
 
-    回显应显示OpenSSL 3.0.x版本。以下以OpenSSL 3.0.16为例。
+    回显应显示目标OpenSSL版本，且命令行和运行库的版本应一致。以下以OpenSSL 3.0.16为例。
 
     ```output
     OpenSSL 3.0.16 11 Feb 2025 (Library: OpenSSL 3.0.16 11 Feb 2025)
@@ -677,7 +679,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
 
 ## 方式二：RPM包安装
 
-本节的`kae-openssl`RPM包适用于OpenSSL 1.1.1x Engine。OpenSSL 3.0.x Provider请使用[源码安装](#方式一源码安装)。
+本节的`kae-openssl`RPM包适用于OpenSSL 1.1.1x Engine。KAE Provider请使用[源码安装](#方式一源码安装)。
 
 KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密算法需要安装kae-driver和kae-openssl，使用KAEZip相关算法需要安装kae-driver和kae-zip。推荐使用源码的方式来安装KAE2.0，如需在openEuler以外的其他OS上通过RPM包方式安装KAE2.0，则需要通过源码制作RPM包再安装。若需要升级KAE版本，请先卸载旧版本再进行新版本的安装。
 
@@ -1665,7 +1667,7 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
           sh build.sh engine clean
           ```
 
-        - OpenSSL 3.0.x Provider
+        - KAE Provider
 
           ```shell
           bash build.sh ossl_provider clean

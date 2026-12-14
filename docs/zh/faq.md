@@ -235,7 +235,7 @@ rpm -qa | grep kernel-devel
 
 **关键过程、根本原因分析<a name="zh-cn_topic_0000001217022679_section35471290"></a>**
 
-KAE Provider依赖OpenSSL 3.0.x的开发头文件。目标OpenSSL安装目录缺少该头文件，或构建脚本选用了其他版本的OpenSSL。
+KAE Provider依赖目标OpenSSL的开发头文件。目标OpenSSL安装目录缺少该头文件，或构建脚本选用了其他版本的OpenSSL。
 
 **结论、解决方案及效果<a name="zh-cn_topic_0000001217022679_section50806158"></a>**
 
@@ -784,7 +784,7 @@ KAE Provider加载失败。
 
 **结论、解决方案及效果**
 
-1. 使用编译模块时所用的OpenSSL 3.0.x。运行`openssl version -m`可查看默认模块目录。
+1. 使用编译模块时所用的OpenSSL。若提示`KAE Provider built for OpenSSL ...`，说明模块与运行库的版本系列不匹配，请按目标OpenSSL的安装路径重新编译。运行`openssl version -a`可检查版本，运行`openssl version -m`可查看默认模块目录。
 2. 确认`kae_provider.so`的安装位置，在运行测速的终端设置模块目录。源码安装的默认目录为`/usr/local/lib/provider`。
 
     ```shell

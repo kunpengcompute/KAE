@@ -398,9 +398,18 @@ int OSSL_provider_init(
 {
     static pthread_once_t atfork_once = PTHREAD_ONCE_INIT;
     struct kae_prov_ctx *ctx;
+    unsigned int major = OPENSSL_version_major();
+    unsigned int minor = OPENSSL_version_minor();
 
     if (oin == NULL)
         return 0;
+    /* Some RSA and DH code uses the build-time OpenSSL private layouts. */
+    if (major != OPENSSL_VERSION_MAJOR || minor != OPENSSL_VERSION_MINOR) {
+        ERR_raise_data(ERR_LIB_PROV, ERR_R_UNSUPPORTED,
+            "KAE Provider built for OpenSSL %d.%d.x, running OpenSSL %u.%u.x; rebuild the module",
+            OPENSSL_VERSION_MAJOR, OPENSSL_VERSION_MINOR, major, minor);
+        return 0;
+    }
     ossl_prov_bio_from_dispatch(oin);
     kae_debug_init_log();
 

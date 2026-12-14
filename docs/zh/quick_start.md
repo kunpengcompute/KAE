@@ -7,16 +7,16 @@ status:"stable"
   
 # 快速入门
 
-本文档介绍如何在OpenSSL 3.0.x上安装KAE Provider，并用`openssl speed`验证SEC和HPRE加速。
+本文档介绍如何在OpenSSL 3.0.x或3.5.x上安装KAE Provider，并用`openssl speed`验证SEC和HPRE加速。
 
 ## 特性简介
 
-KAE Provider将鲲鹏硬件加速能力接入OpenSSL 3.0.x。应用通过OpenSSL的EVP接口调用KAE Provider。其中，SEC加速AES、SM4、SM3和MD5，HPRE加速RSA、SM2和DH。
+KAE Provider将鲲鹏硬件加速能力接入OpenSSL。应用通过OpenSSL的EVP接口调用KAE Provider。其中，SEC加速AES、SM4、SM3和MD5，HPRE加速RSA、SM2和DH。
 
 ## 环境部署
 
 - 检查[环境要求](./installation_guide.md#环境要求)和[License](./installation_guide.md#获取license)。
-- 安装OpenSSL 3.0.x及其开发头文件。驱动和构建依赖的完整说明请参见《安装指南》中的[源码安装](./installation_guide.md#方式一源码安装)章节。
+- 安装OpenSSL 3.0.x或3.5.x及对应的开发头文件。驱动和构建依赖的完整说明请参见《安装指南》中的[源码安装](./installation_guide.md#方式一源码安装)章节。
 
 ## 源码安装
 
@@ -29,7 +29,7 @@ sudo bash build.sh uadk
 sudo bash build.sh ossl_provider
 ```
 
-脚本默认使用`PATH`中的OpenSSL。使用独立安装的OpenSSL时，运行`sudo bash build.sh ossl_provider /path/to/openssl`，后续命令使用该目录下的`bin/openssl`。
+脚本默认使用`PATH`中的OpenSSL。使用独立安装的OpenSSL时，运行`sudo bash build.sh ossl_provider /path/to/openssl`，后续命令使用该目录下的`bin/openssl`及配套运行库。切换OpenSSL 3.0.x和3.5.x时须重新编译模块。
 
 安装产物为`/usr/local/lib/provider/kae_provider.so`。当模块目录与`openssl version -m` 显示的默认目录不同时，设置 `OPENSSL_MODULES`。
 
