@@ -108,6 +108,9 @@ KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器
         lrwxrwxrwx. 1 root root      14 Aug 22 17:23 /usr/local/lib/libwd.so -> libwd.so.2.5.0
         lrwxrwxrwx. 1 root root      14 Aug 22 17:23 /usr/local/lib/libwd.so.2 -> libwd.so.2.5.0
         -rwxr-xr-x. 1 root root 1342080 Aug 22 17:23 /usr/local/lib/libwd.so.2.5.0
+>![](public_sys-resources/icon-note.gif) **说明：**
+>
+>- 仅需核对动态库和静态库名称是否一致，示例中2.5.0后缀为版本号，以实际安装版本为准
 
     3. 查看KAE硬件加速引擎是否安装成功。
 
@@ -125,6 +128,9 @@ KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器
         lrwxrwxrwx. 1 root root      12 Aug 22 17:28 kae.so.2 -> kae.so.2.0.0
         -rwxr-xr-x. 1 root root 1967736 Aug 22 17:28 kae.so.2.0.0
         ```
+>![](public_sys-resources/icon-note.gif) **说明：**
+>
+>- 仅需核对动态库和静态库名称是否一致，示例中2.0.0后缀为版本号，以实际安装版本为准
 
     4. 查看zlib加速压缩库是否安装成功。
 
@@ -144,6 +150,9 @@ KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器
         -rwxr-xr-x. 1 root root 144784 Aug 29 10:20 libz.so.1.2.11
         drwxr-xr-x. 2 root root   4096 Aug 29 10:20 pkgconfig
         ```
+>![](public_sys-resources/icon-note.gif) **说明：**
+>
+>- 仅需核对动态库和静态库名称是否一致，示例中2.0.0后缀为版本号，以实际安装版本为准
 
     5. 查看KAEGzip解压缩工具是否安装成功。
 
