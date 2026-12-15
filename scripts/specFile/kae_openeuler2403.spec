@@ -10,6 +10,7 @@ BuildRoot:     %{_tmppath}/%{name}-%{version}-root
 Conflicts:     %{name} < %{version}-%{release}
 Provides:      %{name} = %{version}-%{release}
 BuildRequires: gcc, gcc-c++, make, cmake, kernel-devel, libtool, autoconf, automake, pkgconfig, patch, numactl-devel, openssl-devel, chrpath, lz4-devel
+BuildRequires: openssl >= 3.0, pkgconfig(libcrypto) >= 3.0
 ExclusiveArch: aarch64
 Autoreq: no
 Autoprov: no
@@ -38,7 +39,7 @@ if [ "${implementer}-${part}" != "0x48-0xd01" ] && [ "${implementer}-${part}" !=
 fi
 
 %build
-KAE_ALLOW_NON_KUNPENG_BUILD=%{kae_allow_non_kunpeng} bash scripts/buildScript/build_rpm.sh rpm
+KAE_RPM_BUILD_PROVIDER=1 KAE_ALLOW_NON_KUNPENG_BUILD=%{kae_allow_non_kunpeng} bash scripts/buildScript/build_rpm.sh rpm
 
 
 %install
@@ -78,6 +79,11 @@ part=$(cat /proc/cpuinfo | grep "CPU part" | awk 'NR==1{printf $4}')
         [-f "$file" ] $$ chrpath -d "$file" 2>/dev/null || true
     done
     cp -rf %{kae_path}/kae_build/KAEOpensslEngine/lib/*    ${RPM_BUILD_ROOT}/usr/local/lib/engines-3.0/
+
+#provider
+    mkdir -p "%{buildroot}/usr/local/lib/provider"
+    provider_module="%{buildroot}/usr/local/lib/provider/kae_provider.so"
+    install -m 755 "%{kae_build_path}/KAEOpensslProvider/lib/kae_provider.so" "$provider_module"
 
 #zlib
     mkdir -p ${RPM_BUILD_ROOT}/usr/local/kaezip/lib
@@ -461,6 +467,20 @@ if [ "$1" = "0" ] ; then  #0: uninstall
 fi
 echo "openssl engine uninstalled"
 /sbin/ldconfig
+
+%package provider
+Summary: KAE OpenSSL 3 Provider
+Requires: %{name}-driver = %{version}-%{release}
+Requires: libcrypto.so.3()(64bit)
+Autoreq: no
+Autoprov: no
+
+%description provider
+KAE hardware acceleration module for the OpenSSL 3 provider interface.
+
+%files provider
+%dir /usr/local/lib/provider
+/usr/local/lib/provider/kae_provider.so
 
 %changelog
 * Thu Jul 23 2026 yuzhihuan <yuzhihuan@huawei.com> 2.2.0-1

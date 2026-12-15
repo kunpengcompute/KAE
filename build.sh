@@ -54,16 +54,16 @@ function clear_all_components()
 function help()
 {
     cat << EOF
-Usage: sh build.sh <command> [options]
+Usage: bash build.sh <command> [options]
 
 Description: Build and manage KAE (Kunpeng Accelerator Engine) components.
 
 Commands:
   General:
-    all                     Install all components (excluding gmssl/tongsuo/boringssl)
-    rpmpack                 Build RPM package (excluding gmssl/tongsuo/boringssl)
+    all                     Install the default components with Engine (Provider is opt-in)
+    rpmpack                 Build RPM packages (includes kae-provider for the OpenSSL 3 RPM spec)
     debpack                 Build Ubuntu ARM64 packages for the running 6.8 kernel
-    cleanup                 Clean up all components
+    cleanup                 Clean up source-installed components, including the OpenSSL provider
 
   Driver:
     driver                  Install KAE driver
@@ -76,9 +76,9 @@ Commands:
     uadk clean              Uninstall UADK
 
   OpenSSL Engine:
-    engine                  Install KAE OpenSSL engine
+    engine [path]           Install KAE OpenSSL 1.1.1 engine
     engine clean            Uninstall KAE OpenSSL engine
-    engine3 <path>          Install KAE OpenSSL 3.0 engine (specify OpenSSL 3.0 install path)
+    engine3 [path]          Install KAE OpenSSL 3.0 engine
     engine3 clean           Uninstall KAE OpenSSL 3.0 engine
     engine_gmssl            Install KAE GmSSL engine
     engine_gmssl clean      Uninstall KAE GmSSL engine
@@ -86,6 +86,10 @@ Commands:
     engine3_tongsuo clean   Uninstall KAE Tongsuo engine
     engine_boringssl        Install KAE BoringSSL engine
     engine_boringssl clean  Uninstall KAE BoringSSL engine
+
+  OpenSSL Provider:
+    ossl_provider [path]    Install KAE provider to /usr/local/lib/provider for the selected OpenSSL 3.x
+    ossl_provider clean     Uninstall only this KAE provider build
 
   Compression:
     zlib                    Install KAE-accelerated zlib
@@ -124,6 +128,9 @@ main() {
         "engine"|"engine_asm"|"engine3"|"engine3_asm"|"engine_gmssl"|"engine3_tongsuo"|"engine_boringssl")  
             bash ${SCRIPT_DIR}/scripts/buildScript/build_engine.sh "$@"
             ;;
+        "ossl_provider")
+            bash "${SCRIPT_DIR}/scripts/buildScript/build_provider.sh" "$@"
+            ;;
         "zlib"|"zstd"|"lz4"|"gzip"|"snappy")  
             bash ${SCRIPT_DIR}/scripts/buildScript/build_compression.sh "$@"
             ;;  
@@ -137,9 +144,12 @@ main() {
             bash ${SCRIPT_DIR}/scripts/buildScript/build_rpm.sh rpmpack
             ;;  
         "cleanup")  
-            echo "Cleanup all"  
-            clear_all_components  
-            rm -rf $KAE_BUILD/*  
+            echo "Cleanup all"
+            local provider_cleanup_rc=0
+            bash "$SCRIPT_DIR/scripts/buildScript/build_provider.sh" ossl_provider clean || provider_cleanup_rc=$?
+            clear_all_components
+            rm -rf "$KAE_BUILD"/*
+            return "$provider_cleanup_rc"
             ;;  
         *)  
             help  
