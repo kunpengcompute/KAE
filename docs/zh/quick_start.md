@@ -31,7 +31,7 @@ status:"stable"
 
     以OpenSSL 1.1.1a为例，回显如下。
 
-    ```text
+    ```output
     OpenSSL 1.1.1a 20 Nov 2018
     ```
 
@@ -94,7 +94,9 @@ sudo bash build.sh ossl_provider
         lsmod | grep hisi_qm
         ```
 
-        ```text
+        回显信息如下所示。
+
+        ```output
         hisi_qm               262144  3 hisi_sec2,hisi_zip,hisi_hpre
         uacce                 262144  1 hisi_qm
         ```
@@ -105,7 +107,9 @@ sudo bash build.sh ossl_provider
         ls -1 /usr/local/lib/libwd*.so
         ```
 
-        ```text
+        回显信息如下所示。
+
+        ```output
         /usr/local/lib/libwd.so
         /usr/local/lib/libwd_comp.so
         /usr/local/lib/libwd_crypto.so
@@ -119,7 +123,9 @@ sudo bash build.sh ossl_provider
         openssl engine -t kae
         ```
 
-        ```text
+        回显信息如下所示。
+
+        ```output
         kae.a
         kae.la
         kae.so
@@ -135,7 +141,9 @@ sudo bash build.sh ossl_provider
         ls -1 /usr/local/kaezip/lib/*.so
         ```
 
-        ```text
+        回显信息如下所示。
+
+        ```output
         /usr/local/kaezip/lib/libkaezip.so
         /usr/local/kaezip/lib/libz.so
         ```
@@ -146,7 +154,9 @@ sudo bash build.sh ossl_provider
         ldd /usr/local/kaegzip/gzip
         ```
 
-        ```text
+        回显信息如下所示。
+
+        ```output
         libz.so.1 => /usr/local/kaezip/lib/libz.so.1 (0x0000ffff7fb50000)
         libwd.so.2 => /usr/local/lib/libwd.so.2 (0x0000ffff7fae0000)
         libkaezip.so => /usr/local/kaezip/lib/libkaezip.so (0x0000ffff7fa90000)

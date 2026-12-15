@@ -294,7 +294,7 @@ KAE2.0为当前维护版本，支持源码安装和RPM包安装两种方式，�
 |安装方式|安装说明|当前支持系统|优缺点|
 |--|--|--|--|
 |源码安装|使用build.sh脚本进行安装。|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|优点：支持修改源码进行编译及安装。<br>缺点：操作复杂，需要做一些额外的配置。|
-|预构建RPM安装|为了方便用户使用，华为提供了部分商用OS的RPM安装包。|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>EulerOS-V2.0 SP12</li></ul>|优点：安装后可以直接使用，不需要做编译及安装等操作。<br>缺点：支持范围有限，仅适用于指定的操作系统。|
+|预构建RPM安装|安装与目标操作系统和内核版本匹配的预构建RPM包。|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>EulerOS-V2.0 SP12</li></ul>|优点：安装后可以直接使用，不需要做编译及安装等操作。<br>缺点：支持范围有限，仅适用于指定的操作系统。|
 |自行构建RPM安装|使用`kae2`分支源码[自行构建RPM包](#自行构建rpm包)。|以openEuler 22.03 LTS SP4和openEuler 24.03（aarch64）为例|需准备构建依赖。OpenSSL 3.0.x环境可分别安装Engine和Provider。|
 
 ## 方式一：源码安装
@@ -747,7 +747,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
 
     包版本取自源码根目录的`VERSION`，发行号取自规格文件的`Release`。例如，版本为`2.2.0`、发行号为`1`时，使用`kae.spec`生成的子包如下。
 
-    ```text
+    ```output
     kae_build/kae-driver-2.2.0-1.aarch64.rpm
     kae_build/kae-openssl-2.2.0-1.aarch64.rpm
     kae_build/kae-zip-2.2.0-1.aarch64.rpm
