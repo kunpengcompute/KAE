@@ -39,7 +39,7 @@ status:"stable"
 |软件包类型|适配的OS|适配的OpenSSL版本|获取方式|
 |--|--|--|--|
 |源码包|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|<ul><li>OpenSSL 1.1.1x系列</li><li>OpenSSL 3.0.x系列</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|[获取链接](https://gitcode.com/boostkit/KAE)|
-|RPM包|openEuler 22.03 LTS SP1/SP2/SP3/SP4|OpenSSL 1.1.1x系列|[获取链接](https://gitcode.com/boostkit/KAE/releases)<br>若KAE代码仓没有相应OS的RPM，请参考[方式二：RPM包安装制作RPM包](#方式二rpm包安装)。|
+|预制RPM包|openEuler 22.03 LTS SP1/SP2/SP3/SP4|OpenSSL 1.1.1x系列|[获取链接](https://gitcode.com/boostkit/KAE/releases)<br>若没有与目标OS和内核版本匹配的预制包，请参见[方式二：RPM包安装](#方式二rpm包安装)中的自制RPM包步骤。|
 
 >![](public_sys-resources/icon-note.gif) **说明：**
 >
@@ -291,7 +291,7 @@ KAE2.0为当前维护版本，支持源码安装和RPM包安装两种方式，�
 |安装方式|安装说明|当前支持系统|优缺点|
 |--|--|--|--|
 |源码安装|使用build.sh脚本进行安装。|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|优点：支持修改源码进行编译及安装。<br>缺点：操作复杂，需要做一些额外的配置。|
-|RPM安装|为了方便用户使用，华为提供了部分商用OS的RPM安装包。|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>EulerOS-V2.0 SP12</li></ul>|优点：安装后可以直接使用，不需要做编译及安装等操作。<br>缺点：支持范围有限，仅适用于指定的操作系统。|
+|RPM安装|使用与目标OS和内核版本匹配的预制RPM包，或在匹配的环境中通过源码制作RPM包。|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>EulerOS-V2.0 SP12</li></ul>|优点：使用预制包时无需编译。<br>缺点：驱动包需与目标内核版本匹配。|
 
 ## 方式一：源码安装
 
@@ -753,20 +753,28 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
 
 ## 方式二：RPM包安装
 
-KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密算法需要安装kae-driver和kae-openssl，使用KAEZip相关算法需要安装kae-driver和kae-zip。推荐使用源码的方式来安装KAE2.0，如需在openEuler以外的其他OS上通过RPM包方式安装KAE2.0，则需要通过源码制作RPM包再安装。若需要升级KAE版本，请先卸载旧版本再进行新版本的安装。
+使用加解密算法需安装kae-driver和kae-openssl，使用KAEZip需安装kae-driver和kae-zip。若需升级KAE，请先卸载旧版本。以下以openEuler 22.03 LTS SP3（AArch64、5.10内核、OpenSSL 1.1.1x系列）为例。
 
 >![](public_sys-resources/icon-notice.gif) **须知：**
->目前KAE2.0的RPM包是基于指定tag点、特定OS制作的，不具备KAE2.0的最新特性和OS的通用性。
+>
+>- 预制RPM包对应特定的KAE发行版本、OS和内核版本。例如，`2.0.1-1`对应历史版本v2.0.1的预制包，不能直接套用于当前`kae2`分支的构建产物。
+>- 自制RPM包的版本号取自源码根目录的`VERSION`，发行号取自打包使用的spec文件。例如，版本号为`2.2.0`、发行号为`1`时，驱动包名为`kae-driver-2.2.0-1.aarch64.rpm`。
+>- openEuler 22.03 LTS SP1仅支持KAE v2.0.3及以前版本。4.19内核请按[方式一：源码安装](#方式一源码安装)安装，仅支持用户态使用。
 
 **前提条件<a name="section9968616173616"></a>**
 
 - RPM工具能正常使用。
 - 使用**openssl version**命令检查OpenSSL是否为1.1.1x系列，若不符合请参考[安装OpenSSL/Tongsuo](#安装openssltongsuo)安装OpenSSL。
-- 使用以下命令安装相关依赖。
+- 仅自制RPM包时需要安装构建依赖。请在与目标机OS和内核版本一致的环境中执行以下命令。
 
-    ```bash
-    yum install -y make kernel-devel libtool numactl-devel openssl-devel chrpath lz4-devel
+    ```shell
+    yum install -y git rpm-build gcc gcc-c++ make cmake "kernel-devel-$(uname -r)" \
+        libtool autoconf automake pkgconfig patch numactl-devel openssl-devel chrpath lz4-devel
+    uname -r
+    rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-devel
     ```
+
+    构建脚本使用查询到的第一个kernel-devel版本。请确认其与`uname -r`的输出一致，若不一致，请先调整构建环境再打包。
 
 - 设置OpenSSL环境变量“OPENSSL\_ENGINES”为KAE动态库所在目录，使OpenSSL能够识别到KAE硬件加速引擎。
 
@@ -783,28 +791,46 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
 **安装步骤<a name="section954494455617"></a>**
 
 1. 使用SSH远程登录工具，以root账号进入Linux操作系统命令行界面。
-2. 请参考[KAE软件包的获取与已验证环境](#KAE软件包的获取与已验证环境)将获取到的KAE2.0 RPM软件包拷贝到自定义路径下。
+2. 选择以下一种方式获取RPM包，并进入软件包所在目录。
 
-    若KAE代码仓没有相应OS的RPM，则需要通过以下步骤制作RPM包。
+    - **使用预制RPM包**：参考[KAE软件包的获取与已验证环境](#KAE软件包的获取与已验证环境)，从[Release](https://gitcode.com/boostkit/KAE/releases)下载与目标环境匹配的驱动包及所需组件包，放入同一空目录并进入该目录。
+    - **自制RPM包**：若无匹配的预制包，在新克隆的源码目录中打包。构建成功后，AArch64二进制RPM包会复制到源码根目录下的`kae_build/`。
 
-    1. 请从[KAE Gitcode仓](https://gitcode.com/boostkit/KAE)获取KAE2.0源码包，或通过以下命令下载。假设KAE安装到/root目录下，其中KAE_PATH表示KAE的绝对路径。
-
-        ```bash
-        cd /root
-        git clone https://gitcode.com/boostkit/KAE.git -b kae2
-        KAE_PATH=/root/KAE/
+        ```shell
+        git clone -b kae2 https://gitcode.com/boostkit/KAE.git
+        cd KAE
+        bash build.sh rpmpack
+        cd kae_build
         ```
 
-    2. 在KAE源码目录制作RPM包。
+    查看实际文件名。目录中应只有一套适用于目标环境的RPM包。若有多套，请将所需的一套复制到空目录并进入该目录。若在其他机器上构建，请将这套RPM包复制到目标机的空目录，在目标机上进入该目录。
 
-        ```bash
-        sh build.sh rpmpack
-        ```
+    ```shell
+    ls -1 kae-*.aarch64.rpm
+    ```
 
-3. 安装加速驱动软件RPM包kae-driver。
+    以下为自制RPM包的文件名示例。
 
-    ```bash
-    rpm -ivh kae-driver-2.0.1-1.aarch64.rpm
+    ```text
+    kae-driver-2.2.0-1.aarch64.rpm
+    kae-openssl-2.2.0-1.aarch64.rpm
+    kae-zip-2.2.0-1.aarch64.rpm
+    ```
+
+3. 在目标机上，从驱动包读取版本号和发行号，并检查驱动模块的安装路径是否与当前运行内核匹配。后续安装命令请在同一终端、同一目录中执行。
+
+    ```shell
+    KAE_RPM_VER=$(rpm -qp --qf '%{VERSION}-%{RELEASE}\n' ./kae-driver-[0-9]*.aarch64.rpm)
+    echo "$KAE_RPM_VER"
+    rpm -qpl "./kae-driver-${KAE_RPM_VER}.aarch64.rpm" | grep -F "/lib/modules/$(uname -r)/extra/"
+    ```
+
+    确认仅输出一个版本（本例为`2.2.0-1`），所需组件包的版本与之一致，且能查到当前内核对应的`.ko`文件。若不满足，请停止安装，重新选择或制作匹配的RPM包。
+
+    安装加速驱动软件RPM包kae-driver。
+
+    ```shell
+    rpm -ivh "./kae-driver-${KAE_RPM_VER}.aarch64.rpm"
     ```
 
     回显结果如下即表明安装成功。
@@ -822,7 +848,7 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
     checking installed modules
     hisi_zip modules start to install
     Updating / installing...
-       1:kae-driver-2.0.1-1               ################################# [100%]
+       1:kae-driver-2.2.0-1               ################################# [100%]
     installing driver...
     uacce modules installed
     hisi_sec2 modules installed
@@ -838,10 +864,10 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
     >modprobe hisi_sec2
     >```
 
-4. 安装引擎库软件RPM包kae-openssl。
+4. 如需使用加解密算法，安装引擎库软件RPM包kae-openssl。
 
-    ```bash
-    rpm -ivh kae-openssl-2.0.1-1.aarch64.rpm
+    ```shell
+    rpm -ivh "./kae-openssl-${KAE_RPM_VER}.aarch64.rpm"
     ```
 
     回显结果如下即表明安装成功。
@@ -850,14 +876,14 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
     Verifying...                          ################################# [100%]
     Preparing...                          ################################# [100%]
     Updating / installing...
-       1:kae-openssl-2.0.1-1              ################################# [100%]
+       1:kae-openssl-2.2.0-1              ################################# [100%]
     installing openssl engine...
     ```
 
-5. 安装KAEZip软件RPM包kae-zip。
+5. 如需使用KAEZip，安装KAEZip软件RPM包kae-zip。
 
-    ```bash
-    rpm -ivh kae-zip-2.0.1-1.aarch64.rpm
+    ```shell
+    rpm -ivh "./kae-zip-${KAE_RPM_VER}.aarch64.rpm"
     ```
 
     回显结果如下即表明安装成功。
@@ -867,11 +893,11 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
     Preparing...                          ################################# [100%]
     installing pre zip...
     Updating / installing...
-       1:kae-zip-2.0.1-1                  ################################# [100%]
+       1:kae-zip-2.2.0-1                  ################################# [100%]
     installing post zip...
     ```
 
-6. 查看相关软件是否已正常安装到系统内。
+6. 检查驱动、UADK框架和已安装的组件。以下回显仅为示例，实际文件名和版本号以所安装的软件包为准。
     1. 查看驱动是否安装成功。
         - 查看“/sys/class/uacce”目录下是否存在加速引擎文件系统。
 
@@ -925,57 +951,36 @@ KAE2.0的RPM软件包包括kae-driver、kae-openssl、kae-zip，使用加解密�
         -rwxr-xr-x. 1 root root 1342080 Aug 22 17:23 /usr/local/lib/libwd.so.2.5.0
         ```
 
-    3. 查看KAE硬件加速引擎是否安装成功。
+    3. 若安装了kae-openssl，查看KAE硬件加速引擎是否安装成功。
 
-        ```bash
-         ll /usr/local/lib/engines-1.1
+        ```shell
+        ls -l "$OPENSSL_ENGINES"/kae.so*
         ```
 
-        回显信息如下，表示安装成功。
+        确认目录中存在kae.so，且其软链接指向的动态库文件存在。
 
-        ```output
-        total 5644
-        -rw-r--r--. 1 root root 3846524 Aug 22 17:28 kae.a
-        -rwxr-xr-x. 1 root root     995 Aug 22 17:28 kae.la
-        lrwxrwxrwx. 1 root root      12 Aug 22 17:28 kae.so -> kae.so.2.0.0
-        lrwxrwxrwx. 1 root root      12 Aug 22 17:28 kae.so.2 -> kae.so.2.0.0
-        -rwxr-xr-x. 1 root root 1967736 Aug 22 17:28 kae.so.2.0.0
+    4. 若安装了kae-zip，查看KAEZip解压缩模块是否安装成功。
+
+        ```shell
+        ls -l /usr/local/kaezip/lib/libkaezip.so*
         ```
 
-    4. 查看KAEZip解压缩模块是否安装成功。
-
-        ```bash
-        ll /usr/local/kaezip/lib
-        ```
-
-        回显信息如下，表示安装成功。
-
-        ```output
-        total 440
-        lrwxrwxrwx. 1 root root     40 Jan 12  2024 libkaezip.so -> /usr/local/kaezip/lib/libkaezip.so.2.0.1
-        lrwxrwxrwx. 1 root root     40 Jan 12  2024 libkaezip.so.0 -> /usr/local/kaezip/lib/libkaezip.so.2.0.1
-        -rwxr-xr-x. 1 root root 148096 Jan 12  2024 libkaezip.so.2.0.1
-        -rwxr-xr-x. 1 root root 146306 Jan 12  2024 libz.a
-        lrwxrwxrwx. 1 root root     14 Jan 12  2024 libz.so -> libz.so.1.2.11
-        lrwxrwxrwx. 1 root root     14 Jan 12  2024 libz.so.1 -> libz.so.1.2.11
-        -rwxr-xr-x. 1 root root 143656 Jan 12  2024 libz.so.1.2.11
-        drwxr-xr-x. 2 root root   4096 Dec  5 18:48 pkgconfig
-        ```
+        确认目录中存在libkaezip.so，且其软链接指向的动态库文件存在。
 
 **安装后检查<a name="section13545944105612"></a>**
 
 1. 查看KAE RPM软件包。
 
-    ```bash
-    rpm -qa kae-driver kae-openssl kae-zip
+    ```shell
+    rpm -qa | grep -E '^kae-(driver|openssl|zip)-'
     ```
 
-    显示以下格式内容说明安装成功。
+    确认已安装的各组件版本与所选RPM包一致。以下为安装全部三个组件时的回显示例。
 
-    ```output
-    kae-openssl-2.0.1-1.aarch64
-    kae-driver-2.0.1-1.aarch64
-    kae-zip-2.0.1-1.aarch64
+    ```text
+    kae-openssl-2.2.0-1.aarch64
+    kae-driver-2.2.0-1.aarch64
+    kae-zip-2.2.0-1.aarch64
     ```
 
 2. 查看虚拟文件系统下对应的加速器设备。

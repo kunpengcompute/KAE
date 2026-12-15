@@ -498,10 +498,10 @@ find / -name "openssl.cnf"
 
                 ![](figures/zh-cn_image_0000002546836315.png)
 
-        4. 加载库。
+        4. 检查uacce模块是否已加载。
 
             ```shell
-            lsmod | grep uace
+            lsmod | grep uacce
             ```
 
             ![](figures/zh-cn_image_0000002515276400.png)
