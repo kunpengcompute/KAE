@@ -1,8 +1,8 @@
 # 常见问题和故障案例
 
-本文提供KAE常见问题和故障案例，涵盖日志、硬件、License、安装KAE、验证KAE等类别内容。
+有关日志、硬件、License和安装的操作说明，请参见[常见问题](#常见问题)。遇到编译、加载或性能问题时，可按现象查找[故障案例](#故障案例)。
 
-## 日志相关
+## 常见问题
 
 ### 如何查询KAE日志
 
@@ -26,8 +26,6 @@ KAE涉及日志信息如[**表 1** 日志信息](#日志信息)所示。
 |/var/log/|kaelz4.log|KAELz4压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作：<br>1.设置环境变量：```export KAELZ4_CONF_ENV=/var/log/```<br>2.在/var/log/下创建kaelz4.cnf文件。<br>3.在kaelz4.cnf文件中设置如下：<br>```[LogSection]```<br>```debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
 |/var/log/|kaesnappy.log|KAESnappy压缩库日志默认不打印。<br>如需要设置日志级别，按照如下操作：<br>1.设置环境变量：<br>```export KAESNAPPY_CONF_ENV=/var/log/```<br> 2.在/var/log/下创建kaesnappy.cnf文件。<br>3.并在kaesnappy.cnf文件中设置如下：<br>```[LogSection]```<br>```debug_level=error```。<br>debug_level取值范围：none、error、info、warning、debug。正常情况下不建议开启info或debug级别日志，否则会导致加速器性能的下降。|
 |/var/log/|message/syslog|CentOS，SUSE，Euler等OS内核日志路径为/var/log/messages。Ubuntu等OS内核日志路径为/var/log/syslog。或通过dmesg > /var/log/dmesg.log日志收集内核相关日志，包含驱动及内核态日志。|
-
-## 硬件相关
 
 ### 加速器对BIOS和iBMC的版本有没有要求，支持哪个版本？
 
@@ -76,8 +74,6 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
 ![查看设备ESN的流程操作图](figures/zh-cn_image_0000002546836291.png)
 
-## License相关
-
 ### 如何验证License有没有使能鲲鹏加速引擎硬件设备？
 
 **问题<a name="section989811482218"></a>**
@@ -99,6 +95,75 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
     使用方法为：在环境中输入命令**lspci | grep "_xxx_"**（其中xxx为对应的驱动模块，取值可以是HPRE、SEC、RDE、ZIP），如果执行完命令后有如下信息输出则说明License已经正常使能鲲鹏加速引擎硬件设备。
 
     ![使用**lspci**命令的回显](figures/zh-cn_image_0000002515276392.png)
+
+### 如何获取鲲鹏加速引擎软件包？
+
+**问题<a name="section63626415588"></a>**
+
+去哪里可以获取到鲲鹏加速引擎软件包？
+
+**回答<a name="section1016841975912"></a>**
+
+- 请从[Kunpeng/KAE](https://gitcode.com/boostkit/KAE/tree/kae2)下载当前维护版本KAE2.0软件包。
+- KAE1.0为历史版本，不再维护更新。历史版本软件包如需获取，请通过[Release](https://gitcode.com/boostkit/KAE/releases)或历史分支查找。
+
+### 如何安装和升级鲲鹏加速引擎？
+
+**问题<a name="section382213371104"></a>**
+
+如何安装及升级鲲鹏加速引擎？
+
+**回答<a name="section8247142112"></a>**
+
+请参见《[安装指南](./installation_guide.md)》。
+
+### 如何获取鲲鹏加速引擎性能数据？
+
+**问题<a name="section18596175620576"></a>**
+
+能否提供鲲鹏加速引擎的性能数据？
+
+**回答<a name="section118369312588"></a>**
+
+鲲鹏加速器引擎的性能数据经过内部决策不能对外发布，只做内部参考。如果是公司内部门，请说明获取加速器性能数据的目的，我们会根据需要提供部分性能数据和对应的测试方法。
+
+### 如何知道自己写的程序有没有调用到鲲鹏加速引擎？
+
+**问题<a name="section9821201471713"></a>**
+
+编写程序调用了OpenSSL提供的接口并且绑定了鲲鹏加速引擎，而且程序能够正常运行结束，但是如何才能够知道程序已经调用到了鲲鹏加速引擎而不是调用系统中本来的软算库呢？
+
+**回答<a name="section19147131119195"></a>**
+
+在没有其他任务使用目标设备时，对比程序启动前、运行中和退出后设备的`available_instances`。运行期间可用队列数下降、退出后恢复，说明程序占用了该设备的队列。具体命令请参见[性能测试](./installation_guide.md#性能测试)。
+
+**图 1** 查看所有驱动模块的队列数<a name="fig104433984511"></a><a id="查看所有驱动模块的队列数"></a>
+![查看所有驱动模块的队列数](figures/查看所有驱动模块的队列数.png "查看所有驱动模块的队列数")
+
+**图 2** 只查看某一驱动模块的队列数（如只查看hisi\_hpre的队列数）<a name="fig676105110454"></a><a id="只查看某一驱动模块的队列数（如只查看hisi\_hpre的队列数）"></a>
+![只查看某一驱动模块的队列数](figures/只查看某一驱动模块的队列数（如只查看hisi_hpre的队列数）.png "只查看某一驱动模块的队列数（如只查看hisi_hpre的队列数）")
+
+**图 3** 只查看某一驱动模块的其中一个设备的队列数（如只查看hisi\_hpre-2的队列数）<a name="fig14841143462"></a><a id="只查看某一驱动模块的其中一个设备的队列数（如只查看hisi\_hpre-2的队列数）"></a>
+![只查看某一驱动模块的其中一个设备的队列数](figures/只查看某一驱动模块的其中一个设备的队列数（如只查看hisi_hpre-2的队列数）.png "只查看某一驱动模块的其中一个设备的队列数（如只查看hisi_hpre-2的队列数）")
+
+>![note](public_sys-resources/icon-note.gif) **说明：**
+>在加速器安装完之后并不是每个机器上的驱动设备编号都一样，此处只是举例说明。
+
+### 关于KAEZlib块解压接口异常使用场景说明
+
+**问题**
+
+使用KAEZlib块解压接口时，如何避免输出缓冲区容量不足？
+
+**回答**
+
+KAEZlib模块提供了与zlib开源库兼容的部分压缩与解压缩接口。这包括用于流式处理的deflate/inflate接口，以及用于块式处理的compress/uncompress接口。
+
+对于uncompress块解压接口，调用时需传入目标缓冲区的容量作为参数。这意味着调用者必须确保目标缓冲区的容量大于解压后的数据量。如果目标缓冲区容量不足，执行解压缩操作可能触发未定义行为，导致程序出现不可预测的运行结果。
+
+因此，在解压缩原始数据大小未知的场景下，建议优先采用流式解压模式（inflate）进行处理。如果必须使用块解压接口（uncompress），则必须分配足够大的目标缓冲区，以保证其容量绝对充足。
+
+## 故障案例
 
 ### 安装License时提示校验失败
 
@@ -147,42 +212,32 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
 在开启TEE功能的服务器上关闭TEE功能。请进入服务器BIOS，选择“Advanced \> TEE Config”，设置为“Disable”，即可关闭TEE功能，详细操作请参见《机密计算TrustZone 特性指南》中“[配置BIOS](https://www.hikunpeng.com/document/detail/zh/kunpengcctrustzone/trustzone/fg/kunpengtrustzone_20_0019.html#ZH-CN_TOPIC_0000002258299325__section132520219345)”相关内容。
 
-## 安装KAE相关
-
-### 如何获取鲲鹏加速引擎软件包？
-
-**问题<a name="section63626415588"></a>**
-
-去哪里可以获取到鲲鹏加速引擎软件包？
-
-**回答<a name="section1016841975912"></a>**
-
-- 请从[Kunpeng/KAE](https://gitcode.com/boostkit/KAE/tree/kae2)下载当前维护版本KAE2.0软件包。
-- KAE1.0为历史版本，不再维护更新。历史版本软件包如需获取，请通过[Release](https://gitcode.com/boostkit/KAE/releases)或历史分支查找。
-
-### 如何安装和升级鲲鹏加速引擎？
-
-**问题<a name="section382213371104"></a>**
-
-如何安装及升级鲲鹏加速引擎？
-
-**回答<a name="section8247142112"></a>**
-
-请参见《[安装指南](./installation_guide.md)》。
-
 ### 驱动加载失败原因排查
 
-1. 内核版本和内核开发包版本不一致导致内核安装失败。（包括小版本号）
-  
-     >uname -r 查看内核版本 rpm -qa | grep kernel-devel 查看内核开发包版本
-  
-     解决办法：安装和内核版本一致的开发包。
-  
-2. 缺少license导致加载失败
-  
-     >lspci | grep HPRE lspci | grep SEC lspci | grep ZIP
-  
-     解决办法：鲲鹏920处理器申请License安装；鲲鹏920新型号处理器更新免License版本BIOS。
+**问题现象描述**
+
+安装KAE后，驱动加载失败，`/sys/class/uacce/`下找不到相应的加速器设备。
+
+**关键过程、根本原因分析**
+
+编译驱动时使用的`kernel-devel`版本可能与运行中的内核不一致。对于需要License的服务器，还需确认已启用相应的加速器。
+
+**结论、解决方案及效果**
+
+1. 比较运行中的内核与内核开发包的完整版本号。若不一致，安装与当前内核匹配的`kernel-devel`，重新编译并安装驱动。
+
+    ```shell
+    uname -r
+    rpm -q kernel-devel
+    ```
+
+2. 检查系统能否识别所需的加速器。若没有对应的设备，请参见[获取License](./installation_guide.md#获取license)，按处理器型号核对License和BIOS要求。
+
+    ```shell
+    lspci | grep -E 'HPRE|SEC|ZIP'
+    ```
+
+3. 重新加载驱动后，执行`ls /sys/class/uacce/`，确认对应的设备已出现。
 
 ### 使用源码方式编译KAE时提示cannot create regular file的解决方法
 
@@ -229,7 +284,17 @@ rpm -qa | grep kernel-devel
 
 ### 源码编译安装鲲鹏加速引擎时，找不到engine.h文件
 
-编译Engine时若出现`openssl/engine.h: No such file or directory`，请确认已安装目标OpenSSL的开发头文件且支持Engine。可以根据[设置OpenSSL环境变量](./installation_guide.md#openssl_install_path)查找安装目录，并检查其中的`include/openssl/engine.h`。使用独立安装的OpenSSL时，按版本选择一条命令重新编译。
+**问题现象描述**
+
+编译KAE Engine时，提示`openssl/engine.h: No such file or directory`。
+
+**关键过程、根本原因分析**
+
+目标OpenSSL缺少Engine开发头文件，或构建脚本使用了其他版本的OpenSSL安装目录。
+
+**结论、解决方案及效果**
+
+使用系统OpenSSL时，安装配套的`openssl-devel`开发包。使用独立安装的OpenSSL时，请参见[设置OpenSSL环境变量](./installation_guide.md#openssl_install_path)，确认安装目录下存在`include/openssl/engine.h`。将`/path/to/openssl`替换为该安装目录，在KAE源码根目录按版本选择一条命令重新编译。
 
 ```shell
 # OpenSSL 1.1.1x
@@ -238,6 +303,8 @@ bash build.sh engine /path/to/openssl
 # OpenSSL 3.0.x
 bash build.sh engine3 /path/to/openssl
 ```
+
+编译安装后，在对应版本的Engine目录中确认已生成`kae.so`，再按[安装后测试](./installation_guide.md#安装后测试)检查Engine能否加载。
 
 ### 编译KAE Provider时找不到OpenSSL头文件
 
@@ -499,7 +566,7 @@ find / -name "openssl.cnf"
         4. 加载库。
 
             ```shell
-            lsmod | grep uace
+            lsmod | grep uacce
             ```
 
             ![加载库](figures/zh-cn_image_0000002515276400.png)
@@ -687,47 +754,33 @@ make install
     make install
     ```
 
-## 验证KAE相关
-
-### 如何获取鲲鹏加速引擎性能数据？
-
-**问题<a name="section18596175620576"></a>**
-
-能否提供鲲鹏加速引擎的性能数据？
-
-**回答<a name="section118369312588"></a>**
-
-鲲鹏加速器引擎的性能数据经过内部决策不能对外发布，只做内部参考。如果是公司内部门，请说明获取加速器性能数据的目的，我们会根据需要提供部分性能数据和对应的测试方法。
-
-### 如何知道自己写的程序有没有调用到鲲鹏加速引擎？
-
-**问题<a name="section9821201471713"></a>**
-
-编写程序调用了OpenSSL提供的接口并且绑定了鲲鹏加速引擎，而且程序能够正常运行结束，但是如何才能够知道程序已经调用到了鲲鹏加速引擎而不是调用系统中本来的软算库呢？
-
-**回答<a name="section19147131119195"></a>**
-
-在程序运行时可以通过查看硬件设备的队列数来确认程序是否已经调用鲲鹏加速引擎。可以通过**cat /sys/class/uacce/hisi\_xxx/available\_instances**查看各驱动模块对应的队列数，默认情况下队列数都是256。
-
-**图 1** 查看所有驱动模块的队列数<a name="fig104433984511"></a><a id="查看所有驱动模块的队列数"></a>
-![查看所有驱动模块的队列数](figures/查看所有驱动模块的队列数.png "查看所有驱动模块的队列数")
-
-**图 2** 只查看某一驱动模块的队列数（如只查看hisi\_hpre的队列数）<a name="fig676105110454"></a><a id="只查看某一驱动模块的队列数（如只查看hisi\_hpre的队列数）"></a>
-![只查看某一驱动模块的队列数](figures/只查看某一驱动模块的队列数（如只查看hisi_hpre的队列数）.png "只查看某一驱动模块的队列数（如只查看hisi_hpre的队列数）")
-
-**图 3** 只查看某一驱动模块的其中一个设备的队列数（如只查看hisi\_hpre-2的队列数）<a name="fig14841143462"></a><a id="只查看某一驱动模块的其中一个设备的队列数（如只查看hisi\_hpre-2的队列数）"></a>
-![只查看某一驱动模块的其中一个设备的队列数](figures/只查看某一驱动模块的其中一个设备的队列数（如只查看hisi_hpre-2的队列数）.png "只查看某一驱动模块的其中一个设备的队列数（如只查看hisi_hpre-2的队列数）")
-
->![note](public_sys-resources/icon-note.gif) **说明：**
->在加速器安装完之后并不是每个机器上的驱动设备编号都一样，此处只是举例说明。
-
 ### 使用openssl req -new -x509命令生成证书失败
 
-`openssl req`会从`openssl.cnf`读取请求参数。如果`OPENSSL_CONF`指向仅包含Engine或Provider设置的文件，可能缺少`[req]`段或其引用的配置。将[Engine设置](./user_guide.md#通过openssltongsuo配置文件opensslcnf调用kae加解密库)或[Provider设置](./user_guide.md#通过配置文件加载provider)合入应用原有的OpenSSL配置，再执行该命令。
+**问题现象描述**
+
+配置KAE后，执行`openssl req -new -x509`生成证书失败，提示`group=req name=distinguished_name`。
+
+**关键过程、根本原因分析**
+
+`openssl req`从OpenSSL配置文件读取证书请求参数。若`OPENSSL_CONF`指向仅包含Engine或Provider设置的文件，可能缺少`[req]`段、`distinguished_name`或其引用的配置段。
+
+**结论、解决方案及效果**
+
+在原先能生成证书的配置文件中加入[Engine设置](./user_guide.md#通过openssltongsuo配置文件opensslcnf调用kae加解密库)或[Provider设置](./user_guide.md#通过配置文件加载provider)，保留证书请求参数。将`OPENSSL_CONF`指向合并后的配置文件，重新执行原命令，确认可以生成证书。
 
 ### 使用OpenSSL命令调用KAE测试RSA性能，发现性能并没有提升
 
-先按选定的接口检查模块能否加载，再测试RSA。以下示例使用OpenSSL 3.0.x。使用OpenSSL 1.1.1x时，Engine目录改为`/usr/local/lib/engines-1.1`。
+**问题现象描述**
+
+使用`openssl speed`测试RSA-2048，指定KAE后每秒签名或验签次数与软件测试结果接近。
+
+**关键过程、根本原因分析**
+
+模块加载失败、HPRE驱动未加载或当前用户无权访问设备，都可能导致测试未使用HPRE。若两次测试都加载了KAE，也可能得到相近的结果。
+
+**结论、解决方案及效果**
+
+按选定接口检查模块能否加载，再测试RSA。以下示例使用OpenSSL 3.0.x。使用OpenSSL 1.1.1x时，将Engine目录改为`/usr/local/lib/engines-1.1`。
 
 **Engine**
 
@@ -751,7 +804,7 @@ openssl speed -provider kae_provider rsa2048
 watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
 ```
 
-如果队列数始终没有变化，请检查驱动和设备访问权限。队列数下降表示HPRE参与了计算，吞吐还受RSA密钥长度和并发度影响。
+在没有其他任务使用HPRE时，若测试期间可用队列数下降、进程退出后恢复，说明测试进程占用了HPRE队列。若队列数始终没有变化，请检查驱动和当前用户对`/dev/hisi_hpre-*`的访问权限。对比性能时，请使用相同的密钥长度和并发度，并确认[软件测试未加载KAE](#使用opensslcnf调用kae前后没有性能变化)。
 
 ### 虚拟机上安装配置KAE后未生效的解决办法
 
@@ -775,7 +828,19 @@ modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70:
 
 ### 使用openssl.cnf调用KAE前后没有性能变化
 
-如果`openssl.cnf`已将KAE Engine或Provider设置为优先实现，直接运行`openssl speed rsa2048`也会优先使用KAE算法。测软件基线时，在不加载KAE的OpenSSL配置下运行相同命令。通过[HPRE队列](./installation_guide.md#性能测试)核对两次运行的硬件使用情况。
+**问题现象描述**
+
+配置`openssl.cnf`后，直接执行`openssl speed rsa2048`与显式指定KAE Engine或Provider时的性能接近。
+
+**关键过程、根本原因分析**
+
+如果配置文件已将KAE设为优先实现，OpenSSL在两次测试中都可能调用KAE。
+
+**结论、解决方案及效果**
+
+1. 使用未配置KAE的原始OpenSSL配置文件，执行`openssl speed rsa2048`，记录软件性能。
+2. 切换到已启用KAE的配置文件，在相同条件下再次执行`openssl speed rsa2048`。
+3. 在没有其他任务使用HPRE时，观察两次测试的[HPRE可用队列数](./installation_guide.md#性能测试)。确认仅第二次测试占用HPRE队列，再比较签名和验签性能。
 
 ### 程序调用KAE时提示wd pool无法初始化
 
@@ -797,7 +862,17 @@ modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70:
 
 ### KAE初始化失败的解决办法
 
-若`openssl engine -t kae`提示找不到Engine或显示不可用，请用`openssl version`确认运行版本。以下以OpenSSL 3.0.x为例，检查Engine文件、依赖和驱动。
+**问题现象描述**
+
+执行`openssl engine -t kae`时，提示找不到Engine或显示Engine不可用。
+
+**关键过程、根本原因分析**
+
+OpenSSL版本与Engine不匹配、`OPENSSL_ENGINES`指向错误目录、依赖库缺失或驱动未加载，都可能导致初始化失败。
+
+**结论、解决方案及效果**
+
+执行`openssl version`确认运行版本，检查Engine文件、依赖和驱动。以下以OpenSSL 3.0.x为例，使用OpenSSL 1.1.1x时，请将目录改为`/usr/local/lib/engines-1.1`。
 
 ```shell
 export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
@@ -807,7 +882,7 @@ lsmod | grep uacce
 openssl engine -t kae
 ```
 
-若使用OpenSSL 1.1.1x，请将目录改为`/usr/local/lib/engines-1.1`。若`ldd`显示`not found`，请检查UADK库的安装目录和`LD_LIBRARY_PATH`。使用配置文件时，还需核对`dynamic_path`是否指向相同版本的`kae.so`。
+若`ldd`显示`not found`，请检查UADK库的安装目录和`LD_LIBRARY_PATH`。使用配置文件时，还需核对`dynamic_path`是否指向对应版本的`kae.so`。修正后再次执行`openssl engine -t kae`，回显包含`[ available ]`表示Engine可用。
 
 ### KAE Provider加载失败
 
@@ -1120,17 +1195,13 @@ KAEzip压缩后的文件格式与Gzip文件格式不一致，导致文件无法�
 
 Gzip工具会因为长度字段被篡改而产生报错，KAEGzip工具则会正常解压出符合协议的正确原始数据。
 
-**原因分析及说明<a name="zh-cn_topic_0000002235067006_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section31242048897"></a>**
+**关键过程、根本原因分析<a name="zh-cn_topic_0000002235067006_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
-Gzip在解压过程中会对长度字段进行校验，但由于当前硬件及驱动未实现对长度字段进行校验的功能，故而KAEGzip在该场景下采取了不同的处理逻辑，即对于完整且符合标准协议的核心数据段，正常解压出符合协议的正确原始数据。
+Gzip在解压过程中会校验长度字段。当前硬件及驱动未实现该项校验，因此KAEGzip可能仍能解压数据内容完整、仅尾部长度字段有误的文件。
 
-### 关于KAEZlib块解压接口异常使用场景说明
+**结论、解决方案及效果**
 
-KAEZlib模块提供了与zlib开源库兼容的部分压缩与解压缩接口。这包括用于流式处理的deflate/inflate接口，以及用于块式处理的compress/uncompress接口。
-
-对于uncompress块解压接口，调用时需传入目标缓冲区的容量作为参数。这意味着调用者必须确保目标缓冲区的容量大于解压后的数据量。如果目标缓冲区容量不足，执行解压缩操作可能触发未定义行为，导致程序出现不可预测的运行结果。
-
-因此，在解压缩原始数据大小未知的场景下，建议优先采用流式解压模式（inflate）进行处理。如果必须使用块解压接口（uncompress），则必须分配足够大的目标缓冲区，以保证其容量绝对充足。
+如需校验尾部长度字段，可使用系统Gzip执行`gzip -t test.gz`。若报告长度错误，请检查源文件并重新获取完整的压缩包。
 
 ## 修订记录
 

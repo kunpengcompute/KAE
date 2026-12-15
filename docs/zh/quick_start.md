@@ -7,9 +7,11 @@ status:"stable"
   
 # 快速入门
 
-下载本仓库的`kae2`分支后，按应用使用的OpenSSL接口选择Engine或Provider。本文以AES-256-CBC和RSA-2048为例，用`openssl speed`验证SEC和HPRE加速。
+本文档以AES-256-CBC和RSA-2048为例，指导用户使用`openssl speed`验证SEC和HPRE加速。
 
 ## 选择加解密接口
+
+下载本仓库的`kae2`分支后，按应用使用的OpenSSL接口选择Engine或Provider。
 
 |应用使用的接口|OpenSSL版本|源码目录|加载的动态库|
 |---|---|---|---|
@@ -21,10 +23,27 @@ status:"stable"
 ## 环境部署
 
 - 检查[环境要求](./installation_guide.md#环境要求)和[License](./installation_guide.md#获取license)，按[源码安装](./installation_guide.md#方式一源码安装)准备构建依赖。
-- 执行`openssl version`，确认OpenSSL版本与上表匹配，并安装对应的开发头文件。以下示例使用系统OpenSSL。独立安装的OpenSSL请参见[设置OpenSSL环境变量](./installation_guide.md#openssl_install_path)。
+- 执行以下命令，确认OpenSSL版本与[选择加解密接口](#选择加解密接口)中的要求一致。
+
+    ```shell
+    openssl version
+    ```
+
+    以OpenSSL 1.1.1a为例，回显如下。
+
+    ```text
+    OpenSSL 1.1.1a 20 Nov 2018
+    ```
+
+    上述版本适用于Engine。使用Provider时，回显中的版本应为OpenSSL 3.0.x。请安装与所选版本配套的开发头文件。以下示例使用系统OpenSSL。独立安装的OpenSSL请参见[设置OpenSSL环境变量](./installation_guide.md#openssl_install_path)。
+
 - 安装需要管理员权限。验证硬件加速时，当前用户还需要有权访问相应的`/dev/hisi_sec2-*`或`/dev/hisi_hpre-*`设备。
 
 ## 源码安装
+
+按需选择[分步安装](#分步安装)或[一键安装](#一键安装)。如需了解更详细的安装步骤，请参见《[安装指南](./installation_guide.md)》。
+
+### 分步安装
 
 进入`kae2`分支的源码根目录。Engine和Provider共用驱动和UADK，已有可用版本时跳过相应的安装命令。
 
@@ -34,7 +53,7 @@ sudo bash build.sh driver
 sudo bash build.sh uadk
 ```
 
-根据上表选择一条编译安装命令。
+根据[选择加解密接口](#选择加解密接口)章节中的表格选择相应的安装命令。
 
 ```shell
 # OpenSSL 1.1.1x Engine
@@ -47,7 +66,92 @@ sudo bash build.sh engine3
 sudo bash build.sh ossl_provider
 ```
 
-使用OpenSSL 1.1.1x时，也可直接执行`sudo bash build.sh all`一次安装驱动、UADK、Engine和默认压缩组件。此命令不安装Provider。
+### 一键安装
+
+使用OpenSSL 1.1.1x时，可执行`sudo bash build.sh all`一次安装驱动、UADK、Engine和默认压缩组件。此命令不安装Provider。以下示例使用root账号，省略`sudo`。
+
+1. 使用远程登录工具，以root账号登录Linux服务器。
+2. 获取KAE 2.0源码。以下以`/root/KAE`为例，`KAE_PATH`表示源码根目录的绝对路径。已下载源码时，直接将`KAE_PATH`设置为实际路径。
+
+    ```shell
+    cd /root
+    git clone -b kae2 https://gitcode.com/boostkit/KAE.git
+    KAE_PATH=/root/KAE
+    ```
+
+3. 进入源码根目录，执行一键安装命令。
+
+    ```shell
+    cd "$KAE_PATH"
+    bash build.sh all
+    ```
+
+4. 依次检查以下组件。若系统找不到UADK动态库，先执行`export LD_LIBRARY_PATH=/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}`。回显仅列出关键内容，模块大小、引用计数和库版本以实际环境为准。
+
+    1. 检查KAE内核驱动（KAEKernelDriver）。回显中应包含`hisi_qm`及已加载的加速器驱动。
+
+        ```shell
+        lsmod | grep hisi_qm
+        ```
+
+        ```text
+        hisi_qm               262144  3 hisi_sec2,hisi_zip,hisi_hpre
+        uacce                 262144  1 hisi_qm
+        ```
+
+    2. 检查UADK框架。确认基础库、压缩库和加解密库均已安装。
+
+        ```shell
+        ls -1 /usr/local/lib/libwd*.so
+        ```
+
+        ```text
+        /usr/local/lib/libwd.so
+        /usr/local/lib/libwd_comp.so
+        /usr/local/lib/libwd_crypto.so
+        ```
+
+    3. 检查KAE Engine。确认OpenSSL 1.1.1x可以加载`kae.so`。
+
+        ```shell
+        export OPENSSL_ENGINES=/usr/local/lib/engines-1.1
+        ls -1 "$OPENSSL_ENGINES"
+        openssl engine -t kae
+        ```
+
+        ```text
+        kae.a
+        kae.la
+        kae.so
+        kae.so.2
+        kae.so.2.2.0
+        (kae) uadk hardware engine support
+             [ available ]
+        ```
+
+    4. 检查KAEZlib压缩库。确认安装目录中包含`libkaezip.so`和`libz.so`。
+
+        ```shell
+        ls -1 /usr/local/kaezip/lib/*.so
+        ```
+
+        ```text
+        /usr/local/kaezip/lib/libkaezip.so
+        /usr/local/kaezip/lib/libz.so
+        ```
+
+    5. 检查KAEGzip工具。确认`libz.so.1`指向KAEZlib安装目录，且依赖库均未显示`not found`。
+
+        ```shell
+        ldd /usr/local/kaegzip/gzip
+        ```
+
+        ```text
+        libz.so.1 => /usr/local/kaezip/lib/libz.so.1 (0x0000ffff7fb50000)
+        libwd.so.2 => /usr/local/lib/libwd.so.2 (0x0000ffff7fae0000)
+        libkaezip.so => /usr/local/kaezip/lib/libkaezip.so (0x0000ffff7fa90000)
+        libwd_comp.so.2 => /usr/local/lib/libwd_comp.so.2 (0x0000ffff7f8a0000)
+        ```
 
 ## 使用KAE加解密库
 
@@ -85,7 +189,7 @@ openssl speed -provider kae_provider rsa2048
 
 ## 使用KAE压缩库
 
-以KAEZlib为例，对比使用KAEZlib和系统自带zlib的压缩、解压缩性能。运行示例前，在KAE源码根目录编译安装KAEZlib。
+以KAEZlib为例，对比使用KAEZlib和系统自带zlib的压缩、解压缩性能。若已执行[一键安装](#一键安装)，请跳过以下安装命令。否则，在KAE源码根目录编译安装KAEZlib。
 
 ```shell
 sudo bash build.sh zlib
