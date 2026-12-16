@@ -38,7 +38,7 @@ status:"stable"
 
 |软件包类型|适配的OS|适配的OpenSSL版本|获取方式|
 |--|--|--|--|
-|源码包|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|<ul><li>OpenSSL 1.1.1x系列</li><li>OpenSSL 3.0.x系列</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|[源码包下载链接](https://gitcode.com/boostkit/KAE)|
+|源码包|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|<ul><li>OpenSSL 1.1.1x系列</li><li>OpenSSL 3.0.x系列</li><li>OpenSSL 3.5.x系列</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|[源码包下载链接](https://gitcode.com/boostkit/KAE)|
 |RPM包|openEuler 22.03 LTS SP1/SP2/SP3/SP4|OpenSSL 1.1.1x系列|[RPM包下载链接](https://gitcode.com/boostkit/KAE/releases)<br>若KAE代码仓没有相应OS的RPM，请参考[方式二：RPM包安装制作RPM包](#方式二rpm包安装)。|
 
 >![note](public_sys-resources/icon-note.gif) **说明：**
@@ -164,11 +164,11 @@ KAE Provider可使用OpenSSL 3.0.x或3.5.x从源码构建。OpenSSL 1.1.1x和Ton
 
 >![note](public_sys-resources/icon-note.gif) **说明：**
 >
->安装Provider前用`openssl version`确认OpenSSL为3.0.x。已有该版本和对应开发头文件时，可以跳过OpenSSL安装。
+>安装Provider前，运行`openssl version`确认OpenSSL版本为3.0.x或3.5.x。若已安装目标版本及配套的开发头文件，可跳过OpenSSL安装步骤。
 
 1. 使用SSH远程登录工具，将OpenSSL/Tongsuo源码包拷贝到自定义路径下。
 
-    OpenSSL源码包下载：[1.1.1x系列](https://openssl-library.org/source/old/1.1.1/index.html)、[3.0.x系列](https://openssl-library.org/source/old/3.0/index.html)、[Tongsuo 8.4.0](https://github.com/Tongsuo-Project/Tongsuo/tags)。
+    OpenSSL源码包下载：[1.1.1x系列](https://openssl-library.org/source/old/1.1.1/index.html)、[3.0.x系列](https://openssl-library.org/source/old/3.0/index.html)、[3.5.x系列](https://openssl-library.org/source/)、[Tongsuo 8.4.0](https://github.com/Tongsuo-Project/Tongsuo/tags)。
 
     >![note](public_sys-resources/icon-note.gif) **说明：**
     >
@@ -303,7 +303,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslPro
 **前提条件<a name="section14710172717351"></a>**
 
 - 安装前系统环境已满足[环境要求](#环境要求)中的要求。
-- 使用`openssl version`确认OpenSSL为3.0.x，并安装同版本的开发头文件。
+- 安装KAE Provider时，运行`openssl version`确认OpenSSL版本为3.0.x或3.5.x，并安装同版本的开发头文件。
 - 使用以下命令安装相关依赖。
 
     ```bash

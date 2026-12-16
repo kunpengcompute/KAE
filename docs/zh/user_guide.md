@@ -17,7 +17,7 @@ openssl list -provider kae_provider -cipher-algorithms
 
 ### 在应用中加载Provider
 
-使用OpenSSL 3.0的EVP接口。以下示例在默认库上下文加载KAE，再获取AES-256-CBC实现。KAE会加载`default` Provider，并优先选用KAE实现。只需要OpenSSL软件实现时，可在fetch时指定属性`provider=default`。
+以下示例使用OpenSSL 3.0.x或3.5.x的EVP接口，在默认库上下文加载KAE，再获取AES-256-CBC实现。KAE会加载`default` Provider，并优先选用KAE实现。只需要OpenSSL软件实现时，可在fetch时指定属性`provider=default`。
 
 ```c
 #include <openssl/evp.h>

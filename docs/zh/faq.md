@@ -784,7 +784,9 @@ KAE Provider加载失败。
 
 **结论、解决方案及效果**
 
-1. 使用编译模块时所用的OpenSSL。若提示`KAE Provider built for OpenSSL ...`，说明模块与运行库的版本系列不匹配，请按目标OpenSSL的安装路径重新编译。运行`openssl version -a`可检查版本，运行`openssl version -m`可查看默认模块目录。
+1. 运行`openssl version -a`检查实际使用的OpenSSL版本，运行`openssl version -m`查看默认模块目录。
+    - 若提示`KAE Provider does not support OpenSSL ...`，请改用已验证的OpenSSL 3.0.x或3.5.x及对应的开发头文件。KAE Provider不支持OpenSSL 3.1.x至3.4.x。
+    - 若提示`KAE Provider built for OpenSSL ...`，说明编译模块时使用的OpenSSL与运行库的主版本号或次版本号不同。请按目标OpenSSL的安装路径重新编译模块。
 2. 确认`kae_provider.so`的安装位置，在运行测速的终端设置模块目录。源码安装的默认目录为`/usr/local/lib/provider`。
 
     ```shell

@@ -6,7 +6,7 @@
 
 ## 最新消息
 
-- \[2026-12-30\]：新增kae2_provider分支，支持在OpenSSL 3.0.x版本通过provider机制提供硬件加速能力。
+- \[2026-12-30\]：新增kae2_provider分支，支持通过KAE Provider为OpenSSL 3.0.x和3.5.x提供硬件加速。
 - \[2026-06-30\]：KAE2.0新增支持4.19内核用户态使用，不支持内核态加解密及压缩/解压缩接口；新增支持在KVM虚拟机场景下通过VF查询HostOS上PF设备的硬件故障隔离状态和隔离阈值。
 - \[2026-03-20\]：KAEZlib加速压缩库新增支持异步模式；KAE2.0解压缩模块新增适配Snappy硬加速。
 - \[2025-12-30\]：KAE2.0新增支持鲲鹏950处理器；KAELz4加速压缩库异步接口新增支持polling模式。
@@ -23,7 +23,7 @@
 
 KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器内置的硬件加速单元提供的硬件加速解决方案。通过专用硬件加速单元与优化指令集，KAE能够实现数据压缩/解压缩、对称/非对称加解密、数字签名等操作的硬件卸载，对应用层屏蔽了其内部实现细节。KAE兼容OpenSSL、Tongsuo、BoringSSL、Zlib、ZSTD、LZ4、Snappy等标准接口，用户无需修改业务代码即可快速集成，极大地降低了迁移成本与风险，为分布式存储、Web服务、数据库等场景提供高性能、低成本的加速方案，助力企业提升业务效率、降低成本并保障安全合规。KAE核心模块包括：
 
-- KAE加解密，使用鲲鹏硬加速模块实现RSA/SM2/SM3/SM4/DH/MD5/AES算法，结合无损用户态驱动框架，提供高性能对称加解密、非对称加解密算法能力，兼容OpenSSL 1.1.1x、OpenSSL 3.0.x系列版本、Tongsuo 8.4.0、BoringSSL，支持同步和异步机制，用于加速SSL（Secure Sockets Layer，安全套接字层）/TLS（Transport Layer Security，传输层安全协议）应用。
+- KAE加解密，使用鲲鹏硬加速模块实现RSA/SM2/SM3/SM4/DH/MD5/AES算法，结合无损用户态驱动框架，提供高性能对称加解密、非对称加解密算法能力，兼容OpenSSL 1.1.1x、OpenSSL 3.0.x、OpenSSL 3.5.x、Tongsuo 8.4.0和BoringSSL，支持同步和异步机制，用于加速SSL（Secure Sockets Layer，安全套接字层）/TLS（Transport Layer Security，传输层安全协议）应用。
 - KAE解压缩，使用鲲鹏硬加速模块实现deflate、lz77\_zstd、lz77\_lz4、lz77\_snappy算法，结合无损用户态驱动框架，提供高性能Gzip/zlib格式压缩接口、ZSTD库标准接口、LZ4库标准接口、Snappy库标准接口，用于加速数据压缩和解压，可以显著降低处理器消耗，提高处理器效率。
 
 ### 软件架构
@@ -54,7 +54,7 @@ KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器
 
 **KAE加解密<a name="section420191313182"></a>**
 
-KAE加解密是鲲鹏加速引擎的加解密模块，使用鲲鹏硬加速引擎实现RSA/SM2/SM3/SM4/DH/MD5/AES算法，结合无损用户态驱动框架，提供高性能对称加解密、非对称加解密算法能力，兼容OpenSSL 1.1.1x、OpenSSL 3.0.x系列版本、Tongsuo 8.4.0、BoringSSL，支持同步和异步机制。
+KAE加解密是鲲鹏加速引擎的加解密模块，使用鲲鹏硬加速引擎实现RSA/SM2/SM3/SM4/DH/MD5/AES算法，结合无损用户态驱动框架，提供高性能对称加解密、非对称加解密算法能力，兼容OpenSSL 1.1.1x、OpenSSL 3.0.x、OpenSSL 3.5.x、Tongsuo 8.4.0和BoringSSL，支持同步和异步机制。
 
 - OpenSSL 1.1.1x系列主要支持以下算法：
 
@@ -65,7 +65,7 @@ KAE加解密是鲲鹏加速引擎的加解密模块，使用鲲鹏硬加速引�
   - 非对称算法SM2，支持异步模式。
   - 密钥协商算法DH，支持异步模式，支持Key Sizes：768/1024/1536/2048/3072/4096。
 
-- OpenSSL 3.0.x通过KAE Provider支持AES、SM4、SM3、MD5、RSA、SM2和DH。安装和测速步骤请参见《[快速入门](./docs/zh/quick_start.md)》。
+- OpenSSL 3.0.x和3.5.x通过KAE Provider支持AES、SM4、SM3、MD5、RSA、SM2和DH。安装和测速步骤请参见《[快速入门](./docs/zh/quick_start.md)》。
 - Tongsuo 8.4.0目前以Engine机制提供加解密算法能力，已支持SM3/SM4/AES/RSA算法。
 - BoringSSL目前以Engine机制提供加解密算法能力，已支持RSA算法（私钥加密、私钥解密）。
 
@@ -181,7 +181,7 @@ KAESnappy是鲲鹏加速引擎的解压缩模块，使用鲲鹏硬加速模块�
 │   ├── src                                                  # 功能源码
 │   ├── test                                                 # 测试用例
 │   └── build.sh                                             # 构建脚本
-├── KAEOpensslProvider                                       # OpenSSL 3.0.x Provider
+├── KAEOpensslProvider                                       # OpenSSL 3.0.x和3.5.x Provider
 │   ├── src                                                  # Provider接口及硬件适配
 │   └── test                                                 # 测试用例
 ├── KAEOpensslEngine                                         # Engine兼容模块

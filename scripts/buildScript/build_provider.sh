@@ -35,6 +35,7 @@ function compile_provider()
     export PKG_CONFIG_PATH="${uadk_pkgconfig:+$uadk_pkgconfig:}$openssl_install_path/lib64/pkgconfig:$openssl_install_path/lib/pkgconfig:/usr/local/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
     openssl_version="$("$openssl_install_path/bin/openssl" version)"
     case "$openssl_version" in
+        "OpenSSL 3."[1-4].*) kae_die "KAE Provider does not support $openssl_version" ;;
         "OpenSSL 3."*) ;;
         *) kae_die "KAE provider requires OpenSSL 3.x; found: $openssl_version" ;;
     esac

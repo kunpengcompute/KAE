@@ -155,12 +155,26 @@ static void encryption(EVP_PKEY *key, EVP_PKEY *softkey, int pad,
     }
 }
 
+static void check_tls_rejection(EVP_PKEY_CTX *dec, const unsigned char *cipher,
+    size_t cipher_len, const unsigned char *secret)
+{
+    unsigned char recovered[SSL_MAX_MASTER_KEY_LENGTH];
+    size_t len = sizeof(recovered);
+
+    /* TLS failures must yield a replacement secret without revealing the error. */
+    CHECK(EVP_PKEY_decrypt(dec, recovered, &len, cipher, cipher_len) > 0);
+    CHECK(len == sizeof(recovered) && memcmp(recovered, secret, len) != 0);
+    ERR_clear_error();
+    cases++;
+}
+
 static void tls_premaster(EVP_PKEY *key, EVP_PKEY *softkey)
 {
     unsigned char secret[SSL_MAX_MASTER_KEY_LENGTH] = {
         TLS1_2_VERSION >> 8, TLS1_2_VERSION & 0xff, 0x24
     };
     unsigned char cipher[1024], recovered[sizeof(secret)];
+    unsigned char wrong_version[sizeof(secret)], invalid[sizeof(cipher)];
     unsigned int client_version = TLS1_2_VERSION;
     const OSSL_PARAM params[] = {
         OSSL_PARAM_uint(OSSL_ASYM_CIPHER_PARAM_TLS_CLIENT_VERSION, &client_version),
@@ -170,16 +184,27 @@ static void tls_premaster(EVP_PKEY *key, EVP_PKEY *softkey)
     size_t cipher_len = sizeof(cipher);
 
     CHECK(EVP_PKEY_encrypt(enc, cipher, &cipher_len, secret, sizeof(secret)) > 0);
+    memcpy(wrong_version, secret, sizeof(secret));
+    wrong_version[1] = TLS1_VERSION & 0xff;
     for (int use_kae = 0; use_kae < 2; use_kae++) {
         EVP_PKEY_CTX *dec = cryptctx(use_kae ? key : softkey, use_kae ? hw : sw,
             0, RSA_PKCS1_WITH_TLS_PADDING, NULL, 0);
-        size_t required = 0, recovered_len = sizeof(recovered);
+        size_t required = 0, recovered_len = sizeof(recovered), invalid_len = sizeof(invalid);
 
         CHECK(EVP_PKEY_CTX_set_params(dec, params) > 0);
         CHECK(EVP_PKEY_decrypt(dec, NULL, &required, cipher, cipher_len) > 0);
         CHECK(required == sizeof(secret));
         CHECK(EVP_PKEY_decrypt(dec, recovered, &recovered_len, cipher, cipher_len) > 0);
         CHECK(recovered_len == sizeof(secret) && !memcmp(recovered, secret, sizeof(secret)));
+
+        CHECK(EVP_PKEY_encrypt(enc, invalid, &invalid_len, wrong_version, sizeof(wrong_version)) > 0);
+        check_tls_rejection(dec, invalid, invalid_len, wrong_version);
+
+        /* A full-width ciphertext representing 1 decrypts to 1, never a valid type 2 block. */
+        CHECK(invalid_len == cipher_len && invalid_len > 0 && invalid_len <= sizeof(invalid));
+        memset(invalid, 0, invalid_len);
+        invalid[invalid_len - 1] = 1;
+        check_tls_rejection(dec, invalid, invalid_len, secret);
         EVP_PKEY_CTX_free(dec);
         cases++;
     }

@@ -38,6 +38,8 @@ export OPENSSL_MODULES=/usr/local/lib/provider
 openssl list -provider kae_provider -providers
 ```
 
+在`kae_provider`条目下，`version`显示模块版本，`status: active`表示模块已加载。若要查看编译模块时使用的OpenSSL版本，在上述`openssl list`命令末尾加上`-verbose`，查看`build info`。
+
 ## 使用KAE加解密库
 
 ```shell
