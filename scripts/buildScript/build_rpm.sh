@@ -72,6 +72,9 @@ function build_rpm()
     kernel_version=${kernel_version%%$'\n'*}
     [ -n "$kernel_version" ] || kae_die "kernel-devel query returned an empty version; check the installed development package"
     build_package_components "$kernel_version"
+    if [ "${KAE_RPM_BUILD_PROVIDER:-0}" = 1 ]; then
+        bash "$SCRIPT_DIR/build_provider.sh" stage_rpm /usr
+    fi
 }
 
 function build_rpmpack()

@@ -1,16 +1,21 @@
 # KAE鲲鹏加速引擎介绍
 
+简体中文|[English](./README_EN.md)
+
+本文档介绍KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎），并提供学习文档与版本说明入口，适用于需要使用KAE的用户。
+
 ## 最新消息
 
-- \[2026.06.30\]：KAE2.0新增支持4.19内核用户态使用，不支持内核态加解密及压缩/解压缩接口；新增支持在KVM虚拟机场景下通过VF查询HostOS上PF设备的硬件故障隔离状态和隔离阈值。
-- \[2026.03.20\]：KAEZlib加速压缩库新增支持异步模式；KAE2.0解压缩模块新增适配Snappy硬加速。
-- \[2025.12.30\]：KAE2.0新增支持鲲鹏950处理器；KAELz4加速压缩库异步接口新增支持polling模式。
-- \[2025.09.30\]：KAE代码仓切换到Gitcode平台；优化KAELz4、KAEZstd解压性能。
-- \[2025.06.24\]：KAE2.0新增适配TencentOS 5.4操作系统；KAE2.0加解密模块新增适配BoringSSL RSA硬加速；KAELz4加速压缩库新增支持异步模式。
-- \[2025.03.30\]：KAE2.0加解密模块基于鲲鹏920系列处理器新增适配Tongsuo 8.4.0。
-- \[2024.12.30\]：KAE2.0新增适配openEuler 22.03 LTS-SP3/SP4操作系统；KAE2.0加解密模块新增支持OpenSSL 3.0.x系列版本；KAE2.0解压缩模块新增KAEZstd、KAELz4加速库适配鲲鹏920新型号处理器；新增使用RPM软件包方式安装、升级、卸载KAE2.0的操作指导。
-- \[2024.03.21\]：新增使用Java调用KAE内容，详细请参见最佳实践。
-- \[2024.02.22\]：发布KAE2.0版本，适配鲲鹏920新型号处理器和5.10内核版本。
+- \[2026-12-30\]：`kae2`分支新增OpenSSL 3.0.x Provider，保留原有Engine。两种接口使用同一份KAE源码。
+- \[2026-06-30\]：KAE2.0新增支持4.19内核用户态使用，不支持内核态加解密及压缩/解压缩接口；新增支持在KVM虚拟机场景下通过VF查询HostOS上PF设备的硬件故障隔离状态和隔离阈值。
+- \[2026-03-20\]：KAEZlib加速压缩库新增支持异步模式；KAE2.0解压缩模块新增适配Snappy硬加速。
+- \[2025-12-30\]：KAE2.0新增支持鲲鹏950处理器；KAELz4加速压缩库异步接口新增支持polling模式。
+- \[2025-09-30\]：KAE代码仓切换到GitCode平台；优化KAELz4、KAEZstd解压性能。
+- \[2025-06-24\]：KAE2.0新增适配TencentOS 5.4操作系统；KAE2.0加解密模块新增适配BoringSSL RSA硬加速；KAELz4加速压缩库新增支持异步模式。
+- \[2025-03-30\]：KAE2.0加解密模块基于鲲鹏920系列处理器新增适配Tongsuo 8.4.0。
+- \[2024-12-30\]：KAE2.0新增适配openEuler 22.03 LTS-SP3/SP4操作系统；KAE2.0加解密模块新增支持OpenSSL 3.0.x系列版本；KAE2.0解压缩模块新增KAEZstd、KAELz4加速库适配鲲鹏920新型号处理器；新增使用RPM软件包方式安装、升级、卸载KAE2.0的操作指导。
+- \[2024-03-21\]：新增使用Java调用KAE内容，详细请参见《[最佳实践](./docs/zh/best_practices.md)》。
+- \[2024-02-22\]：发布KAE2.0版本，适配鲲鹏920新型号处理器和5.10内核版本。
 
 ## 项目简介
 
@@ -27,7 +32,7 @@ KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器
 
 **图 1** 软件架构<a name="fig9931619182"></a><a id="软件架构"></a>
 
-![](./docs/figures/软件架构.png "软件架构")
+![KAE软件架构介绍，包括典型应用、加速器应用库、加速器驱动、硬件四部分](./docs/figures/软件架构.png "软件架构")
 
 软件架构中各模块功能如[**表 1** 模块功能描述](#模块功能描述)所示。
 
@@ -41,7 +46,7 @@ KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器
 |kSEC|kSEC（Kunpeng Security Engine，鲲鹏安全加速引擎），对称加密/解密专用硬件加速模块，聚焦高速、高并发的对称加解密场景，解决传统软件实现对称加解密时 CPU占用高、吞吐低的问题。|
 |kHPRE|kHPRE（Kunpeng High Performance RSA Engine，鲲鹏高性能RSA加速引擎），非对称加密/解密、数字签名/验签专用硬件加速模块，聚焦计算复杂度高、软件处理效率低的非对称密码学操作，提升处理器效率。|
 |kZIP|kZIP（Kunpeng Hardware Acceleration Compression Engine，鲲鹏硬件加速压缩引擎），数据压缩/解压缩专用硬件加速模块，聚焦海量数据的实时压缩、解压缩场景，解决软件压缩方案CPU占用高、吞吐低、延迟高的问题。|
-|KAE|鲲鹏加速器引擎，是基于鲲鹏920系列处理器提供的硬件加速解决方案。|
+|KAE|鲲鹏加速器引擎，是基于鲲鹏处理器内置的硬件加速单元提供的硬件加速解决方案。|
 
 ### 算法支持与规格
 
@@ -51,22 +56,21 @@ KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器
 
 KAE加解密是鲲鹏加速引擎的加解密模块，使用鲲鹏硬加速引擎实现RSA/SM2/SM3/SM4/DH/MD5/AES算法，结合无损用户态驱动框架，提供高性能对称加解密、非对称加解密算法能力，兼容OpenSSL 1.1.1x、OpenSSL 3.0.x系列版本、Tongsuo 8.4.0、BoringSSL，支持同步和异步机制。
 
-- OpenSSL 1.1.1x系列主要支持以下算法：
+- OpenSSL 1.1.1x通过Engine支持以下算法。
 
-    - 摘要算法SM3/MD5，支持异步模式。
-    - 对称加密算法SM4，支持异步模式，支持CTR/CBC/ECB/OFB/CFB模式。
-    - 对称加密算法AES，支持异步模式，支持ECB/CTR/XTS/CBC/OFB/CFB模式。
-    - 非对称算法RSA，支持异步模式，支持Key Sizes：1024/2048/3072/4096。
-    - 非对称算法SM2，支持异步模式。
-    - 密钥协商算法DH，支持异步模式，支持Key Sizes：768/1024/1536/2048/3072/4096。
+  - 摘要算法SM3/MD5，支持异步模式。
+  - 对称加密算法SM4，支持异步模式，支持CTR/CBC/ECB/OFB/CFB模式。
+  - 对称加密算法AES，支持异步模式，支持ECB/CTR/XTS/CBC/OFB/CFB模式。
+  - 非对称算法RSA，支持异步模式，支持Key Sizes：1024/2048/3072/4096。
+  - 非对称算法SM2，支持异步模式。
+  - 密钥协商算法DH，支持异步模式，支持Key Sizes：768/1024/1536/2048/3072/4096。
 
-- OpenSSL 3.0.x系列目前以Engine机制提供加解密算法能力，已支持SM3/MD5/SM4/AES/RSA算法。
+- OpenSSL 3.0.x可按应用接口选择Engine或Provider，两者均提供AES、SM4、SM3、MD5、RSA、SM2和DH加速。安装和测速步骤请参见《[快速入门](./docs/zh/quick_start.md)》。
 - Tongsuo 8.4.0目前以Engine机制提供加解密算法能力，已支持SM3/SM4/AES/RSA算法。
 - BoringSSL目前以Engine机制提供加解密算法能力，已支持RSA算法（私钥加密、私钥解密）。
 
->![](./docs/figures/icon-note.gif) **说明：**
+>![note](./docs/figures/icon-note.gif) **说明：**
 >
->- 暂不支持Provider机制和更高版本的OpenSSL。
 >- Tongsuo是基于OpenSSL衍生的一个加解密库，接口、用法兼容OpenSSL。
 >- BoringSSL是Google基于早期OpenSSL开发并维护的一个开源加密库，一些接口、用法与OpenSSL有差异。BoringSSL+KAE的使用请参见《用户指南》中的“[通过BoringSSL调用KAE加解密库](./docs/zh/user_guide.md#通过boringssl调用kae加解密库)”章节。
 
@@ -81,7 +85,7 @@ KAEZlib是鲲鹏加速引擎的解压缩模块，使用鲲鹏硬加速模块实�
 - 单处理器（鲲鹏920处理器）最大压缩带宽7GB/s，最大解压带宽8GB/s。
 - 兼容开源zlib 1.2.11接口。
 
-通过加速引擎可以提升不同场景下的应用性能，例如在分布式存储场景下，通过KAEZlib加速库加速数据压缩和解压。 同时，基于KAEZlib加速库，提供了KAEGzip压缩工具，使用户能够更加便捷地进行文件的压缩和解压操作，而不必通过API方式进行调用。
+通过加速引擎可以提升不同场景下的应用性能，例如在分布式存储场景下，通过KAEZlib加速库加速数据压缩和解压。同时，基于KAEZlib加速库，提供了KAEGzip压缩工具，使用户能够更加便捷地进行文件的压缩和解压操作，而不必通过API方式进行调用。
 
 **KAE解压缩-KAEZstd<a name="section2606115365815"></a>**
 
@@ -141,11 +145,11 @@ KAESnappy是鲲鹏加速引擎的解压缩模块，使用鲲鹏硬加速模块�
 |压缩算法|Lz4|x|√|√|
 |压缩算法|Snappy|x|√|√|
 
->![](docs/figures/icon-note.gif) **说明：**
+>![note](docs/figures/icon-note.gif) **说明：**
 >
->* √：表示支持；x：表示不支持。
->* SM4-XTS仅支持内核态使用，不支持通过OpenSSL调用。具体用法请参见[使用KAE提升SM4-XTS算法性能](./docs/zh/best_practices.md#使用kae提升sm4-xts算法性能)。
->* ZSTD、LZ4和Snappy算法仅压缩功能支持硬算，解压功能目前只支持软算处理。
+>- √：表示支持；x：表示不支持。
+>- SM4-XTS仅支持内核态使用，不支持通过OpenSSL调用。具体用法请参见[使用KAE提升SM4-XTS算法性能](./docs/zh/best_practices.md#使用kae提升sm4-xts算法性能)。
+>- ZSTD、LZ4和Snappy算法仅压缩功能支持硬算，解压功能目前只支持软算处理。
 
 ## 目录结构
 
@@ -177,7 +181,10 @@ KAESnappy是鲲鹏加速引擎的解压缩模块，使用鲲鹏硬加速模块�
 │   ├── src                                                  # 功能源码
 │   ├── test                                                 # 测试用例
 │   └── build.sh                                             # 构建脚本
-├── KAEOpensslEngine                                         # KAE加解密模块
+├── KAEOpensslProvider                                       # OpenSSL 3.0.x Provider
+│   ├── src                                                  # Provider接口及硬件适配
+│   └── test                                                 # 测试用例
+├── KAEOpensslEngine                                         # OpenSSL Engine
 │   ├── patch                                                # 适配补丁
 │   ├── src                                                  # 功能源码
 │   ├── test                                                 # 测试用例
@@ -239,9 +246,9 @@ KAE2.0基于UADK（User Space Accelerator Development Kit）框架提供加速�
 |5.10|鲲鹏920处理器、鲲鹏920新型号处理器、鲲鹏950处理器|支持用户态使用及文档列明的内核态接口。|
 |6.6|鲲鹏920处理器、鲲鹏920新型号处理器、鲲鹏950处理器|支持用户态使用及文档列明的内核态接口。|
 
->![](docs/figures/icon-note.gif) **说明：**
+>![note](docs/figures/icon-note.gif) **说明：**
 >
->- 用户态使用包括通过UADK、OpenSSL/Tongsuo/BoringSSL、Zlib、ZSTD、LZ4、Snappy、Gzip等接口调用KAE加速能力。
+>- 用户态使用包括通过UADK、OpenSSL/Tongsuo/BoringSSL、zlib、ZSTD、LZ4、Snappy、Gzip等接口调用KAE加速能力。
 >- 内核态接口包括Linux内核crypto API中的加解密及压缩/解压缩接口、dm-crypt、SM4-XTS等内核模块或内核态场景。
 >- 由于不同版本内核接口可能存在差异，不同的操作系统使能KAE需要实际编译内核驱动验证是否匹配，若特定OS内核编译KAE驱动遇到接口报错，则说明驱动不兼容。
 
@@ -255,7 +262,7 @@ KAE2.0基于UADK（User Space Accelerator Development Kit）框架提供加速�
 
 **安装License<a name="section8301973474"></a>**
 
->![](docs/figures/icon-note.gif) **说明：**
+>![note](docs/figures/icon-note.gif) **说明：**
 >
 >- 鲲鹏服务器K系列硬件KAE加速引擎已默认开启，无需申请License。
 >- 鲲鹏920新型号处理器在BIOS升级至21.23及更新版本的情况下，可实现免License使用KAE加速引擎。
@@ -264,7 +271,7 @@ KAE2.0基于UADK（User Space Accelerator Development Kit）框架提供加速�
 
 2. 安装成功后，通过**lspci**命令查看操作系统是否有加速器设备，如下所示。
 
-    >![](docs/figures/icon-note.gif) **说明：**
+    >![note](docs/figures/icon-note.gif) **说明：**
     >
     >不同的操作系统**lspci**查到的加速器描述信息可能不同，除了通过关键字进行过滤，用户还可以查看是否存在HPRE/SEC/ZIP等具体型号加速器的sbdf号信息。
 
@@ -276,7 +283,7 @@ KAE2.0基于UADK（User Space Accelerator Development Kit）框架提供加速�
 
         回显如下所示，说明HPRE存在。
 
-        ```text
+        ```output
         79:00.0 Network and computing encryption device: Huawei Technologies Co., Ltd. HiSilicon HPRE Engine (rev 21)
         b9:00.0 Network and computing encryption device: Huawei Technologies Co., Ltd. HiSilicon HPRE Engine (rev 21)
         ```
@@ -289,7 +296,7 @@ KAE2.0基于UADK（User Space Accelerator Development Kit）框架提供加速�
 
         回显如下信息，说明SEC存在。
 
-        ```text
+        ```output
         76:00.0 Network and computing encryption device: Huawei Technologies Co., Ltd. HiSilicon SEC Engine (rev 21)
         b6:00.0 Network and computing encryption device: Huawei Technologies Co., Ltd. HiSilicon SEC Engine (rev 21)
         ```
@@ -302,7 +309,7 @@ KAE2.0基于UADK（User Space Accelerator Development Kit）框架提供加速�
 
         回显如下所示，说明ZIP存在。
 
-        ```text
+        ```output
         75:00.0 Processing accelerators: Huawei Technologies Co., Ltd. HiSilicon ZIP Engine (rev 21)
         b5:00.0 Processing accelerators: Huawei Technologies Co., Ltd. HiSilicon ZIP Engine (rev 21)
         ```
@@ -315,7 +322,7 @@ KAE提供源码安装和RPM包安装两种方式，支持的硬件环境、操�
 
 **驱动加载失败问题排查<a name="section3745131824710"></a>**
 
-* 原因一：内核版本和内核开发包版本不一致导致内核安装失败（包括小版本号）。
+- 原因一：内核版本和内核开发包版本不一致导致内核安装失败（包括小版本号）。
   
   查看内核版本和内核开发包版本。
 
@@ -326,7 +333,7 @@ KAE提供源码安装和RPM包安装两种方式，支持的硬件环境、操�
 
   若查询结果不一致则需要安装和内核版本一致的开发包。
 
-* 原因二：缺少License导致加载失败。
+- 原因二：缺少License导致加载失败。
 
   查看License是否正确安装。
 
@@ -352,9 +359,9 @@ cat /sys/class/uacce/hisi_*/available_instances
 
 每个加速器最大的instance数量为1024，如果业务并发量较大，需要通过以下步骤设置更多的加速器instance（选择1种合适的方式即可）。
 
-* 方法一：在驱动目录对应的Makefile文件将pf_q_num=256修改为pf_q_num=1024之后，卸载驱动重新编译安装。
+- 方法一：在驱动目录对应的Makefile文件将pf_q_num=256修改为pf_q_num=1024之后，卸载驱动重新编译安装。
 
-* 方法二：执行以下命令。
+- 方法二：执行以下命令。
 
   ```bash
   modprobe -r hisi_zip
@@ -376,24 +383,42 @@ cat /sys/class/uacce/hisi_*/available_instances
   
   按新的队列数量加载驱动（uacce_mode=2是nosva模式，一般场景不涉及）。
   
-  >![](./docs/figures/icon-note.gif) **说明：**
+  >![note](./docs/figures/icon-note.gif) **说明：**
   >
   >若为容器场景，则每个设备虚拟出的VF，也是与PF共享1024个instance，也就是PF+VF的instance最大为1024。
 
 ## 快速入门
 
-安装KAE后如何快速验证KAE加速引擎是否生效，性能是否提升，具体请参见《[快速入门](./docs/zh/quick_start.md)》。
+从本仓库下载一次`kae2`分支。按《[快速入门](./docs/zh/quick_start.md)》准备驱动和UADK后，在源码根目录选择一行执行。使用Engine接口的应用可继续加载`kae.so`，使用OpenSSL 3 Provider接口的应用加载`kae_provider.so`。
 
-## 文档
+|应用接口|编译安装命令|运行前设置的环境变量|
+|---|---|---|
+|OpenSSL 1.1.1x Engine|`bash build.sh engine`|`export OPENSSL_ENGINES=/usr/local/lib/engines-1.1`|
+|OpenSSL 3.0.x Engine|`bash build.sh engine3`|`export OPENSSL_ENGINES=/usr/local/lib/engines-3.0`|
+|OpenSSL 3.0.x Provider|`bash build.sh ossl_provider`|`export OPENSSL_MODULES=/usr/local/lib/provider`|
 
-|资源名称|资源简介|
+在设置好环境变量的终端，按所选接口运行一条测速命令。
+
+```shell
+# Engine
+openssl speed -engine kae -evp aes-256-cbc
+
+# Provider
+openssl speed -provider kae_provider -evp aes-256-cbc
+```
+
+安装目录、RPM包和硬件队列检查方法请参见《[安装指南](./docs/zh/installation_guide.md)》。
+
+## 学习文档
+
+|学习文档名称|学习文档简介|
 |--|--|
-|[快速入门](docs/zh/quick_start.md)|提供KAE加解密和压缩库快速使能并验证加速能力的快速入门指导。|
-|[版本说明书](docs/zh/release_notes.md)|提供KAE每个发布版本的基础信息和特性更新信息。|
-|[安装指南](docs/zh/installation_guide.md)|提供KAE源码编译安装和RPM包安装方式的详细指导。|
-|[用户指南](docs/zh/user_guide.md)|提供接口说明、接口调用示例、日志查询方法等。|
-|[最佳实践](docs/zh/best_practices.md)|提供KAE在Web、分布式存储、数据库、虚拟化场景下使用的实践案例。|
-|[常见问题](docs/zh/faq.md)|提供KAE安装、使用过程的常见问题和解决方法。|
+|《[快速入门](docs/zh/quick_start.md)》|提供KAE加解密和压缩库快速使能并验证加速能力的快速入门指导。|
+|《[版本说明书](docs/zh/release_notes.md)》|提供KAE每个发布版本的基础信息和特性更新信息。|
+|《[安装指南](docs/zh/installation_guide.md)》|提供KAE源码编译安装和RPM包安装方式的详细指导。|
+|《[用户指南](docs/zh/user_guide.md)》|提供接口说明、接口调用示例、日志查询方法等。|
+|《[最佳实践](docs/zh/best_practices.md)》|提供KAE在Web、分布式存储、数据库、虚拟化场景下使用的实践案例。|
+|《[常见问题](docs/zh/faq.md)》|提供KAE安装、使用过程的常见问题和解决方法。|
 
 ## 免责声明
 
@@ -401,10 +426,10 @@ cat /sys/class/uacce/hisi_*/available_instances
 
 - 本软件仅供调试和开发之用，使用者需自行承担使用风险，并理解以下内容：
 
-    - 此代码仓计划参与OpenSSL/Tongsuo/BoringSSL/Lz4/Zlib/Gzip/Zstd/Snappy软件开源，仅作OpenSSL/Tongsuo/BoringSSL/Lz4/Zlib/Gzip/Zstd/Snappy功能扩展或性能提升，编码风格遵照原生开源软件，继承原生开源软件安全设计，不破坏原生开源软件设计及编码风格和方式，软件的任何漏洞与安全问题，均由相应的上游社区根据其漏洞和安全响应机制解决。请密切关注上游社区发布的通知和版本更新。鲲鹏计算社区对软件的漏洞及安全问题不承担任何责任。
-    - 数据处理及删除：用户在使用本软件过程中产生的数据属于用户责任范畴。建议用户在使用完毕后及时删除相关数据，以防信息泄露。
-    - 数据保密与传播：使用者了解并同意不得将通过本软件产生的数据随意外发或传播。对于由此产生的信息泄露、数据泄露或其他不良后果，本软件及其开发者概不负责。
-    - 用户输入安全性：用户需自行保证输入的命令行的安全性，并承担因输入不当而导致的任何安全风险或损失。对于输入命令行不当所导致的问题，本软件及其开发者概不负责。
+  - 此代码仓计划参与OpenSSL/Tongsuo/BoringSSL/Lz4/zlib/Gzip/ZSTD/Snappy软件开源，仅作OpenSSL/Tongsuo/BoringSSL/Lz4/Zlib/Gzip/Zstd/Snappy功能扩展或性能提升，编码风格遵照原生开源软件，继承原生开源软件安全设计，不破坏原生开源软件设计及编码风格和方式，软件的任何漏洞与安全问题，均由相应的上游社区根据其漏洞和安全响应机制解决。请密切关注上游社区发布的通知和版本更新。鲲鹏计算社区对软件的漏洞及安全问题不承担任何责任。
+  - 数据处理及删除：用户在使用本软件过程中产生的数据属于用户责任范畴。建议用户在使用完毕后及时删除相关数据，以防信息泄露。
+  - 数据保密与传播：使用者了解并同意不得将通过本软件产生的数据随意外发或传播。对于由此产生的信息泄露、数据泄露或其他不良后果，本软件及其开发者概不负责。
+  - 用户输入安全性：用户需自行保证输入的命令行的安全性，并承担因输入不当而导致的任何安全风险或损失。对于输入命令行不当所导致的问题，本软件及其开发者概不负责。
 
 - 免责声明范围：本免责声明适用于所有使用本软件的个人或实体。使用本软件即表示您同意并接受本声明的内容，并愿意承担因使用该功能而产生的风险和责任，如有异议请停止使用本软件。
 - 在使用本软件之前，请**谨慎阅读并理解以上免责声明的内容**。对于使用本软件所产生的任何问题或疑问，请及时联系开发者。
@@ -421,7 +446,7 @@ KAE docs目录下的文档适用CC-BY 4.0许可证，具体请参见[LICENSE](ht
 
 ## 贡献声明
 
-如果使用过程中有任何问题，或者需要反馈特性需求和bug报告，可以提交Issue联系我们，具体贡献方法可参考[这里](https://gitcode.com/boostkit/community/blob/master/docs/contributor/contributing.md)。
+如果使用过程中有任何问题，或者需要反馈特性需求和bug报告，可以提交Issue联系我们，具体贡献方法可参考[贡献指南](https://gitcode.com/boostkit/community/blob/master/docs/contributor/contributing.md)。
 
 1. 提交错误报告：如果您在KAE中发现了一个不存在安全问题的漏洞，请在KAE仓库中的Issues中搜索，以防该漏洞被重复提交，如果找不到漏洞可以创建一个新的Issues。如果发现了一个安全问题请不要将其公开，请参阅安全问题处理方式。提交错误报告时应该包含完整信息。
 2. 安全问题处理：本项目中对安全问题处理的形式，请通过邮箱通知项目核心人员确认编辑。
@@ -443,7 +468,5 @@ KAE docs目录下的文档适用CC-BY 4.0许可证，具体请参见[LICENSE](ht
 欢迎大家为社区做贡献。如果有任何疑问或建议，请提交[Issues](https://gitcode.com/boostkit/community/blob/master/docs/contributor/issue-submit.md)，我们会尽快回复。感谢您的支持。
 
 ## 致谢
-
-KAE由华为公司主导贡献。
 
 感谢来自社区的每一个PR，欢迎贡献KAE！
