@@ -763,6 +763,17 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
 
     若`kae_build/`中有多次构建的产物，请在构建日志中查找`RPM build tree and packages`，改用该行所示目录下的`RPMS/aarch64/`子目录，确保每个包名只匹配一个文件。
 
+### 核对驱动包的内核版本
+
+在目标机上进入RPM包所在目录，确认目录中只有一个`kae-driver`包。第一条命令显示当前运行内核的驱动安装目录，第二条命令列出驱动包中各内核模块的安装路径。
+
+```shell
+echo "/lib/modules/$(uname -r)/extra/"
+rpm -qpl ./kae-driver-*.aarch64.rpm | grep '\.ko$'
+```
+
+所有`.ko`文件都应位于第一条命令显示的目录下。若查询失败、未列出`.ko`文件或目录不一致，请停止安装，重新选择或构建与目标机运行内核匹配的驱动包。
+
 ### 安装OpenSSL 1.1.1x Engine
 
 以下命令适用于预构建包和自行构建的包。安装和检查回显以历史版本`v2.0.1`的预构建包为例。自行构建时，以`kae_build/`中本次生成的版本为准。
@@ -791,7 +802,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
     ls -1 kae-*.aarch64.rpm
     ```
 
-3. 安装加速驱动软件RPM包kae-driver。
+3. [核对驱动包的内核版本](#核对驱动包的内核版本)，确认匹配后安装`kae-driver`。
 
     ```shell
     rpm -ivh ./kae-driver-*.aarch64.rpm
@@ -1063,7 +1074,7 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
 
 ### 安装OpenSSL 3加解密模块
 
-1. 按[自行构建RPM包](#自行构建rpm包)中的步骤在openEuler 24.03上构建并进入本次生成的RPM目录。检查两个加解密包的内容。
+1. 按[自行构建RPM包](#自行构建rpm包)中的步骤在openEuler 24.03上构建并进入本次生成的RPM目录。[核对驱动包的内核版本](#核对驱动包的内核版本)，确认匹配后检查两个加解密包的内容。
 
     ```shell
     rpm -qpl ./kae-openssl-*.aarch64.rpm
