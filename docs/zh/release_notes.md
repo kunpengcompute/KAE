@@ -1,6 +1,12 @@
 # 版本说明书
 
-本文给出KAE 2.2.0的版本说明书，配套鲲鹏BoostKit 26.1.RC1版本，支持鲲鹏920处理器、鲲鹏920新型号处理器、鲲鹏950处理器。
+本文档提供KAE 2.3.0的版本说明书，配套鲲鹏BoostKit 26.3.0版本，支持鲲鹏920处理器、鲲鹏920新型号处理器、鲲鹏950处理器。
+
+## 修订记录
+
+|文档版本|发布日期|修改说明|
+|---|---|---|
+|01|2026-12-30| 第一次正式发布。|
 
 ## 版本配套说明
 
@@ -9,9 +15,9 @@
 |项目|说明|
 |--|--|
 |产品名称|Kunpeng BoostKit|
-|产品版本|26.1.RC1|
+|产品版本|26.3.0|
 |软件名称|KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）|
-|软件版本|2.2.0|
+|软件版本|2.3.0|
 
 ### 硬件版本配套说明
 
@@ -22,27 +28,53 @@
 |iBMC|V365及以上版本|
 |BIOS|V105及以上版本|
 
->![](public_sys-resources/icon-note.gif) **说明：**
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >- 非虚拟化场景使用加速器建议关闭SMMU，开启SMMU会影响加速器性能，具体操作请参见《[BIOS 参数参考（鲲鹏920处理器）](https://support.huawei.com/enterprise/zh/doc/EDOC1100088653/ca8d53c6)》。
->- KAEZstd、KAELz4和KAESnappy目前仅支持在鲲鹏920新型号处理器以及鲲鹏950处理器上使用。不同处理器型号支持的加密/压缩算法存在不同，详情请参见《README》中的“[算法支持与规格](../../README.md#算法支持与规格)”内容。
+>- KAEZstd、KAELz4和KAESnappy目前仅支持在鲲鹏920新型号处理器以及鲲鹏950处理器上使用。不同处理器型号支持的加密/压缩算法存在不同，详情请参见《项目介绍》中的“[算法支持与规格](../../README.md#算法支持与规格)”内容。
 >- 鲲鹏950处理器仅支持使用KAE2.0。
 
-### 与操作系统配套说明
+### 操作系统配套说明
 
 |KAE版本|操作系统|OpenSSL版本|
 |--|--|--|
 |KAE2.0（当前维护版本）|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|<ul><li>OpenSSL 1.1.1x系列</li><li>OpenSSL 3.0.x系列</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|
 |KAE1.0（历史版本，不再维护更新）|<ul><li>CentOS 7.6 4.14.0-115.el7a.0.1.aarch64</li><li>SUSE 15.1 4.12.14-195-default.aarch64</li><li>EulerOS 2.8 4.19.36-vhulk1907.1.0.h410.eulerosv2r8.aarch64</li><li>NeoKylin 7.6 4.14.0-115.5.1.el7a.06.aarch64</li><li>BCLinux-R7-U6-Server-aarch64</li><li>Kylin 4.0.2 (juniper) 4.15.0-70-generic</li><li>Kylin release 4.0.2 (SP2) 4.19.36-vhulk1907.1.0.h403.ky4.aarch64</li><li>UniKylin Linux release 3(Core)  4.18.0-80.ky3.kb21.hw.aarch64</li><li>Ubuntu 18.04.1 LTS 4.15.0-29-generic</li><li>openEuler 20.03 LTS 4.19.90-2003.4.0.0036.oe1.aarch64</li><li>openEuler 20.03 LTS SP1 4.19.90-2012.4.0.0053.oe1.aarch64</li></ul>|OpenSSL 1.1.1x系列|
 
->![](public_sys-resources/icon-note.gif) **说明：** 
+>![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >- openEuler 22.03 LTS SP1仅支持KAE v2.0.3及以前版本。
 >- KAE2.0在4.19内核下仅支持通过UADK、OpenSSL/Tongsuo/BoringSSL、Zlib、ZSTD、LZ4、Snappy、Gzip等用户态接口使用，不支持Linux内核crypto API中的加解密及压缩/解压缩接口、dm-crypt、SM4-XTS等内核态接口。
 
 ## 版本使用注意事项
 
-请参见《README》中的“[算法支持与规格](../../README.md#算法支持与规格)”内容。
+请参见《项目介绍》中的“[算法支持与规格](../../README.md#算法支持与规格)”内容。
+
+## V26.3.0
+
+### 更新说明
+
+**新增特性**
+
+|KAE版本|更新说明|
+|--|--|
+|KAE2.0|`kae2`分支在保留Engine的基础上新增OpenSSL 3.0.x Provider。用户可从同一份源码分别编译安装Engine和Provider。|
+
+**修改特性**
+
+无
+
+**删除特性**
+
+无
+
+### 已解决的问题
+
+无
+
+### 遗留问题
+
+无
 
 ## V26.1.RC1
 
@@ -243,10 +275,3 @@
 ### 获取文档的方法
 
 您可以通过[开源仓](https://gitcode.com/boostkit/KAE)浏览和获取相关文档。
-
-## 修订记录
-
-|文档版本|发布日期|修改说明|
-|---|---|---|
-|02|2026-09-10| 第二次正式发布。<br>文档优化：补充摘要、修订记录等内容。|
-|01|2026-06-30| 第一次正式发布。<br>文档内容继承上个版本未进行修改，跟随鲲鹏BoostKit 26.1.RC1版本发布文档。|

@@ -4,133 +4,156 @@
 
 ## 使用KAE加解密库
 
+`kae2`分支同时提供Engine和Provider。使用`ENGINE_by_id`的应用可保留现有接口。使用OpenSSL 3.0.x的Provider接口时，可以通过EVP获取算法。下面两组示例分别配置，请根据应用选择一种。为便于验证，测速时请避免在同一份配置中同时启用两种接口。
+
+### 在命令行加载Engine
+
+以下以OpenSSL 3.0.x为例。使用OpenSSL 1.1.1x时，将目录改为`/usr/local/lib/engines-1.1`。
+
+```shell
+export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
+openssl engine -t -c kae
+openssl speed -engine kae rsa2048
+```
+
 ### 通过`ENGINE_by_id`函数调用KAE加解密库
 
-当用户需要使用C语言调用KAE时，可以通过`ENGINE_by_id`函数来获取KAE句柄后再使能相应的算法。本节提供的仅是使用示例代码，使用过程中请根据实际业务需求进行配置修改。
+以下示例获取Engine句柄并为RSA对象指定KAE。请先设置`OPENSSL_ENGINES`。Engine代码适用于OpenSSL 1.1.1x和保留Engine接口的OpenSSL 3.0.x。
 
 ```c
-#include <stdio.h>
-#include <stdlib.h>
-
-/* OpenSSL headers */
-#include <openssl/bio.h>
-#include <openssl/ssl.h>
-#include <openssl/err.h>
 #include <openssl/engine.h>
- 
-int main(int argc, char **argv)
+#include <openssl/rsa.h>
+
+int main(void)
 {
-    /* Initializing OpenSSL */
-    SSL_load_error_strings();
-    ERR_load_BIO_strings();
-    OpenSSL_add_all_algorithms();
-    
-    /*You can use ENGINE_by_id Function to get the handle of the KAE Accelerator Engine*/
-    ENGINE *e = ENGINE_by_id("kae");
-    /*使能KAE加速引擎异步功能，该功能为可选配置，设置为“0”表示不使能，设置为“1”表示使能，默认使能异步功能*/
-    ENGINE_ctrl_cmd_string(e, "KAE_CMD_ENABLE_ASYNC", "1", 0);
-    ENGINE_init(e);
-    /*指定KAE加速引擎用于RSA加解密，如果初始化时使用ENGINE_set_default_RSA(ENGINE *e);则无需传入e*/
-    RSA *rsa = RSA_new_method(e);
-    /*The user code*/
-    ……
-    
-    ENGINE_free(e);
-    
+    ENGINE *kae = ENGINE_by_id("kae");
+    RSA *rsa;
+    int ok;
+
+    if (kae == NULL)
+        return 1;
+    if (!ENGINE_init(kae)) {
+        ENGINE_free(kae);
+        return 1;
+    }
+    rsa = RSA_new_method(kae);
+    ok = rsa != NULL;
+    /* Use the RSA object here. */
+    RSA_free(rsa);
+    ENGINE_finish(kae);
+    ENGINE_free(kae);
+    return ok ? 0 : 1;
 }
 ```
 
-用户还可以在初始化阶段指定crypto相应算法使用KAE加速引擎，其他算法不需要使用KAE加速引擎，这种方式可减少现有代码的修改量，只需要在初始化的某个阶段设置一下即可。
-
-```c
-int ENGINE_set_default_RSA(ENGINE *e); 
-int ENGINE_set_default_DH(ENGINE *e);
-int ENGINE_set_default_ciphers(ENGINE *e);
-int ENGINE_set_default_digests(ENGINE *e);
-int ENGINE_set_default(ENGINE *e, unsigned int flags);
-```
-
-更多使用API方法请访问[OpenSSL官网文档中心](https://www.openssl.org/docs/manpages.html)。
+若要在初始化时为特定算法指定默认Engine，可调用`ENGINE_set_default_RSA`、`ENGINE_set_default_DH`、`ENGINE_set_default_ciphers`或`ENGINE_set_default_digests`。也可使用`ENGINE_set_default`指定多种算法。
 
 ### 通过OpenSSL/Tongsuo配置文件openssl.cnf调用KAE加解密库
 
-当需要使用OpenSSL配置文件调用KAE时，需要在配置文件openssl.cnf中添加KAE相关配置参数。通过配置文件方式使用KAE，可以使用户的APP在较小的修改量的情况下使用加速器功能。
-
-如下所示，仅需调用一次此初始化API即可完成相应的配置工作：
-
-```c
-OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL); //加载配置文件并初始化
-```
-
->![](public_sys-resources/icon-note.gif) **说明：**
->若加解密库为Tongsuo，使用方法和OpenSSL一致。
->如果用到`openssl req -new -x509`命令生成证书功能，请参见[使用openssl req -new -x509命令生成证书失败](./faq.md#使用openssl-req--new--x509命令生成证书失败)中的方法二完成`openssl.cnf`文件的配置。
-
-新建openssl.cnf需要添加如下配置信息。
+将以下Engine配置合入应用使用的`openssl.cnf`。已存在`openssl_conf`时，在它指向的初始化节中添加`engines`。按实际版本修改`dynamic_path`，OpenSSL 1.1.1x使用`/usr/local/lib/engines-1.1/kae.so`，Tongsuo使用`/usr/local/tongsuo/lib/engines-3.0/kae.so`。
 
 ```ini
-openssl_conf=openssl_def
-[openssl_def]
-engines=engine_section
+openssl_conf = openssl_init
+
+[openssl_init]
+engines = engine_section
+
 [engine_section]
-kae=kae_section
-[kae_section]
-engine_id=kae
-#openssl版本为1.1.1x
-dynamic_path=/usr/local/lib/engines-1.1/kae.so
-#openssl版本为3.0.x设置为如下路径
-#dynamic_path=/usr/local/lib/engines-3.0/kae.so
-KAE_CMD_ENABLE_ASYNC=1
-KAE_CMD_ENABLE_SM3=1
-KAE_CMD_ENABLE_SM4=1
-default_algorithms=ALL
-init=1
+kae = kae_engine
+
+[kae_engine]
+engine_id = kae
+dynamic_path = /usr/local/lib/engines-3.0/kae.so
+KAE_CMD_ENABLE_ASYNC = 1
+KAE_CMD_ENABLE_SM3 = 1
+KAE_CMD_ENABLE_SM4 = 1
+default_algorithms = ALL
+init = 1
 ```
 
->![](public_sys-resources/icon-note.gif) **说明：**
->
->- `KAE_CMD_ENABLE_ASYNC`为可选配置，0表示不使能异步功能，1表示使能异步功能，默认使能。
->- `KAE_CMD_ENABLE_SM3`为可选配置，0表示不使能SM3加速功能，1表示使能SM3加速功能，默认使能。
->- `KAE_CMD_ENABLE_SM4`为可选配置，0表示不使能SM4加速功能，1表示使能SM4加速功能，默认使能。
->- `default_algorithms=ALL`表示所有算法优先查找KAE加速引擎，若引擎不支持，则切换OpenSSL进行计算。
+`KAE_CMD_ENABLE_ASYNC`、`KAE_CMD_ENABLE_SM3`和`KAE_CMD_ENABLE_SM4`分别控制异步、SM3和SM4，默认值均为`1`，设为`0`可关闭对应功能。`default_algorithms = ALL`为Engine支持的算法设置默认实现。
 
-设置`OPENSSL_CONF`环境变量：
+使用独立配置文件时，将`OPENSSL_CONF`指向该文件。应用可在初始化时调用`OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL)`加载配置。生成证书时请保留原配置中的请求参数，详见[证书生成问题](./faq.md#使用openssl-req--new--x509命令生成证书失败)。
 
 ```shell
-export OPENSSL_CONF=/home/app/openssl.cnf  #该路径为openssl.cnf存放路径
+export OPENSSL_CONF=/home/app/openssl.cnf
+openssl engine -t kae
 ```
 
-使用OpenSSL配置文件示例如下：
+### 在命令行加载Provider
+
+使用OpenSSL 3.0.x时，将`OPENSSL_MODULES`指向`kae_provider.so`所在目录，通过`-provider kae_provider`加载模块。
+
+```shell
+export OPENSSL_MODULES=/usr/local/lib/provider
+openssl list -provider kae_provider -cipher-algorithms
+openssl speed -provider kae_provider rsa2048
+```
+
+输出中的`@ kae_provider`表示算法由KAE发布。运行性能测试时，可以用硬件队列的变化确认硬件是否参与计算。具体方法见[安装后测试](./installation_guide.md#安装后测试)。
+
+### 在应用中加载Provider
+
+使用OpenSSL 3.0的EVP接口。以下示例在默认库上下文加载KAE，并显式获取KAE提供的AES-256-CBC实现。请先设置`OPENSSL_MODULES`。KAE会加载`default` Provider，并优先选用KAE实现。只需要OpenSSL软件实现时，可在fetch时指定属性`provider=default`。
 
 ```c
-#include <stdio.h> 
-#include <stdlib.h> 
- 
-/* OpenSSL headers */ 
-#include <openssl/bio.h> 
-#include <openssl/err.h> 
-#include <openssl/engine.h> 
-int main(int argc, char **argv) 
-{ 
-    /* Initializing OpenSSL */  
+#include <openssl/evp.h>
+#include <openssl/provider.h>
 
-    ERR_load_BIO_strings(); 
-    /* Load openssl configure */
-    OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL);
-    ENGINE *e = ENGINE_by_id("kae");
-    /*指定KAE加速引擎用于RSA加解密，如果初始化时使用ENGINE_set_default_RSA(ENGINE *e);则无需传入e*/
-    RSA *rsa = RSA_new_method(e);
-    /*The user code*/ 
-    …… 
+int main(void)
+{
+    OSSL_PROVIDER *kae = OSSL_PROVIDER_load(NULL, "kae_provider");
+    if (kae == NULL)
+        return 1;
 
-    ENGINE_free(e);
-    
+    EVP_CIPHER *cipher = EVP_CIPHER_fetch(NULL, "AES-256-CBC", "provider=kae_provider");
+    int status = cipher == NULL;
+
+    EVP_CIPHER_free(cipher);
+    OSSL_PROVIDER_unload(kae);
+    return status;
 }
 ```
 
+实际加密时，可将获取到的`cipher`传给`EVP_EncryptInit_ex2()`初始化加密，再释放 `cipher`。
+
+应用使用独立`OSSL_LIB_CTX`时，在该上下文中加载`default`和`kae_provider`，并按需将属性`?provider=kae_provider`传给EVP fetch接口。
+
+### 通过配置文件加载Provider
+
+若要在应用启动时自动加载KAE Provider，请将以下配置加入应用使用的`openssl.cnf`。如果文件中已有对应的初始化、Provider或算法属性配置节，将配置项合并到已有的配置节。
+
+```ini
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = provider_sect
+alg_section = evp_properties
+
+[provider_sect]
+default = default_sect
+kae_provider = kae_sect
+
+[default_sect]
+activate = 1
+
+[kae_sect]
+module = /usr/local/lib/provider/kae_provider.so
+activate = 1
+
+[evp_properties]
+default_properties = ?provider=kae_provider
+```
+
+通过`OPENSSL_CONF`为应用指定配置文件路径。已使用应用默认配置文件时，直接将内容合入该文件即可。配置中的`module`是完整路径，应用可直接用它定位模块。
+
 ### 通过BoringSSL调用KAE加解密库
 
-KAE支持使用BoringSSL调用，但BoringSSL的Engine机制不能通过设置类似于`OPENSSL_ENGINES`的环境变量来调用KAE，因此KAE提供了相关的对外接口`ENGINE_init_kae`和`ENGINE_free_kae`。提供两种BoringSSL调用KAE的方案。方案一：用户在业务代码中调用API接口；方案二：修改BoringSSL源码，合入相关补丁。本章节对两种方案调用前提、原理和调用示例进行详细介绍。
+KAE支持使用BoringSSL调用，但BoringSSL的Engine机制不能通过设置类似于`OPENSSL_ENGINES`的环境变量来调用KAE，因此KAE提供了相关的对外接口`ENGINE_init_kae`和`ENGINE_free_kae`。
+提供两种BoringSSL调用KAE的方案。
+方案一：用户在业务代码中调用API接口；
+方案二：修改BoringSSL源码，合入相关补丁。
+本章节对两种方案调用前提、原理和调用示例进行详细介绍。
 
 #### 调用前提
 
@@ -188,7 +211,7 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
 **图 1** BoringSSL通过API调用KAE原理图<a name="zh-cn_topic_0000002332729981_fig571210343319"></a><a id="BoringSSL通过API调用KAE原理图"></a>
 
-![](figures/zh-cn_image_0000002478068108.png "BoringSSL通过API调用KAE原理图")
+![BoringSSL通过API调用KAE原理图](figures/zh-cn_image_0000002478068108.png "BoringSSL通过API调用KAE原理图")
 
 **调用前提**
 
@@ -395,13 +418,13 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
     应用层可以通过以下两种方式链接到KAEZstd压缩库。
 
-    - 应用层在编译阶段指定运行时加载libkaezstd.so的位置，通过以下编译选项进行链接：
+  - 应用层在编译阶段指定运行时加载libkaezstd.so的位置，通过以下编译选项进行链接：
 
         ```shell
         -Wl,-rpath=/usr/local/kaezstd/lib
         ```
 
-    - 设置环境变量：
+  - 设置环境变量：
 
         ```shell
         export LD_LIBRARY_PATH=/usr/local/kaezstd/lib:$LD_LIBRARY_PATH
@@ -411,19 +434,19 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
     可以直接使用`usr/local/kaezstd/bin/zstd`用程序进行解压缩。
 
-    - 设置环境变量。
+  - 设置环境变量。
 
         ```shell
         export LD_LIBRARY_PATH=/usr/local/kaezstd/lib:$LD_LIBRARY_PATH
         ```
 
-    - 使用应用程序进行文件压缩。
+  - 使用应用程序进行文件压缩。
 
         ```shell
         /usr/local/kaezstd/bin/zstd -f filename -o compressed_file
         ```
 
-    - 使用应用程序对压缩文件进行解压缩。
+  - 使用应用程序对压缩文件进行解压缩。
 
         ```shell
         /usr/local/kaezstd/bin/zstd -d -f compressed_file -o decompressed_file
@@ -439,13 +462,13 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
     应用层可以通过以下两种方式链接到KAELz4压缩库。
 
-    - 应用层在编译阶段指定运行时加载libkaelz4.so的位置，通过以下编译选项进行链接：
+  - 应用层在编译阶段指定运行时加载libkaelz4.so的位置，通过以下编译选项进行链接：
 
         ```shell
         -Wl,-rpath=/usr/local/kaelz4/lib
         ```
 
-    - 设置环境变量：
+  - 设置环境变量：
 
         ```shell
         export LD_LIBRARY_PATH=/usr/local/kaelz4/lib:$LD_LIBRARY_PATH
@@ -455,19 +478,19 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
     直接使用`/usr/local/kaelz4/bin/lz4`应用程序进行解压缩。
 
-    - 设置环境变量。
+  - 设置环境变量。
 
         ```shell
         export LD_LIBRARY_PATH=/usr/local/kaelz4/lib:$LD_LIBRARY_PATH
         ```
 
-    - 使用应用程序进行文件压缩。
+  - 使用应用程序进行文件压缩。
 
         ```shell
         /usr/local/kaelz4/bin/lz4 filename compressed_file
         ```
 
-    - 使用应用程序对压缩文件进行解压缩。
+  - 使用应用程序对压缩文件进行解压缩。
 
         ```shell
         /usr/local/kaelz4/bin/lz4 -d compressed_file decompressed_file
@@ -477,7 +500,9 @@ RSA私钥加密、私钥解密的接口兼容性如下：
 
 本节提供KAELz4压缩库异步接口的使用方法。
 
-KAELz4异步接口当前支持2种模式，polling模式压缩接口、非polling模式压缩接口，polling模式下需要由用户线程主动调用相关接口回收压缩数据，非polling模式下，数据通过接口直接被异步压缩处理，最终由callback函数回调压缩结果的相关接口。同时，KAELz4异步接口支持3种压缩数据格式：block、frame、lz77\_raw，其中block与frame格式与社区lz4标准`block\frame`格式兼容，`lz77_raw`格式需要调用对应的后处理接口进行转换成标准`block\frame`格式。
+KAELz4异步接口当前支持2种模式，polling模式压缩接口、非polling模式压缩接口。
+polling模式下需要由用户线程主动调用相关接口回收压缩数据；非polling模式下，数据通过接口直接被异步压缩处理，最终由callback函数回调压缩结果的相关接口。
+同时，KAELz4异步接口支持3种压缩数据格式：block、frame、lz77\_raw，其中block与frame格式与社区lz4标准`block\frame`格式兼容，`lz77_raw`格式需要调用对应的后处理接口进行转换成标准`block\frame`格式。
 以下给出非polling模式下压缩生成frame格式的代码样例。详细的API接口说明及使用样例请参见[KAELz4开源仓README](https://gitcode.com/boostkit/KAE/blob/kae2/KAELz4/README.md)。
 
 1. 应用层在编译阶段指定libkaelz4.so的位置，指定KAELz4异步头文件的位置，通过以下编译选项进行链接。
@@ -692,5 +717,4 @@ KAELz4异步接口当前支持2种模式，polling模式压缩接口、非pollin
 
 |文档版本|发布日期|修改说明|
 |---|---|---|
-|02|2026-09-10| 第二次正式发布。<br>文档优化：补充摘要、修订记录、更多功能等内容。|
-|01|2026-06-30| 第一次正式发布。<br>文档内容继承上个版本未进行修改，跟随鲲鹏BoostKit 26.1.RC1版本发布文档。|
+|01|2026-12-30| 第一次正式发布。|
