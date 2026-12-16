@@ -5,11 +5,14 @@
 #include <poll.h>
 #include <pthread.h>
 #include <openssl/async.h>
+#include <openssl/core_names.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
+#include <openssl/params.h>
 #include <openssl/pem.h>
 #include <openssl/provider.h>
 #include <openssl/rsa.h>
+#include <openssl/ssl.h>
 
 #define CHECK(expr) do { if (!(expr)) { \
     fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #expr); \
@@ -152,6 +155,62 @@ static void encryption(EVP_PKEY *key, EVP_PKEY *softkey, int pad,
     }
 }
 
+static void check_tls_rejection(EVP_PKEY_CTX *dec, const unsigned char *cipher,
+    size_t cipher_len, const unsigned char *secret)
+{
+    unsigned char recovered[SSL_MAX_MASTER_KEY_LENGTH];
+    size_t len = sizeof(recovered);
+
+    /* TLS failures must yield a replacement secret without revealing the error. */
+    CHECK(EVP_PKEY_decrypt(dec, recovered, &len, cipher, cipher_len) > 0);
+    CHECK(len == sizeof(recovered) && memcmp(recovered, secret, len) != 0);
+    ERR_clear_error();
+    cases++;
+}
+
+static void tls_premaster(EVP_PKEY *key, EVP_PKEY *softkey)
+{
+    unsigned char secret[SSL_MAX_MASTER_KEY_LENGTH] = {
+        TLS1_2_VERSION >> 8, TLS1_2_VERSION & 0xff, 0x24
+    };
+    unsigned char cipher[1024], recovered[sizeof(secret)];
+    unsigned char wrong_version[sizeof(secret)], invalid[sizeof(cipher)];
+    unsigned int client_version = TLS1_2_VERSION;
+    const OSSL_PARAM params[] = {
+        OSSL_PARAM_uint(OSSL_ASYM_CIPHER_PARAM_TLS_CLIENT_VERSION, &client_version),
+        OSSL_PARAM_END
+    };
+    EVP_PKEY_CTX *enc = cryptctx(softkey, sw, 1, RSA_PKCS1_PADDING, NULL, 0);
+    size_t cipher_len = sizeof(cipher);
+
+    CHECK(EVP_PKEY_encrypt(enc, cipher, &cipher_len, secret, sizeof(secret)) > 0);
+    memcpy(wrong_version, secret, sizeof(secret));
+    wrong_version[1] = TLS1_VERSION & 0xff;
+    for (int use_kae = 0; use_kae < 2; use_kae++) {
+        EVP_PKEY_CTX *dec = cryptctx(use_kae ? key : softkey, use_kae ? hw : sw,
+            0, RSA_PKCS1_WITH_TLS_PADDING, NULL, 0);
+        size_t required = 0, recovered_len = sizeof(recovered), invalid_len = sizeof(invalid);
+
+        CHECK(EVP_PKEY_CTX_set_params(dec, params) > 0);
+        CHECK(EVP_PKEY_decrypt(dec, NULL, &required, cipher, cipher_len) > 0);
+        CHECK(required == sizeof(secret));
+        CHECK(EVP_PKEY_decrypt(dec, recovered, &recovered_len, cipher, cipher_len) > 0);
+        CHECK(recovered_len == sizeof(secret) && !memcmp(recovered, secret, sizeof(secret)));
+
+        CHECK(EVP_PKEY_encrypt(enc, invalid, &invalid_len, wrong_version, sizeof(wrong_version)) > 0);
+        check_tls_rejection(dec, invalid, invalid_len, wrong_version);
+
+        /* A full-width ciphertext representing 1 decrypts to 1, never a valid type 2 block. */
+        CHECK(invalid_len == cipher_len && invalid_len > 0 && invalid_len <= sizeof(invalid));
+        memset(invalid, 0, invalid_len);
+        invalid[invalid_len - 1] = 1;
+        check_tls_rejection(dec, invalid, invalid_len, secret);
+        EVP_PKEY_CTX_free(dec);
+        cases++;
+    }
+    EVP_PKEY_CTX_free(enc);
+}
+
 static void streaming(EVP_PKEY *key, EVP_PKEY *softkey)
 {
     EVP_MD_CTX *sign = EVP_MD_CTX_new(), *copy = EVP_MD_CTX_new();
@@ -199,6 +258,7 @@ static int matrix(void *arg)
     encryption(keys->key, keys->softkey, RSA_NO_PADDING, NULL, 0);
     encryption(keys->key, keys->softkey, RSA_PKCS1_OAEP_PADDING, EVP_sha1(), 0);
     encryption(keys->key, keys->softkey, RSA_PKCS1_OAEP_PADDING, EVP_sha256(), 1);
+    tls_premaster(keys->key, keys->softkey);
     streaming(keys->key, keys->softkey);
     return 1;
 }

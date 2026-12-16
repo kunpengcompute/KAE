@@ -49,4 +49,5 @@ kae_provider_la_LDFLAGS=-module -version-number $(VERSION) \
 			-Wl,-z,relro,-z,now -Wl,-s
 kae_provider_la_LIBADD=$(WD_LIBS) -lpthread
 kae_provider_la_CFLAGS=$(includes_openssl) $(libcrypto_CFLAGS)
+kae_provider_la_CFLAGS+=-DKAE_PROVIDER_VERSION='"$(subst :,.,$(VERSION))"'
 kae_provider_la_CFLAGS+=-DOPENSSL_SUPPRESS_DEPRECATED -fstack-protector-strong

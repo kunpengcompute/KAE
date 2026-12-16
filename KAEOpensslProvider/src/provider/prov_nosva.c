@@ -24,6 +24,7 @@
 #include <openssl/crypto.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
+#include <openssl/params.h>
 #include <openssl/provider.h>
 #include <openssl/rand.h>
 #include <openssl/types.h>
@@ -216,9 +217,48 @@ static void kae_teardown(void *provctx)
     pthread_mutex_unlock(&provider_lock);
 }
 
-static const OSSL_DISPATCH kae_dispatch_table[] = {{OSSL_FUNC_PROVIDER_QUERY_OPERATION, (void (*)(void))kae_query},
+static const OSSL_PARAM *kae_provider_gettable_params(ossl_unused void *provctx)
+{
+    static const OSSL_PARAM params[] = {
+        OSSL_PARAM_utf8_ptr(OSSL_PROV_PARAM_NAME, NULL, 0),
+        OSSL_PARAM_utf8_ptr(OSSL_PROV_PARAM_VERSION, NULL, 0),
+        OSSL_PARAM_utf8_ptr(OSSL_PROV_PARAM_BUILDINFO, NULL, 0),
+        OSSL_PARAM_uint(OSSL_PROV_PARAM_STATUS, NULL),
+        OSSL_PARAM_END
+    };
+
+    return params;
+}
+
+static int kae_provider_get_params(void *provctx, OSSL_PARAM params[])
+{
+    OSSL_PARAM *p;
+
+    if (provctx == NULL || params == NULL)
+        return 0;
+    p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_NAME);
+    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "KAE Provider"))
+        return 0;
+    p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_VERSION);
+    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, KAE_PROVIDER_VERSION))
+        return 0;
+    p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_BUILDINFO);
+    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "Built with " OPENSSL_VERSION_TEXT))
+        return 0;
+    p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_STATUS);
+    if (p != NULL && !OSSL_PARAM_set_uint(p, 1))
+        return 0;
+
+    return 1;
+}
+
+static const OSSL_DISPATCH kae_dispatch_table[] = {
+    {OSSL_FUNC_PROVIDER_GETTABLE_PARAMS, (void (*)(void))kae_provider_gettable_params},
+    {OSSL_FUNC_PROVIDER_GET_PARAMS, (void (*)(void))kae_provider_get_params},
+    {OSSL_FUNC_PROVIDER_QUERY_OPERATION, (void (*)(void))kae_query},
     {OSSL_FUNC_PROVIDER_TEARDOWN, (void (*)(void))kae_teardown},
-    {0, NULL}};
+    {0, NULL}
+};
 
 int kae_get_params_from_core(const OSSL_CORE_HANDLE *handle)
 {
@@ -398,9 +438,24 @@ int OSSL_provider_init(
 {
     static pthread_once_t atfork_once = PTHREAD_ONCE_INIT;
     struct kae_prov_ctx *ctx;
+    unsigned int major = OPENSSL_version_major();
+    unsigned int minor = OPENSSL_version_minor();
 
     if (oin == NULL)
         return 0;
+    /* The 3.0 code path cannot handle the 3.1-3.4 private layouts. */
+    if (major != 3 || (minor > 0 && minor < 5)) {
+        ERR_raise_data(ERR_LIB_PROV, ERR_R_UNSUPPORTED,
+            "KAE Provider does not support OpenSSL %u.%u.x", major, minor);
+        return 0;
+    }
+    /* Some RSA and DH code uses the build-time OpenSSL private layouts. */
+    if (major != OPENSSL_VERSION_MAJOR || minor != OPENSSL_VERSION_MINOR) {
+        ERR_raise_data(ERR_LIB_PROV, ERR_R_UNSUPPORTED,
+            "KAE Provider built for OpenSSL %d.%d.x, running OpenSSL %u.%u.x; rebuild the module",
+            OPENSSL_VERSION_MAJOR, OPENSSL_VERSION_MINOR, major, minor);
+        return 0;
+    }
     ossl_prov_bio_from_dispatch(oin);
     kae_debug_init_log();
 

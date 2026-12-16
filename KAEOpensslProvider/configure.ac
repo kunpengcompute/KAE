@@ -33,7 +33,7 @@ AM_CONDITIONAL([WD_ENGINE], [test "$enable_provider" = "yes"])
 # 通过命令传入openssl的安装路径，不然就用默认的
 AC_ARG_WITH(openssl_install_dir,
               AS_HELP_STRING([--with-openssl_install_dir],
-                             [Path to where the OpenSSL3.0 are installed to.]))
+                             [OpenSSL installation prefix for the Provider.]))
 AC_SUBST(with_openssl_install_dir)
 
 AC_SUBST([includes_openssl], ["-I\$(with_openssl_install_dir)/include"])

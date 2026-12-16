@@ -22,7 +22,7 @@ KAE部分算法在使用过程中的限制如下所示：
 
 **环境要求<a name="section1880691084819"></a>**
 
-下表记录原Engine案例的测试环境。验证Provider时，使用与KAE Provider相同的OpenSSL 3.0.x构建Nginx。
+下表记录原Engine案例的测试环境。验证Provider时，请使用同一套OpenSSL 3.0.x或3.5.x构建Nginx和KAE Provider。
 
 **表 1** 硬件要求<a id="硬件要求"></a>
 

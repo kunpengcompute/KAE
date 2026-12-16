@@ -1,7 +1,9 @@
 /* Copyright 2026 Huawei Technologies Co.,Ltd.All rights reserved.
  * Licensed under the Apache License, Version 2.0.
  */
+#include <openssl/core_names.h>
 #include <openssl/evp.h>
+#include <openssl/params.h>
 #include <openssl/err.h>
 #include <openssl/provider.h>
 #include <openssl/rand.h>
@@ -14,6 +16,36 @@ struct instance {
     OSSL_PROVIDER *kae;
 };
 
+static int check_provider_params(OSSL_PROVIDER *kae)
+{
+    const OSSL_PARAM *supported = OSSL_PROVIDER_gettable_params(kae);
+    char *name = NULL, *version = NULL, *build = NULL;
+    unsigned int status = 0, unknown = 42;
+    OSSL_PARAM request[] = {
+        OSSL_PARAM_utf8_ptr(OSSL_PROV_PARAM_NAME, &name, 0),
+        OSSL_PARAM_utf8_ptr(OSSL_PROV_PARAM_VERSION, &version, 0),
+        OSSL_PARAM_utf8_ptr(OSSL_PROV_PARAM_BUILDINFO, &build, 0),
+        OSSL_PARAM_uint(OSSL_PROV_PARAM_STATUS, &status),
+        OSSL_PARAM_END
+    };
+    OSSL_PARAM extra[] = {
+        OSSL_PARAM_uint("unknown-param", &unknown),
+        OSSL_PARAM_END
+    };
+
+    if (supported == NULL)
+        return 0;
+    for (const OSSL_PARAM *p = request; p->key != NULL; p++) {
+        const OSSL_PARAM *desc = OSSL_PARAM_locate_const(supported, p->key);
+        if (desc == NULL || desc->data_type != p->data_type)
+            return 0;
+    }
+    return OSSL_PROVIDER_get_params(kae, request) &&
+        name && !strcmp(name, "KAE Provider") && version && *version &&
+        build && strstr(build, "OpenSSL ") && status == 1 &&
+        OSSL_PROVIDER_get_params(kae, extra) && unknown == 42;
+}
+
 static int open_instance(struct instance *instance)
 {
     instance->ctx = OSSL_LIB_CTX_new();
@@ -21,7 +53,7 @@ static int open_instance(struct instance *instance)
         return 0;
     instance->def = OSSL_PROVIDER_load(instance->ctx, "default");
     instance->kae = OSSL_PROVIDER_load(instance->ctx, "kae_provider");
-    return instance->def != NULL && instance->kae != NULL;
+    return instance->def != NULL && instance->kae != NULL && check_provider_params(instance->kae);
 }
 
 static void close_instance(struct instance *instance)
@@ -88,7 +120,7 @@ int main(int argc, char **argv)
         unsigned char random[32];
         OSSL_PROVIDER *kae = OSSL_PROVIDER_load(NULL, "kae_provider");
         EVP_KEYMGMT *method = EVP_KEYMGMT_fetch(NULL, "RSA", NULL);
-        ok = kae && method && RAND_bytes(random, sizeof(random)) == 1 &&
+        ok = kae && check_provider_params(kae) && method && RAND_bytes(random, sizeof(random)) == 1 &&
             !strcmp(OSSL_PROVIDER_get0_name(EVP_KEYMGMT_get0_provider(method)), "kae_provider");
         EVP_KEYMGMT_free(method);
         OSSL_PROVIDER_unload(kae);
