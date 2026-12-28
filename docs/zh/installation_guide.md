@@ -319,6 +319,10 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
 
 **安装步骤<a name="section1415911025615"></a>**
 
+>![note](public_sys-resources/icon-note.gif) **说明：**
+>
+>以下回显中的库版本号仅为示例，请以实际安装版本为准。执行`ldd`命令时，请使用安装目录中的实际库文件名。
+
 1. 使用远程登录工具，以root账号进入Linux操作系统命令行界面。
 2. 获取本仓库`kae2`分支的源码，进入源码根目录。已下载源码时直接在该目录设置`KAE_PATH`。以下以主仓地址为例，使用个人仓库时将地址换成当前仓库的HTTPS克隆地址。
 
@@ -873,6 +877,11 @@ rpm -qpl ./kae-driver-*.aarch64.rpm | grep '\.ko$'
     ```
 
 6. 查看相关软件是否已正常安装到系统内。
+
+    >![note](public_sys-resources/icon-note.gif) **说明：**
+    >
+    >以下回显中的库版本号仅为示例，请以实际安装版本为准。执行`ldd`命令时，请使用安装目录中的实际库文件名。
+
     1. 查看驱动是否安装成功。
         - 查看“/sys/class/uacce”目录下是否存在加速引擎文件系统。
 
