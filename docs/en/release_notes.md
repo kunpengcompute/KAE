@@ -1,32 +1,25 @@
 # Release Notes
 
+<!-- md-trans-meta sourceCommit=e967e155f9d6980deea71ebc1c14b0cdc8e5d01c translatedAt=2026-12-22T08:58:34.403Z pushedAt=2026-12-25T01:07:09.483Z -->
+
+This document provides the release notes of KAE 2.3.0, which is released with Kunpeng BoostKit 26.3.0 and supports Kunpeng 920 processors, the new Kunpeng 920 processor model, and Kunpeng 950 processors.
+
+## Change History
+
+|Version|Date|Description|
+|---|---|---|
+|01|2026-12-30| This is the first official release.|
+
 ## Version Mapping
 
 ### Product Version Information
 
-<a name="table62675726"></a>
-<table><tbody><tr id="row41561572"><th class="firstcol" valign="top" width="42.17%" id="mcps1.1.3.1.1"><p id="p11044137"><a name="p11044137"></a><a name="p11044137"></a>Product Name</p>
-</th>
-<td class="cellrowborder" valign="top" width="57.830000000000005%" headers="mcps1.1.3.1.1 "><p id="p48427257"><a name="p48427257"></a><a name="p48427257"></a>Kunpeng BoostKit</p>
-</td>
-</tr>
-<tr id="row24726251"><th class="firstcol" valign="top" width="42.17%" id="mcps1.1.3.2.1"><p id="p56669300"><a name="p56669300"></a><a name="p56669300"></a>Product Version</p>
-</th>
-<td class="cellrowborder" valign="top" width="57.830000000000005%" headers="mcps1.1.3.2.1 "><p id="p16166112734513"><a name="p16166112734513"></a><a name="p16166112734513"></a><span id="text1726192733514"><a name="text1726192733514"></a><a name="text1726192733514"></a>26.1.RC1</span></p>
-</td>
-</tr>
-<tr id="row5497143514612"><th class="firstcol" valign="top" width="42.17%" id="mcps1.1.3.3.1"><p id="p162251517551"><a name="p162251517551"></a><a name="p162251517551"></a>Software Name</p>
-</th>
-<td class="cellrowborder" valign="top" width="57.830000000000005%" headers="mcps1.1.3.3.1 "><p id="p51757141375"><a name="p51757141375"></a><a name="p51757141375"></a>Kunpeng Accelerator Engine (KAE)</p>
-</td>
-</tr>
-<tr id="row615762416269"><th class="firstcol" valign="top" width="42.17%" id="mcps1.1.3.4.1"><p id="p12158152417260"><a name="p12158152417260"></a><a name="p12158152417260"></a>Software Version</p>
-</th>
-<td class="cellrowborder" valign="top" width="57.830000000000005%" headers="mcps1.1.3.4.1 "><p id="p51757141375"><a name="p51757141375"></a><a name="p51757141375"></a>2.2.0</p>
-</td>
-</tr>
-</tbody>
-</table>
+|Item|Description|
+|--|--|
+|Product Name|Kunpeng BoostKit|
+|Product Version|26.3.0|
+|Software Name|KAE (Kunpeng Accelerator Engine)|
+|Software Version|2.3.0|
 
 ### Hardware Version Mapping
 
@@ -37,9 +30,9 @@
 |iBMC|V365 or later|
 |BIOS|V105 or later|
 
->![](public_sys-resources/icon-note.gif) **NOTE**
+>![note](public_sys-resources/icon-note.gif) **NOTE**
 >
->- To use the accelerator in the non-virtualization scenario, you need to disable SMMU. Enabling the SMMU will affect the accelerator performance. For details, see [BIOS Parameter Reference (Kunpeng 920 Processor)](https://support.huawei.com/enterprise/en/doc/EDOC1100088647/426cffd9/about-this-document).
+>- To use the accelerator in the non-virtualization scenario, you need to disable SMMU. Enabling the SMMU will affect the accelerator performance. For details, see [BIOS Parameter Reference (Kunpeng 920 Processor)](https://support.huawei.com/enterprise/en/doc/EDOC1100088647/ff9304b9/misc-config).
 >- KAEZstd, KAELz4, and KAESnappy can only be used on the new Kunpeng 920 processor model and Kunpeng 950 processor. Encryption and compression algorithms vary with processor models. For details, see "Supported Algorithms and Specifications" in [README_EN](../../README_EN.md#supported-algorithms-and-specifications).
 >- Kunpeng 950 processors support only KAE 2.0.
 
@@ -47,10 +40,10 @@
 
 |KAE Version|OS|OpenSSL Version|
 |--|--|--|
-|KAE 2.0 (active maintenance version)|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS V2.0 SP12</li><li>TencentOS 5.4</li><li>Kernel 4.19 (user mode only)</li></ul>|<ul><li>OpenSSL 1.1.1x</li><li>OpenSSL 3.0.x</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|
-|KAE 1.0 (legacy version, not maintained)|<ul><li>CentOS 7.6 4.14.0-115.el7a.0.1.aarch64</li><li>SUSE 15.1 4.12.14-195-default.aarch64</li><li>EulerOS 2.8 4.19.36-vhulk1907.1.0.h410.eulerosv2r8.aarch64</li><li>NeoKylin 7.6 4.14.0-115.5.1.el7a.06.aarch64</li><li>BCLinux-R7-U6-Server-aarch64</li><li>Kylin 4.0.2 (juniper) 4.15.0-70-generic</li><li>Kylin release 4.0.2 (SP2) 4.19.36-vhulk1907.1.0.h403.ky4.aarch64</li><li>UniKylin Linux release 3(Core) 4.18.0-80.ky3.kb21.hw.aarch64</li><li>Ubuntu 18.04.1 LTS 4.15.0-29-generic</li><li>openEuler 20.03 LTS 4.19.90-2003.4.0.0036.oe1.aarch64</li><li>openEuler 20.03 LTS SP1 4.19.90-2012.4.0.0053.oe1.aarch64</li></ul>|OpenSSL 1.1.1x|
+|KAE 2.0 (currently maintained version)|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>Kernel 4.19 (for userspace only)</li></ul>|<ul><li>OpenSSL 1.1.1x</li><li>OpenSSL 3.0.x</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|
+|KAE 1.0 (legacy version, no longer maintained or updated)|<ul><li>CentOS 7.6 4.14.0-115.el7a.0.1.aarch64</li><li>SUSE 15.1 4.12.14-195-default.aarch64</li><li>EulerOS 2.8 4.19.36-vhulk1907.1.0.h410.eulerosv2r8.aarch64</li><li>NeoKylin 7.6 4.14.0-115.5.1.el7a.06.aarch64</li><li>BCLinux-R7-U6-Server-aarch64</li><li>Kylin 4.0.2 (juniper) 4.15.0-70-generic</li><li>Kylin release 4.0.2 (SP2) 4.19.36-vhulk1907.1.0.h403.ky4.aarch64</li><li>UniKylin Linux release 3(Core)  4.18.0-80.ky3.kb21.hw.aarch64</li><li>Ubuntu 18.04.1 LTS 4.15.0-29-generic</li><li>openEuler 20.03 LTS 4.19.90-2003.4.0.0036.oe1.aarch64</li><li>openEuler 20.03 LTS SP1 4.19.90-2012.4.0.0053.oe1.aarch64</li></ul>|OpenSSL 1.1.1x|
 
->![](public_sys-resources/icon-note.gif) **NOTE**
+>![note](public_sys-resources/icon-note.gif) **NOTE**
 >
 >- openEuler 22.03 LTS SP1 supports only KAE v2.0.3 and earlier versions.
 >- Under kernel 4.19, KAE 2.0 supports usage only through user-mode interfaces such as UADK, OpenSSL/Tongsuo/BoringSSL, zlib, zstd, LZ4, Snappy, and gzip. It does not support kernel-mode interfaces such as encryption/decryption and compression/decompression interfaces in the Linux kernel crypto API, dm-crypt, and SM4-XTS.
@@ -58,6 +51,32 @@
 ## Usage Precautions
 
 For details, see [Supported Algorithms and Specifications](../../README_EN.md#supported-algorithms-and-specifications).
+
+## V26.3.0
+
+### Change Description
+
+**New Features**
+
+|KAE Version|Description|
+|--|--|
+|KAE 2.0|The `kae2` branch adds the OpenSSL 3.0.x Provider while retaining the Engine. You can compile and install the Engine and Provider separately from the same source code.|
+
+**Modified Features**
+
+None
+
+**Deleted Features**
+
+None
+
+### Resolved Issues
+
+None
+
+### Known Issues
+
+None
 
 ## V26.1.RC1
 
@@ -244,7 +263,7 @@ None
 
 ## Documentation
 
-### V26.1.RC1 Documentation
+### V26.3.0 Documentation
 
 |Document|Description|Delivery Method|
 |--|--|--|

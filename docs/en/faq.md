@@ -1,19 +1,46 @@
-# FAQs
+# FAQs and Troubleshooting Cases
 
-## Hardware
+<!-- md-trans-meta sourceCommit=e967e155f9d6980deea71ebc1c14b0cdc8e5d01c translatedAt=2026-12-22T08:58:34.403Z pushedAt=2026-12-23T01:07:09.483Z -->
 
-### BIOS and iBMC Versions Supported by the Kunpeng Accelerator Engine
+For operations related to logs, hardware, licenses, and installation, see [FAQs](#faqs). For compilation, loading, or performance issues, search for [troubleshooting cases](#troubleshooting-cases) based on the symptom.
+
+## FAQs
+
+### How Do I Query KAE Logs?
+
+**Question**
+
+How do I query KAE logs?
+
+**Answer**
+
+Learn how to query logs so that you can accurately locate and analyze the root cause of a fault.
+
+The KAE log information is described in [**Table 1**](#log-information).
+
+**Table 1** Log information<a id="log-information"></a>
+
+|Directory|File|Description|
+|--|--|--|
+|/var/log/|kae.log|The default level of OpenSSL engine logs is `error`.<br>To set the log level, take the following steps:<br>1. Set the environment variable:<br>```export KAE_CONF_ENV=/var/log/```<br>2. Create the `kae.cnf` file in `/var/log/`. <br>3. In the `kae.cnf` file, configure the following content:<br>```[LogSection]```<br>```debug_level=error```<br>The value of `debug_level` can be `none`, `error`, `info`, `warning`, or `debug`. Under normal circumstances, it is not recommended to enable `info` or `debug` level logging, as doing so will degrade accelerator performance.|
+|/var/log/|kaezip.log|By default, KAEZlib library logs are not printed.<br>To set the log level, take the following steps:<br>1. Set the environment variable.<br>```export KAEZIP_CONF_ENV=/var/log/```<br>2. Create the `kaezip.cnf` file in `/var/log/`. <br>3. In the `kaezip.cnf` file, configure the following content:<br>```[LogSection]```<br>```debug_level=error```<br>The value of `debug_level` can be `none`, `error`, `info`, `warning`, or `debug`. Under normal circumstances, it is not recommended to enable `info` or `debug` level logging, as doing so will degrade accelerator performance.|
+|/var/log/|kaezstd.log|By default, KAEZstd library logs are not printed.<br>To set the log level, take the following steps:<br>1. Set the environment variable:<br>```export KAEZSTD_CONF_ENV=/var/log/```<br>2. Create the `kaezstd.cnf` file in `/var/log/`. <br>3. In the `kaezstd.cnf` file, configure the following content:<br>```[LogSection]debug_level=error```<br>The value of `debug_level` can be `none`, `error`, `info`, `warning`, or `debug`. Under normal circumstances, it is not recommended to enable `info` or `debug` level logging, as doing so will degrade accelerator performance.|
+|/var/log/|kaelz4.log|By default, KAELz4 library logs are not printed.<br>To set the log level, take the following steps:<br>1. Set the environment variable:<br>```export KAELZ4_CONF_ENV=/var/log/```<br>2. Create the `kaelz4.cnf` file in `/var/log/`. <br>3. In the `kaelz4.cnf` file, configure the following content:<br>```[LogSection]```<br>```debug_level=error```<br>The value of `debug_level` can be `none`, `error`, `info`, `warning`, or `debug`. Under normal circumstances, it is not recommended to enable `info` or `debug` level logging, as doing so will degrade accelerator performance.|
+|/var/log/|kaesnappy.log|By default, KAESnappy library logs are not printed.<br>To set the log level, take the following steps:<br>1. Set the environment variable:<br>```export KAESNAPPY_CONF_ENV=/var/log/```<br>2. Create the `kaesnappy.cnf` file in `/var/log/`. <br>3. In the `kaesnappy.cnf` file, configure the following content:<br>```[LogSection]```<br>```debug_level=error```<br>The value of `debug_level` can be `none`, `error`, `info`, `warning`, or `debug`. Under normal circumstances, it is not recommended to enable `info` or `debug` level logging, as doing so will degrade accelerator performance.|
+|/var/log/|message/syslog|Kernel logs of OSs such as CentOS, SUSE, and openEuler are stored in the `/var/log/messages` directory. Kernel logs of OSs such as Ubuntu are stored in the `/var/log/syslog` directory. Alternatively, run the `dmesg > /var/log/dmesg.log` command to collect kernel logs, including driver and kernel-space logs.|
+
+### Does KAE Have Requirements on BIOS and iBMC Versions? Which Versions Are Supported?
 
 **Question<a name="section188741043123519"></a>**
 
-Does the KAE have requirements on the BIOS and iBMC versions? Which versions are supported?
+Does KAE have requirements on BIOS and iBMC versions? Which versions are supported?
 
 **Answer<a name="section81851034203615"></a>**
 
 - iBMC: V365 or later
 - BIOS: V105 or later
 
-### Obtaining and Installing a License Before Installing KAE
+### Do I Need to Install a License Before Installing KAE? How Do I Obtain the License?
 
 **Question<a name="section76749596402"></a>**
 
@@ -21,7 +48,7 @@ Do I need to install a license before installing KAE? If so, how can I obtain th
 
 **Answer<a name="section20155184504116"></a>**
 
-Before installing KAE, you need to install a license. The OS can identify KAE devices only after the license is installed successfully. For details about how to apply for a license, see [Huawei Server iBMC License User Guide](https://support.huawei.com/enterprise/en/management-software/ibmc-pid-8060757?category=operation-maintenance) corresponding to your actual scenario.
+Before installing KAE, you need to install a license. The OS can identify accelerator devices only after the license is installed successfully. For details about how to apply for a license, see [Huawei Server iBMC License User Guide](https://support.huawei.com/enterprise/en/management-software/ibmc-pid-8060757?category=operation-maintenance) corresponding to your actual scenario.
 
 KAE license classification:
 
@@ -31,13 +58,13 @@ A license file is an authorization file generated using a dedicated encryption t
 
 Currently, iBMC supports three types of licenses.
 
-|**License Type**|**Validity Period**|**Description**|**Applicable Scenario**|
+|License Type|Validity Period|Description|Applicable Scenario|
 |--|--|--|--|
 |Commissioning license|30 days|It can be applied from the Electronic Software Delivery Platform (ESDP). You can flexibly select the number of resources.|Commissioning and testing|
-|Temporary license|60 days|It can be applied from the Electronic Software Delivery Platform (ESDP). You can flexibly select the number of resources.|Pre-sales marketing, brand exhibition, and external test; engineering delivery commissioning and network fault recovery|
+|Temporary license|60 days|It can be applied from the Electronic Software Delivery Platform (ESDP). You can flexibly select the number of resources.|Pre-sales marketing, brand exhibition, delivery commissioning for external test projects, and online incident recovery|
 |Commercial license|Permanent|It can be applied from the ESDP. The available functions and resources are the same as those specified in the contract.|Full functions, ESN changes, product rectification, and goods feedback|
 
-### Querying the ESN of a Device
+### How Do I Query the ESN of a Device?
 
 **Question<a name="section18240164145513"></a>**
 
@@ -47,11 +74,9 @@ How do I query the ESN of a device?
 
 To query the ESN of a device, log in to the iBMC system and choose **Configuration** > **License Management**. The ESN of the device is displayed, as shown in the following figure.
 
-![](figures/en-us_image_0000002546836291.png)
+![Viewing the device ESN](figures/en-us_image_0000002546836291.png)
 
-## License
-
-### Checking Whether KAE Hardware Devices Are Enabled by the License
+### How Do I Check Whether a License Has Enabled KAE Hardware Devices?
 
 **Question<a name="section989811482218"></a>**
 
@@ -65,62 +90,15 @@ You can use either of the following methods:
 
     Press **Esc** to go to the BIOS Setup Utility and choose **Advanced** \> **Accelerators Status**. If the following information is displayed, the devices are installed.
 
-    ![](figures/en-us_image_0000002546796315.png)
+    ![Installation succeeded](figures/en-us_image_0000002546796315.png)
 
 - Running the **lspci** command on the CLI of the OS
 
     Run the **lspci | grep "***xxx***"** command (*xxx* indicates the driver module, which can be **HPRE**, **SEC**, **RDE**, or **ZIP**). If the following information is displayed, the license has enabled the KAE hardware devices.
 
-    ![](figures/en-us_image_0000002515276392.png)
+    ![lspci command output](figures/en-us_image_0000002515276392.png)
 
-### Verification Failure During License Installation
-
-**Symptom<a name="en-us_topic_0000001217022677_section3941254"></a>**
-
-The system displays a message indicating that the verification fails during license installation.
-
-**Key Process and Cause Analysis<a name="en-us_topic_0000001217022677_section35471290"></a>**
-
-The possible causes are as follows:
-
-- The iBMC system time is incorrect.
-- The iBMC version is too early.
-
-**Conclusion and Solution<a name="en-us_topic_0000001217022677_section50806158"></a>**
-
-If the iBMC system time is incorrect:
-
-Check the system time zone. If the time zone is incorrect, correct it.
-
-![](figures/correcting-the-time-zone.png)
-
-If the iBMC version is too early:
-
-Download the latest iBMC installation package of your server from the [Huawei carrier website](https://support.huawei.com/carrier/navi?coltype=software#col=software&path=PBI1-21430725/PBI1-21430756/PBI1-21431670/PBI1-251366796) or [Huawei enterprise website](https://support.huawei.com/enterprise/en/category/arm-based-pid-1548148188432?submodel=software) and install the package.
-
-### SEC Device Not Found After the License Is Loaded During KAE Enablement
-
-**Symptom<a name="en-us_topic_0000001721633562_en-us_topic_0000001742708945_section13982317239"></a>**
-
-KAE is enabled on two machines. After the license is successfully loaded, one machine cannot find the SEC device. After the BMC is powered off and restarted, reload the license and SEC driver. However, the PCI still cannot find the SEC device.
-
-![](figures/en-us_image_0000002546796311.png)
-
-**Key Process and Cause Analysis<a name="en-us_topic_0000001721633562_en-us_topic_0000001742708945_section31242048897"></a>**
-
-1. Log in to the server iBMC, choose **iBMC Settings** \> **License Management**, and check whether all accelerator devices are enabled.
-
-2. Check whether both KAE and TEE features are enabled on a single-socket server.
-
-    For a single-socket server, KAE and TEE features cannot be used simultaneously. Releasing TEE will release the SEC device. To use the KAE SEC algorithm on a single-socket server, disable TEE.
-
-**Conclusion and Solution<a name="en-us_topic_0000001721633562_section1511044274711"></a>**
-
-Disable the TEE function on the server. Access the server BIOS, choose **Advanced** \> **TEE Config**, and set **TEE Config** to **Disable**. For details, see [Configuring the BIOS](https://www.hikunpeng.com/document/detail/en/kunpengcctrustzone/trustzone/fg/kunpengtrustzone_20_0019.html#EN-US_TOPIC_0000002258299325__section132520219345) in the *Confidential Computing TrustZone Kit Feature Guide*.
-
-## KAE Installation
-
-### Obtaining the KAE Software Package
+### How Do I Obtain the KAE Software Package?
 
 **Question<a name="section63626415588"></a>**
 
@@ -128,10 +106,10 @@ How do I obtain the KAE software package?
 
 **Answer<a name="section1016841975912"></a>**
 
-- Download the current active maintenance version, KAE 2.0, from [Kunpeng/KAE](https://gitcode.com/boostkit/KAE/tree/kae2).
-- KAE 1.0 is a legacy version and is no longer maintained or updated. To obtain legacy software packages, search the [Releases](https://gitcode.com/boostkit/KAE/releases) or historical branches.
+- Download the currently maintained KAE 2.0 software package from [Kunpeng/KAE](https://gitcode.com/boostkit/KAE/tree/kae2).
+- KAE 1.0 is a legacy version and is no longer maintained or updated. To obtain legacy software packages, search the [Release](https://gitcode.com/boostkit/KAE/releases) or legacy branches.
 
-### Installing and Upgrading KAE
+### How Do I Install and Upgrade KAE?
 
 **Question<a name="section382213371104"></a>**
 
@@ -141,33 +119,129 @@ How do I install and upgrade KAE?
 
 For details, see [Installation Guide](./installation_guide.md).
 
-### Troubleshooting Driver Loading Failures
+### How Do I Know Whether My Program Calls KAE?
 
-1. Check whether the kernel version is consistent with the kernel development package version (including the minor version number). The inconsistency may cause the kernel installation failures.
-  
-     > uname -r kernel_version rpm -qa | grep kernel-devel kernel_development_package_version
-  
-     Solution: Install the development package that matches the kernel version.
-  
-2. Check whether the loading fails due to lack of the license.
-  
-     > lspci | grep HPRE lspci | grep SEC lspci | grep ZIP
-  
-     Solution: For Kunpeng 920 processors, apply for a license. For the new Kunpeng 920 processor model, update the BIOS to a license-free version.
+**Question<a name="section9821201471713"></a>**
+
+My program calls the APIs provided by OpenSSL and is bound to KAE. The program can run and stop properly. How do I know that the program uses KAE instead of the original software computing library in the system?
+
+**Answer<a name="section19147131119195"></a>**
+
+When no other task uses the target device, compare the `available_instances` values of the device before the program starts, while it is running, and after it exits. If the number of available queues decreases while the program is running and is restored after the program exits, the program has occupied the device queues. For details about the command, see [Performance Test](./installation_guide.md#performance-test).
+
+**Figure 1** Checking the number of queues of each driver module<a name="fig104433984511"></a><a id="checking-the-number-of-queues-of-each-driver-module"></a>
+![Checking the number of queues of each driver module](figures/checking-the-number-of-queues-of-each-driver-module.png "Checking the number of queues of each driver module")
+
+**Figure 2** Checking the number of queues in a specific driver module (for example, **hisi\_hpre**)<a name="fig676105110454"></a><a id="checking-the-number-of-queues-in-a-specific-driver-module-(for-example-hisi\_hpre)"></a>
+![Checking the number of queues in a specific driver module](figures/for-example-hisi_hpre.png "Checking the number of queues in a specific driver module (for example, hisi_hpre)")
+
+**Figure 3** Checking the number of queues of a specific device in a driver module (for example, **hisi\_hpre-2**)<a name="fig14841143462"></a><a id="checking-the-number-of-queues-of-a-specific-device-in-a-driver-module-(for-example-hisi\_hpre-2)"></a>
+![Checking the number of queues of a specific device in a driver module](figures/for-example-hisi_hpre-2.png "Checking the number of queues of a specific device in a driver module (for example, hisi_hpre-2)")
+
+>![](public_sys-resources/icon-note.gif) **NOTE:**
+>After KAE is installed, the driver device IDs on each machine may vary. The preceding are for reference only.
+
+### Abnormal Scenarios of Using KAEZlib Block Decompression APIs
+
+**Question**
+
+When using the KAEZlib block decompression APIs, how do I avoid insufficient output buffer capacity?
+
+**Answer**
+
+The KAEZlib module provides some compression and decompression APIs compatible with the open-source zlib library. This includes the deflate and inflate APIs for stream processing and the compress and uncompress APIs for block processing.
+
+When the uncompress block decompression API is called, the capacity of the destination buffer must be passed as a parameter. This means that the caller must ensure that the capacity of the destination buffer is greater than the amount of decompressed data. If the capacity of the destination buffer is insufficient, the decompression operation may trigger undefined behavior, causing unpredictable program running results.
+
+Therefore, if the size of the original data is unknown, you are advised to use the stream decompression mode (inflate). If the block decompression API (uncompress) must be used, you must allocate a sufficiently large destination buffer to ensure that its capacity is absolutely sufficient.
+
+## Troubleshooting Cases
+
+### Verification Failure During License Installation
+
+**Symptom<a name="zh-cn_topic_0000001217022677_section3941254"></a>**
+
+The system displays a message indicating that the verification fails during license installation.
+
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000001217022677_section35471290"></a>**
+
+The possible causes are as follows:
+
+- The iBMC system time is incorrect.
+- The iBMC version is too early.
+
+**Conclusion and Solution<a name="zh-cn_topic_0000001217022677_section50806158"></a>**
+
+If the iBMC system time is incorrect:
+
+Check the system time zone. If the time zone is incorrect, correct it.
+
+![Time zone modification interface](figures/correcting-the-time-zone.png)
+
+If the iBMC version is too early:
+
+Download the latest iBMC installation package of your server from the [Huawei carrier website](https://support.huawei.com/carrier/navi?coltype=software#col=software&path=PBI1-21430725/PBI1-21430756/PBI1-21431670/PBI1-251366796) or [Huawei enterprise website](https://support.huawei.com/enterprise/en/category/arm-based-pid-1548148188432?submodel=software) and install the package.
+
+### SEC Device Not Found After the License Is Loaded During KAE Enablement
+
+**Symptom<a name="zh-cn_topic_0000001721633562_zh-cn_topic_0000001742708945_section13982317239"></a>**
+
+KAE is enabled on two machines. After the license is successfully loaded, one machine cannot find the SEC device. After the BMC is powered off and restarted, the license and SEC driver are reloaded. However, the PCI still cannot find the SEC device.
+
+![SEC device not found](figures/en-us_image_0000002546796311.png)
+
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000001721633562_zh-cn_topic_0000001742708945_section31242048897"></a>**
+
+1. Log in to the server iBMC, choose **iBMC Settings** \> **License Management**, and check whether all accelerator devices are enabled.
+
+2. Check whether both KAE and TEE features are enabled on a single-socket server.
+
+    For a single-socket server, KAE and TEE features cannot be used simultaneously. Releasing TEE will release the SEC device. To use the KAE SEC algorithm on a single-socket server, disable TEE.
+
+**Conclusion and Solution<a name="zh-cn_topic_0000001721633562_section1511044274711"></a>**
+
+Disable the TEE function on the server. Access the server BIOS, choose **Advanced** \> **TEE Config**, and set **TEE Config** to **Disable**. For details, see [Configuring the BIOS](https://www.hikunpeng.com/document/detail/en/kunpengcctrustzone/trustzone/fg/kunpengtrustzone_20_0019.html#EN-US_TOPIC_0000002258299325__section132520219345) in the *Confidential Computing TrustZone Kit Feature Guide*.
+
+### Driver Loading Failure
+
+**Symptom**
+
+After KAE is installed, the drivers fail to be loaded and the corresponding accelerator devices cannot be found under `/sys/class/uacce/`.
+
+**Key Process and Cause Analysis**
+
+The `kernel-devel` version used to compile the drivers may be inconsistent with the running kernel. For servers that require a license, also confirm that the corresponding accelerators have been enabled.
+
+**Conclusion and Solution**
+
+1. Compare the complete version numbers of the running kernel and the kernel development package. If they are inconsistent, install the `kernel-devel` that matches the current kernel, and then recompile and install the drivers.
+
+    ```shell
+    uname -r
+    rpm -q kernel-devel
+    ```
+
+2. Check whether the system can identify the required accelerators. If no corresponding device is found, see [Obtaining the License](./installation_guide.md#obtaining-the-license), and check the license and BIOS requirements by processor model.
+
+    ```shell
+    lspci | grep -E 'HPRE|SEC|ZIP'
+    ```
+
+3. After the drivers are reloaded, run `ls /sys/class/uacce/` to confirm that the corresponding devices are listed.
 
 ### "cannot create regular file" Displayed When KAE Is Compiled Through Source Code
 
-**Symptom<a name="en-us_topic_0000001216544209_section3941254"></a>**
+**Symptom<a name="zh-cn_topic_0000001216544209_section3941254"></a>**
 
-When the KAE is compiled and installed using source code and the **make** command is executed, an error message "cannot create regular file '...':No such file or directory" is displayed, indicating that common files cannot be created, which means that the directory to which the build soft link points does not exist.
+When the KAE is compiled and installed using source code and the `make` command is executed, an error message "cannot create regular file '...':No such file or directory" is displayed, indicating that common files cannot be created, which means that the directory to which the build soft link points does not exist.
 
-![](figures/en-us_image_0000002515276376.png)
+![cannot create regular file](figures/en-us_image_0000002515276376.png)
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000001216544209_section35471290"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000001216544209_section35471290"></a>**
 
 The kernel-devel software package is not installed in the OS or the installed kernel-devel does not match the kernel version of the OS. As a result, the kernel header file directory to which the build soft link points does not exist.
 
-**Conclusion and Solution<a name="en-us_topic_0000001216544209_section50806158"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000001216544209_section50806158"></a>**
 
 Check whether kernel-devel is installed in the system or whether the installed kernel-devel software package matches the OS kernel version.
 
@@ -200,76 +274,86 @@ rpm -qa | grep kernel-devel
 
 ### engine.h Not Found When the KAE Is Compiled and Installed Using Source Code
 
-**Symptom<a name="en-us_topic_0000001217022679_section3941254"></a>**
+**Symptom**
 
-When the engine layer code of the KAE is compiled using source code, the **engine.h** file is missing. Detailed error information: " engine.h: No such file or directory"
+When KAE Engine is compiled, the `openssl/engine.h: No such file or directory` error is displayed.
 
-![](figures/en-us_image_0000002515116452.png)
+**Key Process and Cause Analysis**
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000001217022679_section35471290"></a>**
+The target OpenSSL lacks the Engine development header file, or the build script uses the installation directory of another OpenSSL version.
 
-This error message is displayed because the **engine.h** header file is required for compiling the engine layer code of the KAE. The compiler searches for the file in the default path. If the file cannot be found and no other search path is configured, this error message is displayed.
+**Conclusion and Solution**
 
-**Conclusion and Solution<a name="en-us_topic_0000001217022679_section50806158"></a>**
+When using the system OpenSSL, install the matching `openssl-devel` development package. When using an independently installed OpenSSL, see [Setting the OpenSSL Environment Variable](./installation_guide.md#openssl_install_path) and confirm that `include/openssl/engine.h` exists in the installation directory. Replace `/path/to/openssl` with the installation directory, and run one of the following commands in the KAE source root directory according to your OpenSSL version.
 
-1. Ensure that OpenSSL has been correctly installed by following the instructions in section "Installing OpenSSL/Tongsuo" in [Kunpeng Accelerator Engine User Guide](./installation_guide.md).
-2. Find the directory where the **engine.h** file is located.
+```shell
+# OpenSSL 1.1.1x
+bash build.sh engine /path/to/openssl
+
+# OpenSSL 3.0.x
+bash build.sh engine3 /path/to/openssl
+```
+
+After compilation and installation, confirm that `kae.so` is generated in the Engine directory of the corresponding version, and then check whether the Engine can be loaded by referring to [Testing After Installation](./installation_guide.md#testing-after-installation).
+
+### OpenSSL Header File Not Found When the KAE Provider Is Compiled
+
+**Symptom<a name="zh-cn_topic_0000001217022679_section3941254"></a>**
+
+When the KAE Provider is compiled, the system displays a message indicating that `openssl/provider.h` cannot be found.
+
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000001217022679_section35471290"></a>**
+
+The KAE Provider depends on the development header file of OpenSSL 3.0.x. The target OpenSSL installation directory lacks the header file, or the build script uses another OpenSSL version.
+
+**Conclusion and Solution<a name="zh-cn_topic_0000001217022679_section50806158"></a>**
+
+- When using the system OpenSSL, install the development package of the corresponding version (for example, `openssl-devel`), and then run `bash build.sh ossl_provider` again in the KAE source root directory.
+- When using an independently installed OpenSSL, confirm that `include/openssl/provider.h` exists in the installation directory, and then run the following command in the KAE source root directory. For details about how to locate the installation directory, see [Setting the OpenSSL Environment Variable](./installation_guide.md#openssl_install_path) in the *Installation Guide*.
 
     ```shell
-    find / -name engine.h
+    bash build.sh ossl_provider /path/to/openssl
     ```
 
-3. Add the directory to the **C\_INCLUDE\_PATH** environment variable.
-
-    ```shell
-    export C_INCLUDE_PATH=Queried_directory:$C_INCLUDE_PATH
-    ```
-
-4. Check whether the environment variable is successfully added.
-
-    ```shell
-    echo $C_INCLUDE_PATH
-    ```
-
-    If the directory where the **engine.h** file is located is displayed, the directory is successfully added.
+After successful compilation and installation, `kae_provider.so` can be found under `/usr/local/lib/provider`.
 
 ### "no such device" Displayed When KAE Is Installed Using RPM Packages
 
-**Symptom<a name="en-us_topic_0000001171624344_section3941254"></a>**
+**Symptom<a name="zh-cn_topic_0000001171624344_section3941254"></a>**
 
 When KAE is installed using RPM packages, the error message "modprobe: ERROR: could not insert 'hisi\_rde': No such device" is displayed.
 
-![](figures/en-us_image_0000002546836297.png)
+![No such device](figures/en-us_image_0000002546836297.png)
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000001171624344_section35471290"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000001171624344_section35471290"></a>**
 
 A possible cause is that KAE hardware devices are not enabled, that is, there is no valid license.
 
-**Conclusion and Solution<a name="en-us_topic_0000001171624344_section50806158"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000001171624344_section50806158"></a>**
 
-Install a valid license. For details, see "Environment Deployment > Obtaining the License" in [Installation Guide](./installation_guide.md).
+Install a valid license. For details, see "Environment Deployment > Obtaining the License" in [Installation Guide](./installation_guide.md#obtaining-the-license).
 
 ### KAE Fails to Be Used by OpenSSL 1.1.1c Installed on EulerOS 2.8
 
-**Symptom<a name="en-us_topic_0000001171464370_section3941254"></a>**
+**Symptom<a name="zh-cn_topic_0000001171464370_section3941254"></a>**
 
 The KAE fails to be used by OpenSSL 1.1.1c installed on EulerOS 2.8 by default, and a message is displayed indicating that the symbol cannot be found.
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000001171464370_section35471290"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000001171464370_section35471290"></a>**
 
 The SM algorithm (controlled by the **OPENSSL\_NO\_SM4** compilation option) is not enabled for OpenSSL 1.1.1c installed on EulerOS 2.8 by default, and the generated crypto library does not have the corresponding function symbols.
 
-**Conclusion and Solution<a name="en-us_topic_0000001171464370_section50806158"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000001171464370_section50806158"></a>**
 
-Download an OpenSSL version and compile and install it again. You do not need to add the **OPENSSL\_NO\_SM4** macro in the configuration before compilation. Then install OpenSSL following the instructions in "Installing OpenSSL/Tongsuo" in [Installation Guide](./installation_guide.md).
+Download an OpenSSL version and compile and install it again. You do not need to add the **OPENSSL\_NO\_SM4** macro in the configuration before compilation. Then install OpenSSL following the instructions in "Installing OpenSSL/Tongsuo" in [Installation Guide](./installation_guide.md#installing-openssltongsuo).
 
 ### SSH Connection Fails After OpenSSL of openEuler Is Upgraded to 1.1.1e
 
-**Symptom<a name="en-us_topic_0000001216944169_section3941254"></a>**
+**Symptom<a name="zh-cn_topic_0000001216944169_section3941254"></a>**
 
 After OpenSSL of openEuler 20.03 LTS is upgraded to 1.1.1e, the SSH connection fails.
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000001216944169_section35471290"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000001216944169_section35471290"></a>**
 
 The default **openssl.cnf** file of the OpenSSL tool does not take effect because the file name is manually changed. You can run the following command to check whether the **openssl.cnf** file can be found:
 
@@ -277,9 +361,9 @@ The default **openssl.cnf** file of the OpenSSL tool does not take effect becaus
 find / -name "openssl.cnf"
 ```
 
-![](figures/en-us_image_0000002546836321.png)
+![find command output](figures/en-us_image_0000002546836321.png)
 
-**Conclusion and Solution<a name="en-us_topic_0000001216944169_section50806158"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000001216944169_section50806158"></a>**
 
 The detailed OpenSSL installation process is as follows:
 
@@ -292,7 +376,7 @@ The detailed OpenSSL installation process is as follows:
 2. Install OpenSSL and KAE by referring to [Installation Guide](./installation_guide.md).
 3. Check the version of OpenSSL built in the system.
 
-    ![](figures/en-us_image_0000002515276396.png)
+    ![System OpenSSL version](figures/en-us_image_0000002515276396.png)
 
 4. Use the built-in OpenSSL or upgrade it by referring to either of the following methods:
     - Method 1: using the built-in OpenSSL
@@ -309,10 +393,10 @@ The detailed OpenSSL installation process is as follows:
             yum install -y openssl-devel
             ```
 
-        3. Prepare the KAE environment for tests. For details, see "Installation Using Source Code" in [Installation Guide](./installation_guide.md).
+        3. Prepare the KAE environment for tests. For details, see "Source Code Installation" in [Installation Guide](./installation_guide.md#method-1-source-code-installation).
 
     - Method 2: upgrading OpenSSL to 1.1.1e
-        1. Install the dependency packages by referring to section "Installing OpenSSL/Tongsuo" in [Installation Guide](./installation_guide.md).
+        1. Install the dependency packages by referring to "Installing OpenSSL/Tongsuo" in [Installation Guide](./installation_guide.md#installing-openssltongsuo).
             1. Download **openssl-OpenSSL\_1\_1\_1e.zip** from the official website.
             2. Decompress the source package.
 
@@ -320,12 +404,12 @@ The detailed OpenSSL installation process is as follows:
                 unzip openssl-OpenSSL_1_1_1e.zip
                 ```
 
-                ![](figures/en-us_image_0000002515116480.png)
+                ![unzip result](figures/en-us_image_0000002515116480.png)
 
             3. Configure and install OpenSSL.
 
                 ```shell
-                ./config --prefixm/usr/local/openssl_1
+                ./config --prefix /usr/local/openssl_1
                 ```
 
                 ```shell
@@ -336,23 +420,23 @@ The detailed OpenSSL installation process is as follows:
                 make install
                 ```
 
-                ![](figures/en-us_image_0000002515116470.png)
+                ![OpenSSL configuration](figures/en-us_image_0000002515116470.png)
 
-                ![](figures/en-us_image_0000002546836309.png)
+                ![make command](figures/en-us_image_0000002546836309.png)
 
-                ![](figures/en-us_image_0000002515276386.png)
+                ![OpenSSL installation](figures/en-us_image_0000002515276386.png)
 
         2. Configure the OpenSSL environment variables.
 
             Check the OpenSSL version.
 
-            ![](figures/en-us_image_0000002546796313.png)
+            ![OpenSSL version](figures/en-us_image_0000002546796313.png)
 
             The command output shows that the version is 1.1.1d.
 
             1. Set the environment variable.
 
-                Add the path for the newly installed OpenSSL to the end of the **/etc/bashrc** file.
+                Add the path for the newly installed OpenSSL to the end of the `/etc/bashrc` file.
 
                 ```shell
                 vi /etc/bashrc
@@ -362,9 +446,9 @@ The detailed OpenSSL installation process is as follows:
                 export PATH=/usr/local/openssl_1/bin:$PATH
                 ```
 
-                ![](figures/en-us_image_0000002515116472.png)
+                ![Modifying the configuration file](figures/en-us_image_0000002515116472.png)
 
-                ![](figures/en-us_image_0000002515116466.png)
+                ![Adding the path](figures/en-us_image_0000002515116466.png)
 
                 Make the modification take effect.
 
@@ -372,13 +456,13 @@ The detailed OpenSSL installation process is as follows:
                 source /etc/bashrc
                 ```
 
-                Run the **export** command to check the environment variables. You can find that the OpenSSL configuration path exists in **PATH**.
+                Run the `export` command to check the environment variables. You can find that the OpenSSL configuration path exists in `PATH`.
 
-                ![](figures/en-us_image_0000002546796325.png)
+                ![export command](figures/en-us_image_0000002546796325.png)
 
                 Check the OpenSSL version again.
 
-                ![](figures/en-us_image_0000002546796327.png)
+                ![OpenSSL version](figures/en-us_image_0000002546796327.png)
 
                 The command output shows that the version is 1.1.1e.
 
@@ -391,7 +475,7 @@ The detailed OpenSSL installation process is as follows:
                 ```
 
                 ```shell
-                mv /usr/include/openssl /usr/include/openssl.bak //It does not exist for certain scenarios.
+                mv /usr/include/openssl /usr/include/openssl.bak //It does not exist in certain scenarios.
                 ```
 
                 Use the new version.
@@ -406,23 +490,23 @@ The detailed OpenSSL installation process is as follows:
 
                 Check the OpenSSL version.
 
-                ![](figures/en-us_image_0000002546836319.png)
+                ![Checking the OpenSSL version](figures/en-us_image_0000002546836319.png)
 
-                OpenSSL 1.1.1e has not been successfully installed.
+                OpenSSL 1.1.1e has not been fully installed yet.
 
             3. Update the dynamic link library (DLL) data.
 
-                In the **/etc/ld.so.conf** configuration file, set the lib path of OpenSSL to **/usr/local/openssl\_1/lib**. Run the **ldconfig –v** command to make it take effect.
+                In the `/etc/ld.so.conf` configuration file, set the lib path of OpenSSL to `/usr/local/openssl_1/lib`. Run the `ldconfig -v` command to make it take effect.
 
-                ![](figures/en-us_image_0000002546796329.png)
+                ![ldconfig -v command execution](figures/en-us_image_0000002546796329.png)
 
                 Check the OpenSSL version again. If the following information is displayed, OpenSSL 1.1.1e has been installed.
 
-                ![](figures/en-us_image_0000002515276398.png)
+                ![Checking the OpenSSL version again](figures/en-us_image_0000002515276398.png)
 
             4. Export environment variables.
 
-                ![](figures/en-us_image_0000002546836305.png)
+                ![Exporting environment variables](figures/en-us_image_0000002546836305.png)
 
         3. Install KAEdriver-1.3.10.
             1. Go to the source code directory of KAEdriver-1.3.10 and install it.
@@ -439,9 +523,9 @@ The detailed OpenSSL installation process is as follows:
                 make install
                 ```
 
-                ![](figures/en-us_image_0000002546836317.png)
+                ![Installation](figures/en-us_image_0000002546836317.png)
 
-            2. Go to the **warpdrive** directory and run the **autogen.sh** script. Run the `./configure` command to configure the KAE driver.
+            2. Go to the `warpdrive` directory and run the `autogen.sh` script. Run the `./configure` command to configure the KAE driver.
 
                 ```shell
                 cd warpdrive/
@@ -455,7 +539,7 @@ The detailed OpenSSL installation process is as follows:
                 ./configure
                 ```
 
-                ![](figures/en-us_image_0000002515116478.png)
+                ![KAE driver configuration](figures/en-us_image_0000002515116478.png)
 
             3. Install the KAE driver.
 
@@ -467,24 +551,24 @@ The detailed OpenSSL installation process is as follows:
                 make install
                 ```
 
-                ![](figures/en-us_image_0000002546836315.png)
+                ![KAE driver installation](figures/en-us_image_0000002546836315.png)
 
         4. Load the library.
 
             ```shell
-            lsmod | grep uace
+            lsmod | grep uacce
             ```
 
-            ![](figures/en-us_image_0000002515276400.png)
+            ![Loading the library](figures/en-us_image_0000002515276400.png)
 
         5. Install KAE-1.3.10.
-            1. Go to the KAE-1.3.10 source package and grant the execution permission on the **configure** file.
+            1. Go to the KAE-1.3.10 source package and grant the execution permission on the `configure` file.
 
                 ```shell
                 chmod +x configure
                 ```
 
-                ![](figures/en-us_image_0000002515116468.png)
+                ![Permission granting](figures/en-us_image_0000002515116468.png)
 
             2. Configure the KAE installation path.
 
@@ -500,13 +584,12 @@ The detailed OpenSSL installation process is as follows:
                 make install
                 ```
 
-                >![](public_sys-resources/icon-note.gif) **NOTE**
-                >
-                >When running the **./configure** command, you must specify the path of the newly installed OpenSSL. Otherwise, the compilation fails.
+                >![note](public_sys-resources/icon-note.gif) **NOTE:**
+                >When running the `./configure` command, you must specify the path of the newly installed OpenSSL. Otherwise, the compilation fails.
 
-                ![](figures/en-us_image_0000002546836301.png)
+                ![Specifying the KAE installation path](figures/en-us_image_0000002546836301.png)
 
-                ![](figures/en-us_image_0000002515276394.png)
+                ![Installation result](figures/en-us_image_0000002515276394.png)
 
         6. Install KAEzip-1.3.10.
 
@@ -520,9 +603,9 @@ The detailed OpenSSL installation process is as follows:
             sh setup.sh install
             ```
 
-            ![](figures/en-us_image_0000002515276406.png)
+            ![One-click installation](figures/en-us_image_0000002515276406.png)
 
-            ![](figures/en-us_image_0000002515276404.png)
+            ![KAEzip installation result](figures/en-us_image_0000002515276404.png)
 
         7. Check whether the KAE driver, KAE, and KAEzip are successfully installed.
 
@@ -538,11 +621,11 @@ The detailed OpenSSL installation process is as follows:
             ls -al /sys/class/uacce
             ```
 
-            ![](figures/en-us_image_0000002515116474.png)
+            ![KAE driver](figures/en-us_image_0000002515116474.png)
 
-            ![](figures/en-us_image_0000002515276384.png)
+            ![KAE](figures/en-us_image_0000002515276384.png)
 
-            ![](figures/en-us_image_0000002515276402.png)
+            ![KAEzip](figures/en-us_image_0000002515276402.png)
 
         8. Check whether the installation is successful.
 
@@ -552,33 +635,33 @@ The detailed OpenSSL installation process is as follows:
             openssl speed -engine kae rsa2048
             ```
 
-            ![](figures/en-us_image_0000002546836303.png)
+            ![Hard computing](figures/en-us_image_0000002546836303.png)
 
             At the same time, run the following command in another window.
 
             ```shell
-            cat /sys/class/uacce/hisi_hpre-*/attrs/available_instances
+            cat /sys/class/uacce/hisi_hpre-*/available_instances
             ```
 
-            ![](figures/en-us_image_0000002515116476.png)
+            ![Verifying whether KAE is installed successfully](figures/en-us_image_0000002515116476.png)
 
-            If "256  256" is displayed in the command output, the hardware computing queue is not consumed. In the preceding figure, "255  256" is displayed, indicating that one hardware computing queue has been consumed. It means that KAE has been successfully installed.
+            If "256  256" is displayed in the command output, the hardware computing queue is not consumed. In the preceding figure, "255  256" is displayed, indicating that one hardware computing queue has been consumed. It means that KAE has been successfully installed, and you can start using KAE.
 
 ### Failed to Compile and Install the KAE Kernel Driver Using Source Code
 
-**Symptom<a name="en-us_topic_0000001840968873_en-us_topic_0000001742708945_section13982317239"></a>**
+**Symptom<a name="zh-cn_topic_0000001840968873_zh-cn_topic_0000001742708945_section13982317239"></a>**
 
-When the KAE kernel driver is being compiled and installed through source code on UOS v20 SP1, the system displays a message indicating that the specified file or directory does not exist in the **/kae\_driver/hisilicon/sec/Makefile** directory after the **make** command is executed.
+When the KAE kernel driver is being compiled and installed through source code on UOS v20 SP1, the system displays a message indicating that the specified file or directory does not exist in the `/kae_driver/hisilicon/sec/Makefile` directory after the `make` command is executed.
 
-![](figures/0101701680335248118-20231204165855-42167693270541801409168819555138.png)
+![Command output](figures/0101701680335248118-20231204165855-42167693270541801409168819555138.png)
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000001840968873_en-us_topic_0000001742708945_section31242048897"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000001840968873_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
 None
 
-**Conclusion and Solution<a name="en-us_topic_0000001840968873_section1511044274711"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000001840968873_section1511044274711"></a>**
 
-Delete the second line from the makefile in the **/kae\_driver/hisilicon/sec/Makefile** directory, and then run the compile command again.
+Delete the second line from the Makefile in the `/kae_driver/hisilicon/sec/Makefile` directory, and then run the compile command again.
 
 ### No Performance Gains When wrk Is Used to Test Nginx+KAE
 
@@ -593,8 +676,7 @@ Cause analysis: The wrk tool uses TLS reconnection. During the stress test, only
 Process analysis: According to the wrk source code, as shown in [**Figure 1**](#wrk-source-code-snippet), the client sends a Client Hello sub-message in the handshake phase, and the session ID in the message is empty. After a complete handshake phase, the client and server store the session ID locally (in the client memory and server cache respectively). After the session is closed and when the same HTTPS website is accessed next time, the client browser carries the session ID in the Client Hello sub-message. After receiving the request, the server matches the received session ID with that stored in the server cache. If matched, the server restores the previous TLS connection and uses the previously negotiated key instead of re-negotiating a key. In this case, the RSA algorithm is called only once.
 
 **Figure 1** wrk source code snippet<a name="fig133708381251"></a><a id="wrk-source-code-snippet"></a>
-
-![](figures/wrk-source-code-snippet.png "wrk source code snippet")
+![wrk source code snippet](figures/wrk-source-code-snippet.png "wrk source code snippet")
 
 **Conclusion and Solution<a name="section133105342021"></a>**
 
@@ -602,43 +684,43 @@ KAE accelerates the RSA algorithm in the handshake phase. If the stress test too
 
 ### Failed to Upgrade the Accelerator Driver
 
-**Symptom<a name="en-us_topic_0000002293564954_section0747162541710"></a>**
+**Symptom<a name="zh-cn_topic_0000002293564954_section0747162541710"></a>**
 
-After the accelerator driver is upgraded, the driver version is not changed after the system is restarted.
+After the accelerator driver is upgraded, the driver version is still the old version after the system is restarted.
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000002293564954_section7752122541710"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000002293564954_section7752122541710"></a>**
 
 Before the accelerator driver is upgraded, the system upgrades other driver packages. These driver packages may update the boot file system **initramfs**, and update the accelerator driver to **initramfs** before upgrade. For example, if the NIC driver is updated or **initramfs** is manually updated, the system loads the accelerator driver from **initramfs** first during restart.
 
-**Conclusion and Solution<a name="en-us_topic_0000002293564954_section5753192514171"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000002293564954_section5753192514171"></a>**
 
-After the accelerator driver is upgraded, run the **dracut --force** command to update **initramfs** again.
+After the accelerator driver is upgraded, run the `dracut --force` command to update **initramfs** again.
 
 ### Failed to Identify the Related API Symbols After the OpenSSL of a New Version Is Installed
 
-**Symptom<a name="en-us_topic_0000002327644537_section6238163892516"></a>**
+**Symptom<a name="zh-cn_topic_0000002327644537_section6238163892516"></a>**
 
-The following error information is displayed when executing the **rpm** command:
+The following error information is displayed when executing the `rpm` command:
 
-```shell
+```output
 rpm: relocation error: /lib64/librpmio.so.8: symbol EVP_md2 version OPENSSL_1_1_0 not defined in file libcrypto.so.1.1 with link time reference
 ```
 
 The following error information is displayed when the OpenSSL command is executed:
 
-```shell
+```output
 /usr/bin/openssl: relocation error: /usr/bin/openssl: symbol EVP_md2 version OPENSSL_1_1_0 not defined in file libcrypto.so.1.1 with link time reference
 ```
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000002327644537_section1824263810250"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000002327644537_section1824263810250"></a>**
 
-If the OpenSSL dynamic library path is configured to **LD\_LIBRARY\_PATH** or the library is installed in **/usr/local/lib** (that is, the dynamic library search path in the **/etc/ld.so.conf** file is set to **/usr/local/lib**), when the system tool or command attempts to call the OpenSSL dynamic library, the original system library rather than the library installed by the user is called.
+If the OpenSSL dynamic library path is configured to `LD_LIBRARY_PATH` or the library is installed in `/usr/local/lib` (that is, the dynamic library search path in the `/etc/ld.so.conf` file is set to `/usr/local/lib`), when the system tool or command attempts to call the OpenSSL dynamic library, the original system library rather than the library installed by the user is called.
 
-**Conclusion and Solution<a name="en-us_topic_0000002327644537_section1824303852515"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000002327644537_section1824303852515"></a>**
 
-You are advised to install the OpenSSL software by referring to "Installing OpenSSL/Tongsuo" in [Installation Guide](./installation_guide.md), and then install the KAE software package by referring to [Installation Methods](./installation_guide.md).
+You are advised to install the OpenSSL software by referring to "Installing OpenSSL/Tongsuo" in [Installation Guide](./installation_guide.md#installing-openssltongsuo), and then install the KAE software package by referring to [Installation Methods](./installation_guide.md#installation-methods).
 
-If the system needs to configure the **/usr/local/lib** path to the **LD\_LIBRARY\_PATH** environment variable or configure the path to **/etc/ld.so.conf**, specify the installation path and dynamic library path before installing the OpenSSL source code:
+If the system needs to configure the `/usr/local/lib` path to the `LD_LIBRARY_PATH` environment variable or configure the path to `/etc/ld.so.conf`, specify the installation path and dynamic library path before installing the OpenSSL source code:
 
 ```shell
 ./config --prefix=/usr/local/openssl -Wl,-rpath,/usr/local/openssl/lib
@@ -662,218 +744,93 @@ make install
     make install
     ```
 
-## KAE Verification
+### Failed to Generate a Certificate Using the openssl req -new -x509 Command
 
-### Obtaining the KAE Performance Data
+**Symptom**
 
-**Question<a name="section18596175620576"></a>**
+After KAE is configured, the `openssl req -new -x509` command fails to generate a certificate, and the `group=req name=distinguished_name` error is displayed.
 
-Can the KAE performance data be provided?
+**Key Process and Cause Analysis**
 
-**Answer<a name="section118369312588"></a>**
+The `openssl req` command reads certificate request parameters from the OpenSSL configuration file. If `OPENSSL_CONF` points to a file that contains only Engine or Provider settings, the `[req]` section, `distinguished_name`, or the configuration section they reference may be missing.
 
-KAE performance varies depending on factors such as the hardware configuration, software version, and test scenario. You can use the test methods described in this document to obtain performance data in your environment.
+**Conclusion and Solution**
 
-### Checking Whether a Program Calls KAE
-
-**Question<a name="section9821201471713"></a>**
-
-My program calls the APIs provided by OpenSSL and is bound to KAE. The program can run and stop properly. How do I know that the program uses KAE instead of the original software computing library in the system?
-
-**Answer<a name="section19147131119195"></a>**
-
-When the program is running, you can query the number of hardware device queues to check whether the program has called KAE. You can run the **cat /sys/class/uacce/hisi\_*xxx*/attrs/available\_instances** command to view the number of queues corresponding to a driver module. By default, the number of queues is 256.
-
-**Figure 1** Checking the number of queues of each driver module<a name="fig104433984511"></a><a id="checking-the-number-of-queues-of-each-driver-module"></a>
-
-![](figures/checking-the-number-of-queues-of-each-driver-module.png "Checking the number of queues of each driver module")
-
-**Figure 2** Checking the number of queues in a specific driver module (for example, **hisi\_hpre**)<a name="fig676105110454"></a><a id="checking-the-number-of-queues-in-a-specific-driver-module-(for-example-hisi\_hpre)"></a>
-
-![](figures/for-example-hisi_hpre.png "Checking the number of queues in a specific driver module (for example, **hisi\_hpre**)")
-
-**Figure 3** Checking the number of queues of a specific device in a driver module (for example, **hisi\_hpre-2**)<a name="fig14841143462"></a><a id="checking-the-number-of-queues-of-a-specific-device-in-a-driver-module-(for-example-hisi\_hpre-2)"></a>
-
-![](figures/for-example-hisi_hpre-2.png "Checking the number of queues of a specific device in a driver module (for example, **hisi\_hpre-2**)")
-
->![](public_sys-resources/icon-note.gif) **NOTE**
->
->After the KAE is installed, the driver device IDs on each machine may vary. The preceding are for reference only.
-
-### Certificates Fail to Be Generated After Running openssl req -new -x509
-
-**Symptom<a name="en-us_topic_0000001217022681_section3941254"></a>**
-
-After the KAE is installed, a certificate fails to be generated by running the **openssl req -new -x509** command, and the message "281461739307968:error:0E06D06C:configuration file routines:NCONF\_get\_string:no value:crypto/conf/conf\_lib.c:273:group=req name=distinguished\_name" is displayed.
-
-![](figures/en-us_image_0000002515116460.png)
-
-**Key Process and Cause Analysis<a name="en-us_topic_0000001217022681_section35471290"></a>**
-
-When OpenSSL is used to generate a certificate, the system reads the **openssl.cnf** file in the OpenSSL installation directory. If KAE is installed and configured to be used through the **openssl.cnf** file, the error is reported when the OpenSSL certificate generation command is executed.
-
-**Conclusion and Solution<a name="en-us_topic_0000001217022681_section50806158"></a>**
-
-**Method 1: using KAE by specifying the KAE path instead of using openssl.cnf**
-
-1. Cancel the **openssl.cnf** environment variable.
-
-    ```shell
-    unset OPENSSL_CONF
-    ```
-
-2. Specify the KAE path.
-
-    ```shell
-    export OPENSSL_ENGINES="/usr/local/lib/engines-1.1"
-    ```
-
-**Method 2: using openssl.cnf provided with OpenSSL instead of a custom openssl.cnf file created by KAE**
-
-1. Cancel the **openssl.cnf** environment variable created by KAE.
-
-    ```shell
-    unset OPENSSL_CONF
-    ```
-
-2. Add the KAE configuration to the specified position, as shown in [**Figure 1**](#position-for-adding-the-KAE-configuration-in-the-openssl.cnf-file-of-OpenSSL), in the openssl.cnf file of the OpenSSL installation directory.
-
-    Generally, the **openssl.cnf** file is stored in the **ssl** directory in the OpenSSL installation directory. You can also run the **find / -name "openssl.cnf"** command to search for the **openssl.cnf** file.
-
-    ```ini
-    openssl_conf=openssl_def
-    [openssl_def]
-    engines=engine_section
-    [engine_section]
-    kae=kae_section
-    [kae_section]
-    engine_id=kae
-    dynamic_path=/usr/local/lib/engines-1.1/kae.so
-    KAE_CMD_ENABLE_ASYNC=1 #(Optional) The value 0 indicates that the asynchronous function is disabled. The value 1 indicates that the asynchronous function is enabled (enabled by default).
-    KAE_CMD_ENABLE_SM3=1 #(Optional) The value 0 indicates that the SM3 acceleration mode is disabled. The value 1 indicates that the SM3 acceleration function is enabled (enabled by default).
-    KAE_CMD_ENABLE_SM4=1 #(Optional) The value 0 indicates that the SM4 acceleration mode is disabled. The value 1 indicates that the SM4 acceleration mode is enabled (enabled by default).
-    default_algorithms=ALL #All algorithms preferentially search for the engine. If the engine does not support this configuration, switch to OpenSSL for computing.
-    init=1 #Export
-    ```
-
-    **Figure 1** Position for adding the KAE configuration in the **openssl.cnf** file of OpenSSL<a name="en-us_topic_0000001217022681_fig1917317221555"></a><a id="position-for-adding-the-KAE-configuration-in-the-openssl.cnf-file-of-OpenSSL"></a>
-    ![](figures/position-for-adding-the-KAE-configuration-in-the-openssl.cnf-file-of-OpenSSL.png "Position for adding the KAE configuration in the **openssl.cnf** file of OpenSSL")
-
-    Now you can use the certificate generation function properly.
+Add the [Engine settings](./user_guide.md#calling-the-kae-encryption-and-decryption-library-using-the-openssltongsuo-configuration-file-opensslcnf) or [Provider settings](./user_guide.md#loading-the-provider-using-a-configuration-file) to the configuration file that can originally generate certificates, while retaining the certificate request parameters. Point `OPENSSL_CONF` to the merged configuration file and run the original command again to confirm that the certificate can be generated.
 
 ### No RSA Performance Gains After KAE Is Called Through the OpenSSL Command
 
-**Symptom<a name="en-us_topic_0000001769473497_en-us_topic_0000001742708945_section13982317239"></a>**
+**Symptom**
 
-Environment:
+When the `openssl speed` command is used to test RSA-2048, the number of signatures or verifications per second after KAE is specified is close to that of the software test result.
 
-- OS: openEuler 20.03 LTS for Arm
-- Processor: 2 × Kunpeng 920 processor (64 cores, 2.6 GHz)
-- Memory: 8 × 32 GB
+**Key Process and Cause Analysis**
 
-After the following OpenSSL command is executed to call KAE to test the RSA performance, it is found that the performance is not improved.
+Module loading failures, HPRE driver not loaded, or the current user lacking the permission to access the device may all cause the test to not use HPRE. If KAE is loaded in both tests, similar results may also be obtained.
+
+**Conclusion and Solution**
+
+Check whether the module can be loaded according to the selected interface, and then test RSA. The following example uses OpenSSL 3.0.x. When using OpenSSL 1.1.1x, change the Engine directory to `/usr/local/lib/engines-1.1`.
+
+**Engine**
 
 ```shell
-./openssl speed -elapsed -engine kae rsa2048
+export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
+openssl engine -t kae
+openssl speed -engine kae rsa2048
 ```
 
-![](figures/0101691461390560185-20230808152935-46439272536571743161987106251656.png)
+**Provider**
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000001769473497_en-us_topic_0000001742708945_section31242048897"></a>**
+```shell
+export OPENSSL_MODULES=/usr/local/lib/provider
+openssl list -provider kae_provider -providers
+openssl speed -provider kae_provider rsa2048
+```
 
-Perform the following steps:
+Observe the HPRE queues in another terminal during the test.
 
-1. KAE supports only the Kunpeng processor and requires a license. Check whether it is a Kunpeng hardware environment and whether the license has been loaded.
-2. Check the KAE installation mode.
-3. Check whether the OpenSSL environment variables are configured.
-4. Check whether KAE is installed.
-5. Check whether KAE is enabled after running the test command.
+```shell
+watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
+```
 
-**Conclusion and Solution<a name="en-us_topic_0000001769473497_section1511044274711"></a>**
-
-1. KAE supports only the Kunpeng processor and requires a license. Check whether it is a Kunpeng hardware environment and whether the license has been loaded.
-    - Kunpeng K series servers have built-in licenses. You can run the **lspci | grep HPRE** and **lspci | grep ZIP** commands to check whether the license has been loaded.
-    - For non-Kunpeng K series servers, you need to apply for and import a license. For details, see [Obtaining and Installing a License Before Installing KAE](#obtaining-and-installing-a-license-before-installing-kae). After the license is installed, run the **lspci | grep HPRE** and **lspci | grep ZIP** commands to check whether the license is supported. If the following information is displayed, the license has been loaded.
-
-        ![](figures/0000000000011111111-20230808164742-64207217660956469509462238557584.png)
-
-        Refer to the relevant product license documentation for charging information.
-
-2. Check the KAE installation mode.
-
-    The current active maintenance version, KAE 2.0, supports installation from both source code and RPM packages. For kernel 4.19, compilation and installation from source code must be used; this supports user mode only, and does not support kernel-mode interfaces such as encryption/decryption and compression/decompression interfaces in the Linux kernel crypto API, dm-crypt, and SM4-XTS. Select a KAE installation method based on the actual situation. For details, see [Installation Guide](./installation_guide.md).
-
-3. Check whether the OpenSSL environment variables are configured.
-
-    The KAE encryption and decryption module is based on OpenSSL, and the OpenSSL version must be 1.1.1a or later.
-
-4. Check whether KAE is installed. For details, see "Testing After Installation" in [Installation Guide](./installation_guide.md).
-5. Check whether KAE is enabled after running the test command. The method is as follows:
-    - If KAE hardware encryption is used, check acceleration queue usage when programs are running in encrypted zones. Run **cat /sys/class/uacce/hisi\_sec-1/attrs/available\_instances** to check whether any instances are consumed. If yes, KAE is enabled.
-    - If software encryption (OpenSSL) is used, check whether there are hotspot functions when programs are running in encrypted zones. Run the **perf top** command to check whether libcrypto.so.1.1 exists. If yes, software encryption is used. If KAE hardware encryption is required, you are advised to recompile and install KAE using source code, and then enable KAE to perform a test again.
+When no other task uses HPRE, if the number of available queues decreases during the test and is restored after the process exits, the test process has occupied the HPRE queues. If the number of queues never changes, check the driver and the access permission of the current user on `/dev/hisi_hpre-*`. When comparing performance, use the same key length and concurrency, and confirm that [the software test does not load KAE](#no-performance-gains-after-kae-is-called-through-opensslcnf).
 
 ### Ineffective KAE After Being Installed and Configured on a VM
 
-**Symptom<a name="en-us_topic_0000001925948013_en-us_topic_0000001742708945_section13982317239"></a>**
+**Symptom<a name="zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section13982317239"></a>**
 
-After the KAE virtualization environment is configured on a host running openEuler 22.03 LTS SP2, accelerator devices installed in the host OS and corresponding BDF numbers can be queried through the **ls -al /sys/class/uacce** command. However, the accelerator devices cannot be queried through the **ls /sys/class/uacce/** command on a VM. The following information is displayed in the VM log:
+After the KAE virtualization environment is configured on a host running openEuler 22.03 LTS SP2, accelerator devices installed in the host OS and corresponding BDF numbers can be queried through the `ls -al /sys/class/uacce` command. However, the accelerator devices cannot be queried through the `ls /sys/class/uacce/` command on a VM. The following information is displayed in the VM log:
 
-```text
+```output
 modprobe: ERROR: could not insert 'hisi hpre': Invalid argument make:[Makefile:69: nosva] Error 1 (ignored)
 modprobe hisi zip uacce mode=2 pf q num=256
 modprobe: ERROR: could not insert hisi zip': Invalid argument make:[Makefile:70: nosva] Error 1 (ignored) 
 ```
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000001925948013_en-us_topic_0000001742708945_section31242048897"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
 The virtualization settings of the hisi\_hpre and hisi\_zip devices are not configured.
 
-**Conclusion and Solution<a name="en-us_topic_0000001925948013_section1511044274711"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000001925948013_section1511044274711"></a>**
 
-Configure the hisi\_hpre and hisi\_zip devices by referring to the virtualization configuration procedure of the hisi\_sec device. For details, see section [Using KAE on a KVM](./best_practices.md#using-kae-on-a-kvm) in the best practices.
+Configure the hisi\_hpre and hisi\_zip devices by referring to the virtualization configuration procedure of the hisi\_sec device. For details, see [Using KAE on a KVM](./best_practices.md#using-kae-on-a-kvm) in the *Best Practices*.
 
 ### No Performance Gains After KAE Is Called Through openssl.cnf
 
-**Symptom<a name="en-us_topic_0000001769473497_en-us_topic_0000001742708945_section13982317239"></a>**
+**Symptom**
 
-The **OPENSSL\_CONF** environment variable has been configured based on "Calling the KAE Encryption and Decryption Library Using the OpenSSL/Tongsuo Configuration File openssl.cnf" in the [User Guide](./user_guide.md). After running the **openssl speed -elapsed rsa2048** and **openssl speed -elapsed -engine kae rsa2048** commands, you find that there are no performance changes.
+After `openssl.cnf` is configured, the performance of directly running `openssl speed rsa2048` is close to that of explicitly specifying the KAE Engine or Provider.
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000001769473497_en-us_topic_0000001742708945_section31242048897"></a>**
+**Key Process and Cause Analysis**
 
-If you have configured **OPENSSL\_CONF** by referring to "Calling the KAE Encryption and Decryption Library Using the OpenSSL/Tongsuo Configuration File openssl.cnf" in the [User Guide](./user_guide.md), both **openssl speed -elapsed rsa2048** and **openssl speed -elapsed -engine kae rsa2048** commands can call KAE. As a result, the performance is not improved.
+If the configuration file has set KAE as the preferred implementation, OpenSSL may call KAE in both tests.
 
-**Conclusion and Solution<a name="en-us_topic_0000001769473497_section1511044274711"></a>**
+**Conclusion and Solution**
 
-1. Cancel the **OPENSSL\_CONF** configuration.
-
-    ```shell
-    unset OPENSSL_CONF
-    export OPENSSL_ENGINES="/usr/local/lib/engines-1.1"
-    ```
-
-2. Test the RSA performance (KAE not called).
-
-    ```shell
-    openssl speed -elapsed rsa2048
-    ```
-
-3. Set the **OPENSSL\_CONF** environment variable.
-
-    ```shell
-    export OPENSSL_CONF=/home/app/openssl.cnf  
-    ```
-
-    >![](public_sys-resources/icon-note.gif) **NOTE**
-    >
-    >This path stores the **openssl.cnf** file. Replace it with the actual path.
-
-4. Test the RSA performance (KAE called).
-
-    ```shell
-    openssl speed -elapsed -engine kae rsa2048
-    ```
-
-    If the Kunpeng 920 processor is used, the performance is expected to rise from about 750 signs/s to about 3,000 signs/s after KAE is called.
+1. Use the original OpenSSL configuration file that does not configure KAE to run `openssl speed rsa2048`, and record the software performance.
+2. Switch to the configuration file where KAE is enabled, and run `openssl speed rsa2048` again under the same conditions.
+3. When no other task uses HPRE, observe the [number of available HPRE queues](./installation_guide.md#performance-test) in the two tests. Confirm that only the second test occupies the HPRE queues, and then compare the signing and verification performance.
 
 ### Cannot Initialize the WD Pool When a Program Calls KAE
 
@@ -881,7 +838,7 @@ If you have configured **OPENSSL\_CONF** by referring to "Calling the KAE Encryp
 
 When a program is used to call KAE in some environments, the "dma\_num = x, not enough. failed to initialize wd pool" error message is displayed.
 
-![](figures/en-us_image_0000002546796307.png)
+![Failed to initialize WD pool](figures/en-us_image_0000002546796307.png)
 
 **Key Process and Cause Analysis<a name="section1482511325"></a>**
 
@@ -895,101 +852,73 @@ When using KAE with the SMMU disabled, ensure that the CMA memory space is suffi
 
 ### KAE Initialization Failure
 
-**Symptom<a name="en-us_topic_0000002327644517_section189811511193010"></a>**
+**Symptom**
 
-An error is reported or no acceleration effect is achieved when KAE is used to accelerate OpenSSL.
+When the `openssl engine -t kae` command is executed, the system displays a message indicating that the Engine cannot be found or that the Engine is unavailable.
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000002327644517_section1578172814186"></a>**
+**Key Process and Cause Analysis**
 
-- Check whether the accelerator drivers are loaded successfully.
-- Check whether the KAE soft link is created successfully.
-- Check whether the environment variable of the OpenSSL engine library path has been configured.
+An OpenSSL version that does not match the Engine, an incorrect directory pointed to by `OPENSSL_ENGINES`, missing dependency libraries, or a driver that is not loaded may all cause initialization failure.
 
-**Conclusion and Solution<a name="en-us_topic_0000002327644517_section1049923014301"></a>**
+**Conclusion and Solution**
 
-1. Check whether the accelerator drivers are loaded successfully. Check whether **uacce.ko**, **qm.ko**, **sgl.ko**, **hisi\_sec2.ko**, **hisi\_hpre.ko**, **hisi\_rde.ko** and **hisi\_zip.ko** are loaded.
+Run `openssl version` to confirm the running version, and check the Engine file, dependencies, and driver. The following example uses OpenSSL 3.0.x. When using OpenSSL 1.1.1x, change the directory to `/usr/local/lib/engines-1.1`.
 
-    ```shell
-    lsmod | grep uacce
-    ```
+```shell
+export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
+ls -l "$OPENSSL_ENGINES/kae.so"
+ldd "$OPENSSL_ENGINES/kae.so"
+lsmod | grep uacce
+openssl engine -t kae
+```
 
-    If the following information is displayed, the loading is successful. If any module is missing, check whether an exception occurred during the corresponding installation process. If yes, reinstall the module.
+If `ldd` displays `not found`, check the installation directory of the UADK library and `LD_LIBRARY_PATH`. When using a configuration file, also check whether `dynamic_path` points to the `kae.so` of the corresponding version. After the correction, run `openssl engine -t kae` again. If the output contains `[ available ]`, the Engine is available.
 
-    ```text
-    uacce                  262144  2 hisi_hpre,hisi_qm,hisi_sec2,hisi_rde,hisi_zip
-    ```
+### KAE Provider Loading Failure
 
-2. Check whether the KAE library exists in the software installation directory (**/usr/lib64** for RPM installation and **/usr/local/lib** for source code installation) and OpenSSL installation directory, and whether the correct soft link is established.
-    1. Check whether KAE is correctly installed and whether a soft link is established.
+**Symptom**
 
-        - For OpenSSL 1.1.1x
+The KAE Provider fails to be loaded.
 
-            ```shell
-            ll /usr/local/lib/engines-1.1/ | grep kae
-            ```
+**Key Process and Cause Analysis**
 
-        - For OpenSSL 3.0.x
+Common causes include using different OpenSSL versions, an incorrect module directory, or a missing UADK dynamic library. `OPENSSL_ENGINES` specifies only the Engine directory; the Provider uses `OPENSSL_MODULES`.
 
-            ```shell
-            ll /usr/local/lib/engines-3.0/ | grep kae
-            ```
+**Conclusion and Solution**
 
-        If the installation is correct, information similar to the following is displayed:
-
-        ```text
-        lrwxrwxrwx. 1 root root     22 Nov 12 02:33 kae.so -> kae.so.1.0.1
-        lrwxrwxrwx. 1 root root     22 Nov 12 02:33 kae.so.0 -> kae.so.1.0.1
-        -rwxr-xr-x. 1 root root 112632 May 25  2019 kae.so.1.0.1
-        ```
-
-    2. Check whether WD is correctly installed and whether a soft link is established.
-
-        ```shell
-        ll /usr/lib64/ | grep libwd  
-        ```
-
-        If the installation is correct, information similar to the following is displayed:
-
-        ```text
-        lrwxrwxrwx.  1 root root       14 Nov 12 02:33 libwd.so -> libwd.so.1.0.1
-        lrwxrwxrwx.  1 root root       14 Nov 12 02:33 libwd.so.0 -> libwd.so.1.0.1
-        -rwxr-xr-x.  1 root root   137120 May 25  2019 libwd.so.1.0.1
-        ```
-
-3. Check whether the path to the OpenSSL engine library is set by running the **export** command.
+1. Use the same OpenSSL 3.0.x that is used to compile the module. Run `openssl version -m` to view the default module directory.
+2. Confirm the installation location of `kae_provider.so`, and set the module directory in the terminal where the benchmark is run. The default directory for source code installation is `/usr/local/lib/provider`.
 
     ```shell
-    echo $OPENSSL_ENGINES 
+    export OPENSSL_MODULES=/usr/local/lib/provider
+    openssl list -provider kae_provider -providers
     ```
 
-    - For OpenSSL 1.1.1x
+    If `kae_provider` appears in the list, the module is loaded successfully.
+3. If the module file exists but still fails to be loaded, run `ldd "$OPENSSL_MODULES/kae_provider.so"` to check the dependencies. If `libwd.so.2` or `libwd_crypto.so.2` displays `not found`, add the actual installation directory of the UADK library to `LD_LIBRARY_PATH`. The following example uses `/usr/local/lib`.
 
-        ```shell
-        export OPENSSL_ENGINES=/usr/local/lib/engines-1.1
-        ```
+    ```shell
+    export LD_LIBRARY_PATH="/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    ```
 
-    - For OpenSSL 3.0.x
-
-        ```shell
-        export OPENSSL_ENGINES=/usr/local/lib/engines-3.0
-        ```
+    Then run `openssl list -provider kae_provider -providers` again.
 
 ### Failed to Identify Accelerator Devices After KAE Is Installed
 
-**Symptom<a name="en-us_topic_0000002327644549_section14808174319516"></a>**
+**Symptom<a name="zh-cn_topic_0000002327644549_section14808174319516"></a>**
 
 Accelerator devices cannot be identified after KAE is installed.
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000002327644549_section0392163331913"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000002327644549_section0392163331913"></a>**
 
 1. Check whether the devices exist in the virtual file system.
 2. Check whether KAE is correctly installed.
-3. Check whether physical devices exist through the **lspci** command.
+3. Check whether physical devices exist through the `lspci` command.
 4. If no physical device is found, check whether the accelerator license has been correctly imported or whether the iBMC and BIOS versions support the accelerator features.
 
-**Conclusion and Solution<a name="en-us_topic_0000002327644549_section168911281068"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000002327644549_section168911281068"></a>**
 
-1. <a name="en-us_topic_0000002327644549_li19353192114321"></a>Check whether the corresponding devices exist in the virtual file system.
+1. <a name="zh-cn_topic_0000002327644549_li19353192114321"></a>Check whether the corresponding devices exist in the virtual file system.
 
     ```shell
     ls -al /sys/class/uacce/
@@ -997,7 +926,7 @@ Accelerator devices cannot be identified after KAE is installed.
 
     Normally, the following accelerators will be displayed:
 
-    ```text
+    ```output
     total 0
     lrwxrwxrwx. 1 root root 0 Nov 14 03:45 hisi_hpre-2 -> ../../devices/pci0000:78/0000:78:00.0/0000:79:00.0/uacce/hisi_hpre-2
     lrwxrwxrwx. 1 root root 0 Nov 14 03:45 hisi_hpre-3 -> ../../devices/pci0000:b8/0000:b8:00.0/0000:b9:00.0/uacce/hisi_hpre-3
@@ -1009,8 +938,8 @@ Accelerator devices cannot be identified after KAE is installed.
     lrwxrwxrwx. 1 root root 0 Nov 17 22:09 hisi_zip-7 -> ../../devices/pci0000:b4/0000:b4:00.0/0000:b5:00.0/uacce/hisi_zip-7
     ```
 
-2. <a name="en-us_topic_0000002327644549_li1600175515610"></a> If the required HPRE or ZIP device is not found in [1](#en-us_topic_0000002327644549_li19353192114321), check whether the KAE software is correctly installed by referring to [KAE Initialization Failure](#kae-initialization-failure).
-3. <a name="en-us_topic_0000002327644549_li1560012551369"></a> If the KAE software is correctly installed according to [2](#en-us_topic_0000002327644549_li1600175515610), run the **lspci** command to check whether the physical devices exist.
+2. <a name="zh-cn_topic_0000002327644549_li1600175515610"></a>If the required HPRE or ZIP device is not found in step [1](#zh-cn_topic_0000002327644549_li19353192114321), check whether the KAE kernel driver and UADK are correctly installed by referring to [Source Code Installation](./installation_guide.md#method-1-source-code-installation).
+3. <a name="zh-cn_topic_0000002327644549_li1560012551369"></a>If the KAE software is confirmed to be correctly installed in step [2](#zh-cn_topic_0000002327644549_li1600175515610), run the `lspci` command to check whether the physical devices exist.
     1. Check whether HPRE exists.
 
         ```shell
@@ -1019,7 +948,7 @@ Accelerator devices cannot be identified after KAE is installed.
 
         The command output is as follows:
 
-        ```text
+        ```output
         79:00.0 Network and computing encryption device: Huawei Technologies Co., Ltd. HiSilicon HPRE Engine (rev 21)
         b9:00.0 Network and computing encryption device: Huawei Technologies Co., Ltd. HiSilicon HPRE Engine (rev 21)
         ```
@@ -1032,7 +961,7 @@ Accelerator devices cannot be identified after KAE is installed.
 
         The command output is as follows:
 
-        ```text
+        ```output
         76:00.0 Network and computing encryption device: Huawei Technologies Co., Ltd. HiSilicon SEC Engine (rev 21)
         b6:00.0 Network and computing encryption device: Huawei Technologies Co., Ltd. HiSilicon SEC Engine (rev 21)
         ```
@@ -1045,7 +974,7 @@ Accelerator devices cannot be identified after KAE is installed.
 
         The command output is as follows:
 
-        ```text
+        ```output
         78:01.0 RAID bus controller: Huawei Technologies Co., Ltd. HiSilicon RDE Engine (rev 21)
         b8:01.0 RAID bus controller: Huawei Technologies Co., Ltd. HiSilicon RDE Engine (rev 21)
         ```
@@ -1058,37 +987,37 @@ Accelerator devices cannot be identified after KAE is installed.
 
         The command output is as follows:
 
-        ```text
+        ```output
         75:00.0 Processing accelerators: Huawei Technologies Co., Ltd. HiSilicon ZIP Engine (rev 21)
         b5:00.0 Processing accelerators: Huawei Technologies Co., Ltd. HiSilicon ZIP Engine (rev 21)
         ```
 
-4. If no physical device is found in step [3](#en-us_topic_0000002327644549_li1560012551369), perform the following operations:
+4. If no physical device is found in step [3](#zh-cn_topic_0000002327644549_li1560012551369), perform the following operations (in any order):
     - Check whether the accelerator license has been correctly imported. If the license is not imported, import it by following the instructions provided in "License Management" in [TaiShan Rack Server iBMC (V300 to V549) User Guide](https://support.huawei.com/enterprise/en/doc/EDOC1100048786/ba20dd15/license-management). After the accelerator license is imported, power off and restart the iBMC to enable the license.
     - Check whether the iBMC and BIOS versions support the accelerator features. To support KAE, the BIOS version must be later than 1.05, and the iBMC version must be later than 3.65.
 
 ### Error Reported When Ceph Uses KAEzip to Compress a File Larger Than 4 MB
 
-**Symptom<a name="en-us_topic_0000002270266173_en-us_topic_0000001216722055_section3941254"></a>**
+**Symptom<a name="zh-cn_topic_0000002270266173_zh-cn_topic_0000001216722055_section3941254"></a>**
 
 When a file larger than 4 MB is used to test the zlib hardware computing compression rate of Ceph object storage, the "Compression error: compress unused input" error message is displayed.
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000002270266173_en-us_topic_0000001216722055_section35471290"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000002270266173_zh-cn_topic_0000001216722055_section35471290"></a>**
 
 Key process:
 
 - Triggering scenarios
 
-    In the following scenarios, the last data record may not be compressed:
+    In the following scenarios, the last chunk of data may not be compressed:
 
-    - The Deflate API of zlib is directly used for compression.
-    - A file larger than 4 MB is compressed in block mode.
-    - KAEzip exits in advance without compressing the last data record when the output buffer is small and data records need to be compressed in batches. **Z\_OK** is returned and **strm.vaild\_in** is not processed completely.
-    - The application software does not determine that the valid data to be compressed is 0\(strm.vaild\_in\).
+  - The user directly uses zlib's deflate interface for compression.
+  - Block-mode compression is performed on large files over 4 MB.
+  - When the output buffer is relatively small and processing must be done in batches, KAEzip may fail to compress the last chunk of data, exit early, return `Z_OK`, and leave `strm.valid_in` unprocessed.
+  - The application software does not check whether the valid data to be compressed is 0 (`strm.valid_in`).
 
 - Affected versions
 
-    For Kunpeng servers that use KAEzip hardware acceleration, this problem exists in KAEzip 1.3.10 and earlier versions.
+    For Kunpeng servers that use KAEzip hardware-based acceleration, this problem exists in KAEzip 1.3.10 and earlier versions.
 
 - Example of the problem code
 
@@ -1117,7 +1046,7 @@ Key process:
     outnum += have;
     } while (strm.avail_out == 0);
     
-    //When the compression exits in the preceding scenarios, ret = Z_OK and strm.avail_in! = 0.
+    //When the compression exits in the preceding scenarios, ret = Z_OK and strm.avail_in  != 0
     *destLen = outnum;
     
     if (strm.avail_in != 0) {
@@ -1126,58 +1055,58 @@ Key process:
     }
     ```
 
-    If you do not follow the [zlib Usage Example](https://zlib.net/zlib_how.html) and do not make the judgment shown in the following figure, the compression of the last data record is not complete.
+    If the user does not follow the [zlib usage example](https://zlib.net/zlib_how.html) and does not perform the check shown in the figure below, the compression of the last chunk of data will be incomplete.
 
-    ![](figures/en-us_image_0000002546836295.png)
+    ![zlib usage check](figures/en-us_image_0000002546836295.png)
 
 Root cause:
 
 KAEzip has a cache for compressed output. When the external space is insufficient, KAEzip caches the data that is not transmitted. When the compression API is called next time, the data in the cache is obtained first. If this is the last time that the compression API is called, KAEzip exits after obtaining the cache without performing compression.
 
-**Conclusion and Solution<a name="en-us_topic_0000002270266173_en-us_topic_0000001216722055_section50806158"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000002270266173_zh-cn_topic_0000001216722055_section50806158"></a>**
 
 This problem exists in KAE 1.3.10 and earlier versions and has been resolved in version 1.3.11 (released on May 20, 2021). Upgrade the KAEzip software package to 1.3.11 to solve this problem.
 
 ### No Permissions to Obtain Device Resources in KAE Decompression Performance Tests
 
-**Symptom<a name="en-us_topic_0000002235226834_en-us_topic_0000001925948013_en-us_topic_0000001742708945_section13982317239"></a>**
+**Symptom<a name="zh-cn_topic_0000002235226834_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section13982317239"></a>**
 
-After KAE is installed and deployed, a message is displayed indicating that the character devices in the **/dev** directory cannot be opened during the KAE decompression performance test. Error message: "open /dev/hisi\_zip-5 failed, errno = 13"
+After KAE is installed and deployed, a message is displayed indicating that the character devices in the `/dev` directory cannot be opened during the KAE decompression performance test. Error message: "open /dev/hisi\_zip-5 failed, errno = 13!"
 
-![](figures/en-us_image_0000002546796317.png)
+![Error message](figures/en-us_image_0000002546796317.png)
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000002235226834_en-us_topic_0000001925948013_en-us_topic_0000001742708945_section31242048897"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000002235226834_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
-Query the permissions on devices under **/dev**.
+Query the permissions on devices under `/dev`.
 
 ```shell
 ll | grep hisi
 ```
 
-As shown in the following figure, only the **root** user has the read and write permissions. When a common user runs the KAE performance test program, the system displays a message indicating lack of the permissions for opening character devices in the **/dev** directory.
+As shown in the following figure, only the `root` user has the read and write permissions. When a common user runs the KAE performance test program, the system displays a message indicating lack of the permissions for opening character devices in the `/dev` directory.
 
-![](figures/en-us_image_0000002546836307.png)
+![Query result](figures/en-us_image_0000002546836307.png)
 
-If KAE is installed by the **root** user and the service is executed by a common user, KAE may fail to be enabled because the common user does not have the permissions to obtain related device resources. In this case, you need to grant required permissions on devices prefixed with **hisi** in **/dev** to the common user.
+If KAE is installed by the `root` user and the service is executed by a common user, KAE may fail to be enabled because the common user does not have the permissions to obtain related device resources. In this case, you need to grant required permissions on devices prefixed with `hisi` in `/dev` to the common user.
 
-**Conclusion and Solution<a name="en-us_topic_0000002235226834_en-us_topic_0000001925948013_section1511044274711"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000002235226834_zh-cn_topic_0000001925948013_section1511044274711"></a>**
 
-1. Create a **kaegroup** user group, add device files to the user group, change device file permissions, and add the user who needs to use KAE to the user group.
+1. Create a `kaegroup` user group, add device files to the user group, change device file permissions, and add the user who needs to use KAE to the user group.
 
-    ```text
+    ```shell
     groupadd kaegroup
     chown :kaegroup /dev/hisi_*
     chmod 660 /dev/hisi_*
-    usermod -aG kaegroup *KAE_user_name*
+    usermod -aG kaegroup KAE_user_name
     ```
 
-2. Query the permissions on devices under **/dev**.
+2. Query the permissions on devices under `/dev`.
 
     ```shell
     ll | grep hisi
     ```
 
-    ![](figures/en-us_image_0000002515116464.png)
+    ![Query result](figures/en-us_image_0000002515116464.png)
 
 3. Run the performance test command again.
 
@@ -1185,21 +1114,21 @@ If KAE is installed by the **root** user and the service is executed by a common
     ./kaezip_perf -m 8 -l 10240 -n 1000
     ```
 
-    ![](figures/en-us_image_0000002515276390.png)
+    ![Performance test result](figures/en-us_image_0000002515276390.png)
 
 ### Dynamic Libraries Not Found When Checking Whether Accelerators of the zlib Library Take Effect
 
-**Symptom<a name="en-us_topic_0000002270146217_en-us_topic_0000001925948013_en-us_topic_0000001742708945_section13982317239"></a>**
+**Symptom<a name="zh-cn_topic_0000002270146217_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section13982317239"></a>**
 
-After KAE is installed using the source code, when you run the **ldd /usr/local/kaezip/lib/libz.so.1.2.11** command to check whether the zlib acceleration library is linked to the dynamic library, an error message is displayed, indicating that libraries such as **libkaezip.so** and **libwd.so.2** are not found.
+After KAE is installed using the source code, when you run the `ldd /usr/local/kaezip/lib/libz.so.1.2.11` command to check whether the zlib acceleration library is linked to the dynamic library, an error message is displayed, indicating that libraries such as `libkaezip.so` and `libwd.so.2` are not found.
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000002270146217_en-us_topic_0000001925948013_en-us_topic_0000001742708945_section31242048897"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000002270146217_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
 None
 
-**Conclusion and Solution<a name="en-us_topic_0000002270146217_en-us_topic_0000001925948013_section1511044274711"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000002270146217_zh-cn_topic_0000001925948013_section1511044274711"></a>**
 
-1. Modify the **ld.so.conf** file.
+1. Modify the `ld.so.conf` file.
 
     ```shell
     vi /etc/ld.so.conf
@@ -1207,7 +1136,7 @@ None
 
 2. Add the following content to the end of the file:
 
-    ```text
+    ```shell
     /usr/local/lib
     /usr/local/kaezip/lib
     ```
@@ -1222,48 +1151,50 @@ None
 
 ### "gzip header append\_info\_sz is 0" Displayed When KAEzip Is Used for Decompression in BiSheng JDK
 
-**Symptom<a name="en-us_topic_0000002270146249_en-us_topic_0000001925948013_en-us_topic_0000001742708945_section13982317239"></a>**
+**Symptom<a name="zh-cn_topic_0000002270146249_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section13982317239"></a>**
 
 Scenario: The KAEzip feature is used to decompress the file generated after a zero-byte array is compressed in BiSheng JDK.
 
 Prerequisites: BiSheng JDK 8u422 or later and KAE earlier than 2.0.3 have been deployed in the environment.
 
-Procedure: Compress a zero-byte array by following the instructions in the *KAEzip User Guide*, and run the **java -DGZIP\_USE\_KAE=true** *test_file* command to decompress the compressed file. The message "gzip header append\_info\_sz is 0" is displayed, as shown in the following figure.
+Procedure: Compress a zero-byte array by following the instructions in [KAEzip User Guide](https://atomgit.com/openeuler/bishengjdk-8/wiki/KAE_ZIP_%E7%94%A8%E6%88%B7%E4%BD%BF%E7%94%A8%E6%8C%87%E5%AF%BC.md), and run the `java -DGZIP_USE_KAE=true test_file` command to decompress the compressed file. The message "gzip header append\_info\_sz is 0" is displayed, as shown in the following figure.
 
-![](figures/1_en-us_image_0000002126661525.png)
+![Message](figures/1_en-us_image_0000002126661525.png)
 
-**Key Process and Cause Analysis<a name="en-us_topic_0000002270146249_en-us_topic_0000001925948013_en-us_topic_0000001742708945_section31242048897"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000002270146249_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
 The format of the file compressed by KAEzip is different from that of the Gzip file. As a result, the file cannot be correctly decompressed.
 
-**Conclusion and Solution<a name="en-ustopic_0000002270146249_en-us_topic_0000001925948013_section1511044274711"></a>**
+**Conclusion and Solution<a name="zh-cn_topic_0000002270146249_zh-cn_topic_0000001925948013_section1511044274711"></a>**
 
-This issue has been resolved in the latest KAE version. Obtain the latest version from the following link, install it, and execute the test case again.
+This issue has been resolved in the latest KAE version. Obtain the latest version, install it, and execute the test case again.
 
-Obtain the latest KAE version from [here](https://gitcode.com/boostkit/KAE).
+Obtain the latest KAE version from [The download link for the latest version of KAE](https://gitcode.com/boostkit/KAE).
 
 ### KAEGzip's Processing Logic on the Length Field at the Tail of a File
 
-**Symptom<a name="en-us_topic_0000002235067006_en-us_topic_0000001925948013_en-us_topic_0000001742708945_section13982317239"></a>**
+**Symptom<a name="zh-cn_topic_0000002235067006_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section13982317239"></a>**
 
-After the length field at the tail of a Gzip file is tampered with, the Gzip tool reports an error. However, KAEGzip can decompress the file correctly.
+After the length field at the tail of a Gzip file is tampered with, the Gzip tool reports an error. However, KAEGzip can decompress the file normally, which differs from the behavior Gzip.
 
 ![](figures/en-us_image_0000002515116456.png)
 
-For the **test.gz** file, the length field at its tail is changed from **05 00 00 00** to **02 00 00 00**.
+For the `test.gz` file, the length field at its tail is changed from **05 00 00 00** to **02 00 00 00**.
 
 ![](figures/en-us_image_0000002515276382.png)
 
 The Gzip tool reports an error due to this change. On the contrary, KAEGzip decompresses the correct original data that complies with standards.
 
-**Cause Analysis and Description<a name="en-us_topic_0000002235067006_en-us_topic_0000001925948013_en-us_topic_0000001742708945_section31242048897"></a>**
+**Key Process and Cause Analysis<a name="zh-cn_topic_0000002235067006_zh-cn_topic_0000001925948013_zh-cn_topic_0000001742708945_section31242048897"></a>**
 
-The Gzip tool verifies the length field during decompression. However, the current hardware and driver cannot implement this function. KAEGzip uses different processing logic. For intact, core data segments that comply with standards, KAEGzip decompresses the correct original data.
+The Gzip tool verifies the length field during decompression. However, the current hardware and driver do not implement this verification. Therefore, KAEGzip may still decompress files whose data is intact but only the length field at the tail is incorrect.
 
-### Abnormal Scenarios of Using KAEZlib Block Decompression APIs
+**Conclusion and Solution**
 
-The KAEZlib module provides some compression and decompression APIs compatible with the open-source zlib library, including the deflate and inflate APIs for stream processing and the compress and uncompress APIs for block processing.
+To verify the length field at the tail, use the system Gzip to run `gzip -t test.gz`. If a length error is reported, check the source file and obtain the complete compressed package again.
 
-When the uncompress API is called, the capacity of the destination buffer must be passed as a parameter. This means that the caller must ensure that the capacity of the destination buffer is greater than the amount of decompressed data. If the capacity of the destination buffer is insufficient, the decompression operation may trigger undefined behavior, causing unpredictable program running results.
+## Change History
 
-Therefore, if the size of the original data is unknown, you are advised to use the stream decompression mode (inflate). If the block decompression API (uncompress) must be used, you must ensure a sufficient buffer capacity.
+|Version|Date|Description|
+|---|---|---|
+|01|2026-12-30|This is the first official release.|
