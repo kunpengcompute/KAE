@@ -573,7 +573,7 @@ The accelerator device complies with the PCIe specifications. It is presented as
 
 ### Calling KAE in Java
 
-To call KAE in Java, use the KAE Provider feature of the BiSheng JDK. For details, see [BiSheng JDK 8 KAE Provider User Guide](https://atomgit.com/openeuler/bishengjdk-8/wiki/KAE_Provider%E7%94%A8%E6%88%B7%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.md) or [BiSheng JDK 11 KAE Provider User Guide](https://atomgit.com/openeuler/bishengjdk-11/wiki/%E4%B8%AD%E6%96%87%E6%96%87%E6%A1%A3%2FKAE_Provider%E7%94%A8%E6%88%B7%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.md).
+To call KAE in Java, use the KAE Provider feature of the BiSheng JDK. For details, see [BiSheng JDK 8 KAE Provider User Guide](https://atomgit.com/openeuler/bishengjdk-8/wiki/KAE_Provider%E7%94%A8%E6%88%B7%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.md) or [BiSheng JDK 11 KAE Provider User Guide](https://gitcode.com/openeuler/bishengjdk-11/wiki/KAE_Provider%E7%94%A8%E6%88%B7%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.md).
 
 ## Change History
 
