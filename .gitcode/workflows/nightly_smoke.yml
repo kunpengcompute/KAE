@@ -73,6 +73,6 @@ jobs:
             # --upload-results
       - name: upload report
         if: ${{ always() }}
-        uses: openlibing/test-action/upload-reports@v2.0.0
+        uses: openlibing/test-action/upload-reports@v1.0.16
         with:
           files: ci_reports/test_result.xml
