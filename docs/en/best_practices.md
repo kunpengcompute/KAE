@@ -1,18 +1,20 @@
 # Best Practices
 
-## Introduction
+<!-- md-trans-meta sourceCommit=a605eefa7ae8324ca3c8f51157d05609b9076f14 translatedAt=2026-12-22T08:58:34.403Z pushedAt=2026-12-23T01:07:09.483Z -->
 
-This document provides examples of using the encryption, decryption, and compression modules of the Kunpeng Accelerator Engine (KAE) to help you use KAE in specific scenarios.
+This document provides examples of using the encryption/decryption and compression modules of the Kunpeng Accelerator Engine (KAE), as well as some usage examples, to help you correctly and quickly call KAE in specific scenarios.
 
-The restrictions on some algorithms are as follows:
+## Constraints
+
+The restrictions on some KAE algorithms during use are as follows:
 
 - If you have not purchased a KAE license, do not use KAE to call the algorithms. Otherwise, the performance of the OpenSSL encryption algorithm may be affected.
-- The SM4-XTS mode can be used only in kernel mode. For details, see [Using KAE to Improve SM4-XTS Algorithm Performance](#using-kae-to-improve-sm4-xts-algorithm-performance).
+- The Engine enables SM3 and SM4 by default. You can disable them separately in the [Engine configuration file](./user_guide.md#calling-the-kae-encryption-and-decryption-library-using-the-openssltongsuo-configuration-file-opensslcnf).
+- The SM4-XTS mode can be used only in kernel space. For details, see [Using KAE to Improve SM4-XTS Algorithm Performance](#using-kae-to-improve-sm4-xts-algorithm-performance).
 - SM4 performs better in synchronous mode than in asynchronous mode for small packets with size smaller than 2 KB. If small packets are mostly used, the synchronous mode is recommended.
 - AES has implemented acceleration of software instruction sets on the AArch64 platform. Hardware acceleration has obvious asynchronous performance advantages over OpenSSL in the medium- or large-packet scenario (packet size: 16 KB to 256 KB). In this scenario, hardware acceleration is recommended.
 - The SM4 and AES asynchronous modes support the data size of up to 256 KB. If the data size is greater than 256 KB, the synchronous mode is used for calculation.
 - The MD5 algorithm cannot prevent collision attacks and is not applicable to security authentication, such as SSL public key authentication or digital signature.
-- The SM3 and SM4 algorithms are enabled by default. You can enable or disable the two algorithms in the **openssl.cnf** file.
 - zlib, gzip, zstd, LZ4, and Snappy algorithms can be used for compression and decompression.
 
 ## Encryption and Decryption Library
@@ -23,7 +25,7 @@ This section describes how to enable Nginx acceleration using KAE in web scenari
 
 **Environment Requirements<a name="section1880691084819"></a>**
 
-[**Table 1** Hardware requirements](#hardware-requirements) and [**Table 2** OS and software requirements](#os-and-software-requirements) list the environment requirements. You can also refer to this section to verify Nginx and OSs of other versions.
+The following tables record the test environment of the original Engine case. When verifying the Provider, build Nginx using the same OpenSSL 3.0.x as the KAE Provider.
 
 **Table 1** Hardware requirements<a id="hardware-requirements"></a>
 
@@ -44,8 +46,7 @@ This section describes how to enable Nginx acceleration using KAE in web scenari
 
 1. Install Nginx by compiling the source code and configure the HTTPS function of Nginx. For details, see [Nginx Porting Guide](https://www.hikunpeng.com/document/detail/en/kunpengwebs/ecosystemEnable/Nginx/kunpengnginx_02_0001.html).
 
-    >![](public_sys-resources/icon-note.gif) **NOTE**
-    >
+    >![note](public_sys-resources/icon-note.gif) **NOTE:**
     > The performance data varies with algorithm suites. You can choose an algorithm suite based on your requirements. If an algorithm in the algorithm suite is not supported by KAE, the OpenSSL software computing API is called.
 
 2. Install and verify httpress by compiling the source code. For details, see [httpress Test Guide](https://www.hikunpeng.com/document/detail/en/kunpengwebs/testguide/tstg/kunpenghttpress_06_0001.html).
@@ -65,7 +66,7 @@ This section describes how to enable Nginx acceleration using KAE in web scenari
     ./httpress -n 500000 -c 100 -t 100 https://127.0.0.1:20000/index.html
     ```
 
-    ![](figures/en-us_image_0000002546836243.png)
+    ![note](figures/en-us_image_0000002546836243.png)
 
 **Using Hardware Computing to Test Nginx Performance<a name="section183186437221"></a>**
 
@@ -77,8 +78,7 @@ This section describes how to enable Nginx acceleration using KAE in web scenari
     ps -ef | grep nginx
     ```
 
-3. Ensure that OpenSSL can call the configuration file using **OPENSSL\_CONF** and identify KAE. For details, see section "Calling the KAE Encryption and Decryption Library Using the OpenSSL/Tongsuo Configuration File openssl.cnf" in the [User Guide](./user_guide.md#calling-the-kae-encryption-and-decryption-library-using-the-openssltongsuo-configuration-file-opensslcnf).
-
+3. Select the [Engine configuration](./user_guide.md#calling-the-kae-encryption-and-decryption-library-using-the-openssltongsuo-configuration-file-opensslcnf) or [Provider configuration](./user_guide.md#loading-the-provider-using-a-configuration-file) according to the OpenSSL interface used by Nginx. Ensure that Nginx can read the selected configuration file when it starts.
 4. Start Nginx.
 
     ```shell
@@ -92,26 +92,26 @@ This section describes how to enable Nginx acceleration using KAE in web scenari
     ./httpress -n 500000 -c 100 -t 100 https://127.0.0.1:20000/index.html
     ```
 
-    ![](figures/en-us_image_0000002546836241.png)
+    ![Performance results with KAE](figures/en-us_image_0000002546836241.png)
 
-    During the test, open a new terminal window and run the **cat /sys/class/uacce/hisi\_hpre-\*/attrs/available\_instances** command. The command output changes from 256 to 255, indicating that a hardware queue has been consumed. After the test is complete, the value is restored to 256. This indicates that KAE works.
+    When testing RSA, run `watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances` in another terminal. If the number of available queues drops from 256 to 255, one queue is in use.
 
     If KAE works, that is, hardware computing is enabled, but the performance does not improve significantly and the value of **available\_instances** does not change, check whether the preceding steps are properly performed. If Nginx and KAE are normal, the **OPENSSL\_CONF** configuration file or its permissions may be incorrect. If the problem persists, submit an issue in the KAE repository.
 
 **Data Comparison<a name="section1632969175612"></a>**
 
-According to the preceding test results, the software computing performance is 6,939 requests per second, and the hardware computing performance is 12,262 requests per second. After KAE acceleration is used, the performance is significantly improved.
+This example uses the Engine, with a software throughput of 6,939 rps and a hardware throughput of 12,262 rps. When testing the Provider, keep the number of requests, concurrency, and algorithm suite consistent, and record the results separately.
 
->![](public_sys-resources/icon-note.gif) **NOTE**
+>![note](public_sys-resources/icon-note.gif) **NOTE**
 >
 >- The performance data varies with algorithm suites. The test result of the algorithm suite you use may be different.
->- If you run the **openssl req -new -x509** command to generate a certificate, configure **openssl.cnf** by referring to Method 2 described in [Certificates Fail to Be Generated After Running openssl req -new -x509](./faq.md#en-us_topic_0000001217022681_section3941254).
+>- If you run the `openssl req -new -x509` command to generate a certificate, retain the original request parameters. See the [certificate generation issue](./faq.md#failed-to-generate-a-certificate-using-the-openssl-req--new--x509-command).
 
 ### Using KAE to Improve SM4-XTS Algorithm Performance
 
-KAE supports the XTS mode of the symmetric encryption algorithm SM4 to improve algorithm performance. This mode can be used only in kernel mode through transparent partition/drive encryption based on dm-crypt.
+KAE supports the XTS mode of the symmetric encryption algorithm SM4 to improve algorithm performance. This mode can be used only in kernel space through transparent partition/drive encryption based on dm-crypt.
 
-KAE 2.0 under kernel 4.19 supports user mode only, and does not support kernel-mode interfaces such as encryption/decryption and compression/decompression interfaces in the Linux kernel crypto API, dm-crypt, and SM4-XTS. Therefore, this section does not apply to the user-mode support range of KAE 2.0 under kernel 4.19.
+KAE 2.0 under kernel 4.19 supports userspace only, and does not support kernel-space interfaces such as encryption/decryption and compression/decompression interfaces in the Linux kernel crypto API, dm-crypt, and SM4-XTS. Therefore, this section does not apply to the userspace support range of KAE 2.0 under kernel 4.19.
 
 dm-crypt is presented as a target device of the device mapper. After being mapped and mounted, dm-crypt can be used as a transparent encrypted partition or drive.
 
@@ -153,15 +153,15 @@ An operation on an encryption drive occupies 24 queues. Currently, the accelerat
     dd if=/dev/random of=/home/EncryptKeyFile bs=4k count=1
     ```
 
-    The command output is displayed as follows:
+    The command output is as follows:
 
-    ```text
+    ```output
     1+0 records in
     1+0 records out
     4096 bytes (4.1 kB, 4.0 KiB) copied, 7.635e-05 s, 23.6 MB/s
     ```
 
-2. <a name="li123563427301"></a>Encrypt the partition or disk.
+2. <a name="li123563427301"></a>Encrypt the partition or drive.
 
     ```shell
     cryptsetup --batch-mode --cipher sm4-xts-plain64 --key-size 256 --hash sha256 --sector-size=4096 --type=luks2 --key-file /home/EncryptKeyFile luksFormat /dev/sdb
@@ -199,9 +199,9 @@ An operation on an encryption drive occupies 24 queues. Currently, the accelerat
     mkfs.xfs /dev/mapper/sx_disk
     ```
 
-    The command output is displayed as follows:
+    The command output is as follows:
 
-    ```text
+    ```output
     meta-data=/dev/mapper/sx_disk    isize=512    agcount=16, agsize=4562368 blks
              =                       sectsz=512   attr=2, projid32bit=1
              =                       crc=1        finobt=1, sparse=0, rmapbt=0, reflink=0
@@ -226,9 +226,9 @@ An operation on an encryption drive occupies 24 queues. Currently, the accelerat
     df -h
     ```
 
-    The command output is displayed as follows:
+    The command output is as follows:
 
-    ```text
+    ```output
     Filesystem              Size  Used Avail Use% Mounted on
     devtmpfs                 63G     0   63G   0% /dev
     tmpfs                    63G     0   63G   0% /dev/shm
@@ -254,9 +254,9 @@ An operation on an encryption drive occupies 24 queues. Currently, the accelerat
     lsblk
     ```
 
-    The command output is displayed as follows:
+    The command output is as follows:
 
-    ```text
+    ```output
     NAME           MAJ:MIN RM   SIZE RO TYPE  MOUNTPOINT
     loop0            7:0    0   5.5G  1 loop  /os_lhl
     sda              8:0    0   2.2T  0 disk
@@ -276,7 +276,7 @@ An operation on an encryption drive occupies 24 queues. Currently, the accelerat
 
     The command output is as follows:
 
-    ```text
+    ```output
     /dev/mapper/sx_disk is active and is in use.
       type:    LUKS1
       cipher:  sm4-xts-plain64
@@ -295,8 +295,7 @@ An operation on an encryption drive occupies 24 queues. Currently, the accelerat
 
 1. Unmount the partition or drive from the mounting directory.
 
-    >![](public_sys-resources/icon-note.gif) **NOTE**
-    >
+    >![note](public_sys-resources/icon-note.gif) **NOTE:**
     >Before running this command, you must exit the directory.
     >If multiple partitions or drives are mounted, you need to run this command multiple times.
 
@@ -310,9 +309,9 @@ An operation on an encryption drive occupies 24 queues. Currently, the accelerat
     lsblk
     ```
 
-    The command output is displayed as follows:
+    The command output is as follows:
 
-    ```text
+    ```output
     NAME           MAJ:MIN RM   SIZE RO TYPE  MOUNTPOINT
     loop0            7:0    0   5.5G  1 loop  /os_lhl
     sda              8:0    0   2.2T  0 disk
@@ -338,7 +337,7 @@ An operation on an encryption drive occupies 24 queues. Currently, the accelerat
 
     The command output is as follows:
 
-    ```text
+    ```output
     total 0
     crw---- 1 root root 10, 236 Jul 31 22:27 control
     lrwxrwxrwx 1 root root       7 Jul 31 22:27 vg_os-root -> ../dm-1
@@ -367,7 +366,7 @@ For details, see:
 
 RocksDB uses zstd as the compression algorithm during data compaction, and KAEZstd can be used to accelerate the compression. The section provides use cases and methods of calling the KAEZstd compression library in RocksDB.
 
-For details, see [RocksDB Performance Optimization Installation Guide](https://www.hikunpeng.com/document/detail/en/boostsds/rocksdbperfopt/docs/en/installation_guide.md) .
+For details, see [RocksDB Performance Optimization Installation Guide](https://www.hikunpeng.com/document/detail/en/boostsds/rocksdbperfopt/docs/en/installation_guide.md).
 
 ### Calling the KAEZstd Compression Library in MySQL
 
@@ -379,7 +378,7 @@ For details, see [MySQL KAEZstd Page Compression and Decompression Optimization 
 
 Enabling the KAELz4 compression library can improve Kafka performance when Kafka uses the LZ4 compression format. The section provides use cases and methods of enabling the KAELz4 compression library for Kafka.
 
-For details, see [Enabling the LZ4 Compression Algorithm for Kafka](https://www.hikunpeng.com/document/detail/en/kunpengbds/ecosystemEnable/Kafka/kunpengkafkahdp_05_0019.html) in the Kafka Tuning Guide.
+For details, see [Enabling the LZ4 Compression Algorithm for Kafka](https://www.hikunpeng.com/document/detail/en/kunpengbds/ecosystemEnable/Kafka/kunpengkafkahdp_05_0019.html) in the *Kafka Tuning Guide*.
 
 ## General Purposes
 
@@ -387,7 +386,7 @@ For details, see [Enabling the LZ4 Compression Algorithm for Kafka](https://www.
 
 KAE can be used on a kernel-based virtual machine (KVM). Before using KAE, ensure that VMs have been created on the host OS, KAE has been installed, and related configurations have been completed on the host OS.
 
-The accelerator device complies with the Peripheral Component Interconnect express (PCIe) specifications, is presented as a PCIe device on the OS, and supports the single-root I/O virtualization (SR-IOV) capability. Each accelerator provides 1,024 queues. A Physical Function (PF) uses 256 queues by default, and the other 768 queues are reserved for Virtual Functions (VFs). Number of VF queues = \(1,024 – Number of PF queues\)/Number of VFs. The remainder queues are added to the last VF.
+The accelerator device complies with the Peripheral Component Interconnect Express (PCIe) specifications, is presented as a PCIe device on the OS, and supports the single-root I/O virtualization (SR-IOV) capability. Each accelerator provides 1,024 queues. A Physical Function (PF) uses 256 queues by default, and the other 768 queues are reserved for Virtual Functions (VFs). Number of VF queues = \(1,024 – Number of PF queues\)/Number of VFs. The remainder queues are added to the last VF.
 
 The PF cannot be directly passed through to VMs. Instead, it needs to be virtualized into multiple VFs for VMs.
 
@@ -399,7 +398,7 @@ The PF cannot be directly passed through to VMs. Instead, it needs to be virtual
     ls -al /sys/class/uacce
     ```
 
-    ![](figures/en-us_image_0000002515276330.jpg)
+    ![Accelerators installed in host OS and their BDF numbers](figures/en-us_image_0000002515276330.jpg)
 
 2. Configure accelerator VF settings. For example, virtualize three VFs from each hisi\_sec device, corresponding to hisi\_sec - 8 to hisi\_sec - 13.
 
@@ -408,7 +407,7 @@ The PF cannot be directly passed through to VMs. Instead, it needs to be virtual
     echo 3 > /sys/devices/pci0000:b4/0000:b4:01.0/0000:b6:00.0/sriov_numvfs
     ```
 
-    ![](figures/en-us_image_0000002515116398.jpg)
+    ![VF results](figures/en-us_image_0000002515116398.jpg)
 
 **Configuring Accelerator Settings on the VM<a name="section76221320165215"></a>**
 
@@ -461,9 +460,8 @@ The PF cannot be directly passed through to VMs. Instead, it needs to be virtual
         </hostdev>
         ```
 
-    >![](public_sys-resources/icon-note.gif) **NOTE**
-    >
-    >- In this section, the VF configured for the VM is virtualized by **hisi\_sec-8**, whose BDF number is **hisi\_sec-8 -\> ../../devices/pci0000:74/0000:74:01.0/0000:76:00.1/uacce/hisi\_sec-8**. The data configured in the VM XML file comes from **76:00.1** in the BDF number. **76** indicates the bus, **00** indicates the slot, and **1** indicates the function. Since the data is hexadecimal, **0x** must be added.
+    >![note](public_sys-resources/icon-note.gif) **NOTE:**
+    >- In this section, the VF configured for the VM is **hisi\_sec-8**, whose BDF number is **hisi\_sec-8 -\> ../../devices/pci0000:74/0000:74:01.0/0000:76:00.1/uacce/hisi\_sec-8**. The data configured in the VM XML file comes from **76:00.1** in the BDF number. **76** indicates the bus, **00** indicates the slot, and **1** indicates the function. Since the data is hexadecimal, **0x** must be added.
     >- In this section, only the SEC device is virtualized and configured. Therefore, after the VM is installed, only this device is available. If the VM requires a ZIP or HPRE device, add the required device by referring to the method of configuring the SEC device.
     >- A hisi\_sec device with the SBDF number of 0000:7x:xx.x corresponds to a device on CPU 0. The value starting with 0000:bx:xx.x corresponds to a device on CPU 1.
     >- To ensure stable performance, you are advised to select the core of the corresponding CPU for the VM and select the VF virtualized by the corresponding accelerator.
@@ -475,11 +473,11 @@ The PF cannot be directly passed through to VMs. Instead, it needs to be virtual
     virsh start vm1
     ```
 
-    >![](public_sys-resources/icon-note.gif) **NOTE**
+    >![note](public_sys-resources/icon-note.gif) **NOTE**
     >
     >If the VM fails to be started and the message "Unknown PCI header type '127'" is displayed, unbind the mounted VFs and restart the VM.
     >
-    >![](figures/en-us_image_0000002546796253.jpg)
+    >![VM startup failure](figures/en-us_image_0000002546796253.jpg)
     >
     >```shell
     >echo 0000:76:00.1 > /sys/bus/pci/drivers/hisi_sec/unbind
@@ -499,7 +497,7 @@ The PF cannot be directly passed through to VMs. Instead, it needs to be virtual
 
     If the following information is displayed, the VF is detected on the VM.
 
-    ```text
+    ```output
     hisi_sec-0
     ```
 
@@ -523,8 +521,7 @@ The PF cannot be directly passed through to VMs. Instead, it needs to be virtual
 
     If a hisi_hpre or hisi_zip device is mounted in the VM, replace `hisi_sec-0` in the commands with the actual device name detected in the VM.
 
-    >![](public_sys-resources/icon-note.gif) **NOTE**
-    >
+    >![note](public_sys-resources/icon-note.gif) **NOTE:**
     >- This feature is used to view the hardware fault isolation status of the PF device on the host OS via the VF inside the VM.
     >- The `isolate` attribute of a VF device indicates the current hardware fault isolation status, and `isolate_strategy` indicates the hardware fault isolation threshold synchronized from the PF to the VF.
 
@@ -542,7 +539,7 @@ The accelerator device complies with the PCIe specifications. It is presented as
     ls -al /sys/class/uacce
     ```
 
-    ![](figures/en-us_image_0000002515116396.jpg)
+    ![Accelerators installed in host OS and their BDF numbers](figures/en-us_image_0000002515116396.jpg)
 
 2. Configure accelerator VF settings. For example, virtualize three VFs from each hisi\_sec device, corresponding to hisi\_sec - 8 to hisi\_sec - 13.
 
@@ -551,7 +548,7 @@ The accelerator device complies with the PCIe specifications. It is presented as
     echo 3 > /sys/devices/pci0000:b4/0000:b4:01.0/0000:b6:00.0/sriov_numvfs
     ```
 
-    ![](figures/en-us_image_0000002515276328.jpg)
+    ![VF results](figures/en-us_image_0000002515276328.jpg)
 
 3. Start the Docker container and allocate an accelerator VF to the container.
 
@@ -559,9 +556,9 @@ The accelerator device complies with the PCIe specifications. It is presented as
     docker run -it -v /usr/:/usr/ --device=/dev/hisi_sec-8:/dev/hisi_sec-2:rwm -m 8192m --cpuset-cpus="4-7"  90b5058926a2  /bin/bash
     ```
 
-    ![](figures/en-us_image_0000002546796255.jpg)
+    ![Docker container startup and VF assignment results](figures/en-us_image_0000002546796255.jpg)
 
-    **Table 1** Startup parameters<a id="startup-parameters "></a>
+    **Table 1** Startup parameters<a id="startup-parameters"></a>
 
    |Parameter|Description|
    |--|--|
@@ -576,4 +573,10 @@ The accelerator device complies with the PCIe specifications. It is presented as
 
 ### Calling KAE in Java
 
-To call KAE in Java, use the KAE Provider feature of the BiSheng JDK. For details, see the *KAE Provider User Guide (BiSheng JDK 8)* or *KAE Provider User Guide (BiSheng JDK 11)*.
+To call KAE in Java, use the KAE Provider feature of the BiSheng JDK. For details, see [BiSheng JDK 8 KAE Provider User Guide](https://atomgit.com/openeuler/bishengjdk-8/wiki/KAE_Provider%E7%94%A8%E6%88%B7%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.md) or [BiSheng JDK 11 KAE Provider User Guide](https://gitcode.com/openeuler/bishengjdk-11/wiki/KAE_Provider%E7%94%A8%E6%88%B7%E4%BD%BF%E7%94%A8%E6%89%8B%E5%86%8C.md).
+
+## Change History
+
+|Version|Date|Description|
+|---|---|---|
+|01|2026-12-30| This is the first official release.|

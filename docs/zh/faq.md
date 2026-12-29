@@ -104,7 +104,7 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 
 **回答<a name="section1016841975912"></a>**
 
-- 请从[Kunpeng/KAE](https://gitcode.com/boostkit/KAE/tree/kae2)下载当前维护版本KAE2.0软件包。
+- 请从[Kunpeng/KAE](https://gitcode.com/boostkit/KAE/tree/kae2)下载当前维护版本KAE 2.0软件包。
 - KAE1.0为历史版本，不再维护更新。历史版本软件包如需获取，请通过[Release](https://gitcode.com/boostkit/KAE/releases)或历史分支查找。
 
 ### 如何安装和升级鲲鹏加速引擎？
@@ -116,16 +116,6 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 **回答<a name="section8247142112"></a>**
 
 请参见《[安装指南](./installation_guide.md)》。
-
-### 如何获取鲲鹏加速引擎性能数据？
-
-**问题<a name="section18596175620576"></a>**
-
-能否提供鲲鹏加速引擎的性能数据？
-
-**回答<a name="section118369312588"></a>**
-
-鲲鹏加速器引擎的性能数据经过内部决策不能对外发布，只做内部参考。如果是公司内部门，请说明获取加速器性能数据的目的，我们会根据需要提供部分性能数据和对应的测试方法。
 
 ### 如何知道自己写的程序有没有调用到鲲鹏加速引擎？
 
@@ -1103,7 +1093,7 @@ ll | grep hisi
 
 1. 创建kaegroup用户组，将设备文件添加到该用户组，更改设备文件权限，并让需要使用KAE的用户加入该组。
 
-    ```text
+    ```shell
     groupadd kaegroup
     chown :kaegroup /dev/hisi_*
     chmod 660 /dev/hisi_*
