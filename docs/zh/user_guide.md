@@ -6,7 +6,9 @@
 
 `kae2`分支同时提供Engine和Provider。使用`ENGINE_by_id`的应用可保留现有接口。使用OpenSSL 3.0.x的Provider接口时，可以通过EVP获取算法。下面两组示例分别配置，请根据应用选择一种。为便于验证，测速时请避免在同一份配置中同时启用两种接口。
 
-### 在命令行加载Engine
+### Engine
+
+#### 在命令行加载Engine
 
 以下以OpenSSL 3.0.x为例。使用OpenSSL 1.1.1x时，将目录改为`/usr/local/lib/engines-1.1`。
 
@@ -16,7 +18,7 @@ openssl engine -t -c kae
 openssl speed -engine kae rsa2048
 ```
 
-### 通过`ENGINE_by_id`函数调用KAE加解密库
+#### 通过`ENGINE_by_id`函数调用KAE加解密库
 
 以下示例获取Engine句柄并为RSA对象指定KAE。请先设置`OPENSSL_ENGINES`。Engine代码适用于OpenSSL 1.1.1x和保留Engine接口的OpenSSL 3.0.x。
 
@@ -48,7 +50,7 @@ int main(void)
 
 若要在初始化时为特定算法指定默认Engine，可调用`ENGINE_set_default_RSA`、`ENGINE_set_default_DH`、`ENGINE_set_default_ciphers`或`ENGINE_set_default_digests`。也可使用`ENGINE_set_default`指定多种算法。
 
-### 通过OpenSSL/Tongsuo配置文件openssl.cnf调用KAE加解密库
+#### 通过OpenSSL/Tongsuo配置文件openssl.cnf调用KAE加解密库
 
 将以下Engine配置合入应用使用的`openssl.cnf`。已存在`openssl_conf`时，在它指向的初始化节中添加`engines`。按实际版本修改`dynamic_path`，OpenSSL 1.1.1x使用`/usr/local/lib/engines-1.1/kae.so`，Tongsuo使用`/usr/local/tongsuo/lib/engines-3.0/kae.so`。
 
@@ -80,7 +82,9 @@ export OPENSSL_CONF=/home/app/openssl.cnf
 openssl engine -t kae
 ```
 
-### 在命令行加载Provider
+### Provider
+
+#### 在命令行加载Provider
 
 使用OpenSSL 3.0.x时，将`OPENSSL_MODULES`指向`kae_provider.so`所在目录，通过`-provider kae_provider`加载模块。
 
@@ -92,7 +96,7 @@ openssl speed -provider kae_provider rsa2048
 
 输出中的`@ kae_provider`表示算法由KAE发布。运行性能测试时，可以用硬件队列的变化确认硬件是否参与计算。具体方法见[安装后测试](./installation_guide.md#安装后测试)。
 
-### 在应用中加载Provider
+#### 在应用中加载Provider
 
 使用OpenSSL 3.0的EVP接口。以下示例在默认库上下文加载KAE，并显式获取KAE提供的AES-256-CBC实现。请先设置`OPENSSL_MODULES`。KAE会加载`default` Provider，并优先选用KAE实现。只需要OpenSSL软件实现时，可在fetch时指定属性`provider=default`。
 
@@ -119,7 +123,7 @@ int main(void)
 
 应用使用独立`OSSL_LIB_CTX`时，在该上下文中加载`default`和`kae_provider`，并按需将属性`?provider=kae_provider`传给EVP fetch接口。
 
-### 通过配置文件加载Provider
+#### 通过配置文件加载Provider
 
 若要在应用启动时自动加载KAE Provider，请将以下配置加入应用使用的`openssl.cnf`。如果文件中已有对应的初始化、Provider或算法属性配置节，将配置项合并到已有的配置节。
 
@@ -196,7 +200,7 @@ KAE支持使用BoringSSL调用，但BoringSSL的Engine机制不能通过设置�
     drwxr-xr-x. 2 root root 4096 Apr  8 09:14 lib64
     ```
 
-#### 方案一：用户在业务代码中调用接口
+##### 方案一：用户在业务代码中调用接口
 
 **方案原理**
 
@@ -255,7 +259,7 @@ RSA私钥加密、私钥解密的接口兼容性如下：
     ./kaedemo
     ```
 
-#### 方案二：修改BoringSSL源码，合入相关补丁
+##### 方案二：修改BoringSSL源码，合入相关补丁
 
 **方案原理**
 
@@ -717,4 +721,4 @@ polling模式下需要由用户线程主动调用相关接口回收压缩数据�
 
 |文档版本|发布日期|修改说明|
 |---|---|---|
-|01|2026-12-30| 第一次正式发布。|
+|01|2026-12-30|第一次正式发布。|

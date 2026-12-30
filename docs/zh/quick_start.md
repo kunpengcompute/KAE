@@ -7,18 +7,15 @@ status:"stable"
   
 # 快速入门
 
-本文档以AES-256-CBC和RSA-2048为例，指导用户使用`openssl speed`验证SEC和HPRE加速。
+本文档指导用户快速上手使用基于OpenSSL的KAE加解密库和KAEZlib压缩库。
 
-## 选择加解密接口
+## 特性简介
 
-下载本仓库的`kae2`分支后，按应用使用的OpenSSL接口选择Engine或Provider。
+KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器提供的硬件加速解决方案，包含了KAE加解密和KAE解压缩。KAE加解密用于加速SSL（Secure Sockets Layer）/TLS（Transport Layer Security）应用，KAE解压缩用于加速数据压缩、解压缩，可以显著降低处理器消耗，提高处理器效率。此外，加速引擎对应用层屏蔽了其内部实现细节，用户通过OpenSSL、Tongsuo、BoringSSL、Zlib等标准接口即可实现快速迁移现有业务，为分布式存储、Web服务、数据库等场景提供高性能、低成本的加速方案，助力企业提升业务效率、降低成本并保障安全合规。
 
-|应用使用的接口|OpenSSL版本|源码目录|加载的动态库|
-|---|---|---|---|
-|Engine，例如`ENGINE_by_id("kae")`|1.1.1x、3.0.x|`KAEOpensslEngine`|`kae.so`|
-|Provider，例如`OSSL_PROVIDER_load(NULL, "kae_provider")`|3.0.x|`KAEOpensslProvider`|`kae_provider.so`|
-
-两种模块可分别安装在各自的目录。已使用Engine的应用可以继续使用原有配置。通过OpenSSL 3.0.x的Provider接口调用KAE时，只需安装Provider模块。调用和配置示例见《用户指南》中的[使用KAE加解密库](./user_guide.md#使用kae加解密库)。
+![note](./public_sys-resources/icon-note.gif) **说明**
+>鲲鹏920处理器只支持KAEZlib库（提供Gzip和Zlib格式），本文只给出KAE加解密和KAEZlib的压缩库的快速入门。
+>鲲鹏920新型号处理器和鲲鹏950处理器支持更多的KAE加解密和KAE压缩库，请参考《项目介绍》的[算法支持与规格](../../README.md#算法支持与规格)选择合适的算法。
 
 ## 环境部署
 
@@ -38,6 +35,17 @@ status:"stable"
     上述版本适用于Engine。使用Provider时，回显中的版本应为OpenSSL 3.0.x。请安装与所选版本配套的开发头文件。以下示例使用系统OpenSSL。独立安装的OpenSSL请参见[设置OpenSSL环境变量](./installation_guide.md#openssl_install_path)。
 
 - 安装需要管理员权限。验证硬件加速时，当前用户还需要有权访问相应的`/dev/hisi_sec2-*`或`/dev/hisi_hpre-*`设备。
+
+## 选择加解密接口
+
+下载本仓库的`kae2`分支后，按应用使用的OpenSSL接口选择Engine或Provider。
+
+|应用使用的接口|OpenSSL版本|源码目录|加载的动态库|
+|---|---|---|---|
+|Engine，例如`ENGINE_by_id("kae")`|1.1.1x、3.0.x|`KAEOpensslEngine`|`kae.so`|
+|Provider，例如`OSSL_PROVIDER_load(NULL, "kae_provider")`|3.0.x|`KAEOpensslProvider`|`kae_provider.so`|
+
+两种模块可分别安装在各自的目录。已使用Engine的应用可以继续使用原有配置。通过OpenSSL 3.0.x的Provider接口调用KAE时，只需安装Provider模块。调用和配置示例见《用户指南》中的[使用KAE加解密库](./user_guide.md#使用kae加解密库)。
 
 ## 源码安装
 
@@ -312,4 +320,4 @@ sudo bash build.sh zlib
 
 |文档版本|发布日期|修改说明|
 |---|---|---|
-|01|2026-12-30| 第一次正式发布。|
+|01|2026-12-30|第一次正式发布。|

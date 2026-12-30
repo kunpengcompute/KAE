@@ -38,16 +38,16 @@ status:"stable"
 
 |软件包类型|适配的OS|适配的OpenSSL版本|获取方式|
 |--|--|--|--|
-|源码包|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|<ul><li>OpenSSL 1.1.1x系列</li><li>OpenSSL 3.0.x系列</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|[源码包下载链接](https://gitcode.com/boostkit/KAE)|
-|预构建RPM包|openEuler 22.03 LTS SP1/SP2/SP3/SP4|OpenSSL 1.1.1x系列|在[Release](https://gitcode.com/boostkit/KAE/releases)中选择与操作系统和内核匹配的版本。|
-|自行构建的RPM包|openEuler 22.03 LTS SP4（aarch64）|OpenSSL 1.1.1x Engine|[自行构建RPM包](#自行构建rpm包)|
-|自行构建的RPM包|openEuler 24.03（aarch64）|OpenSSL 3.0.x Engine或Provider|[自行构建RPM包](#自行构建rpm包)|
+|源码包|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|<ul><li>OpenSSL 1.1.1x系列</li><li>OpenSSL 3.0.x系列</li><li>Tongsuo 8.4.0</li><li>BoringSSL</li></ul>|[KAE源码包下载链接](https://gitcode.com/boostkit/KAE)|
+|预构建RPM包|openEuler 22.03 LTS SP1/SP2/SP3/SP4|OpenSSL 1.1.1x系列|在[KAE 发布网页](https://gitcode.com/boostkit/KAE/releases)中选择与操作系统和内核匹配的版本。|
+|自行构建的RPM包|openEuler 22.03 LTS SP4（AArch64）|OpenSSL 1.1.1x Engine|[自行构建RPM包](#自行构建rpm包)|
+|自行构建的RPM包|openEuler 24.03（AArch64）|OpenSSL 3.0.x Engine或Provider|[自行构建RPM包](#自行构建rpm包)|
 
 >![note](public_sys-resources/icon-note.gif) **说明：**
 >
 >- openEuler 22.03 LTS SP1仅支持KAE v2.0.3及以前版本。
 >- KAE2.0在4.19内核下仅支持通过UADK、OpenSSL/Tongsuo/BoringSSL、Zlib、ZSTD、LZ4、Snappy、Gzip等用户态接口使用，不支持Linux内核crypto API中的加解密及压缩/解压缩接口、dm-crypt、SM4-XTS等内核态接口。
->- 历史版本软件包请通过[Release](https://gitcode.com/boostkit/KAE/releases)获取。
+>- 历史版本软件包请通过[KAE 发布网页](https://gitcode.com/boostkit/KAE/releases)获取。
 
 **其他要求<a name="section0733155717512"></a>**
 
@@ -295,7 +295,7 @@ KAE2.0为当前维护版本，支持源码安装和RPM包安装两种方式，�
 |--|--|--|--|
 |源码安装|使用build.sh脚本进行安装。|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>openEuler 24.03 LTS SP1/SP2/SP3</li><li>EulerOS-V2.0 SP12</li><li>TencentOS 5.4</li><li>4.19内核（仅支持用户态使用）</li></ul>|优点：支持修改源码进行编译及安装。<br>缺点：操作复杂，需要做一些额外的配置。|
 |预构建RPM安装|安装与目标操作系统和内核版本匹配的预构建RPM包。|<ul><li>openEuler 22.03 LTS SP1/SP2/SP3/SP4</li><li>EulerOS-V2.0 SP12</li></ul>|优点：安装后可以直接使用，不需要做编译及安装等操作。<br>缺点：支持范围有限，仅适用于指定的操作系统。|
-|自行构建RPM安装|使用`kae2`分支源码[自行构建RPM包](#自行构建rpm包)。|以openEuler 22.03 LTS SP4和openEuler 24.03（aarch64）为例|需准备构建依赖。OpenSSL 3.0.x环境可分别安装Engine和Provider。|
+|自行构建RPM安装|使用`kae2`分支源码[自行构建RPM包](#自行构建rpm包)。|以openEuler 22.03 LTS SP4和openEuler 24.03（AArch64）为例|需准备构建依赖。OpenSSL 3.0.x环境可分别安装Engine和Provider。|
 
 ## 方式一：源码安装
 
@@ -712,12 +712,12 @@ KAE2.0源码包中包含KAEKernelDriver内核驱动、UADK框架、KAEOpensslEng
 
 `kae-driver`提供公共驱动和UADK。按应用接口安装`kae-openssl`（Engine）或`kae-provider`（Provider），压缩功能使用`kae-zip`。升级前请先[卸载旧版本](#卸载kae)。
 
-- 使用预构建包时，在[Release](https://gitcode.com/boostkit/KAE/releases)中核对发布版本、操作系统和内核。将同一版本的RPM包放在单独的目录中，直接参见[安装OpenSSL 1.1.1x Engine](#安装openssl-111x-engine)。
+- 使用预构建包时，在[KAE 发布网页](https://gitcode.com/boostkit/KAE/releases)中核对发布版本、操作系统和内核。将同一版本的RPM包放在单独的目录中，直接参见[安装OpenSSL 1.1.1x Engine](#安装openssl-111x-engine)。
 - 没有匹配的预构建包或需要Provider时，请按以下步骤自行构建。构建和安装示例均使用root账号。
 
 ### 自行构建RPM包
 
-构建脚本根据`kernel-devel`的版本选择`scripts/specFile`下的规格文件。以下以aarch64架构的openEuler为例。请在与目标机器操作系统、内核版本和OpenSSL版本一致的环境中构建。
+构建脚本根据`kernel-devel`的版本选择`scripts/specFile`下的规格文件。以下以AArch64架构的openEuler为例。请在与目标机器操作系统、内核版本和OpenSSL版本一致的环境中构建。
 
 |操作系统示例|内核版本|规格文件|加解密模块|
 |---|---|---|---|
@@ -1477,7 +1477,7 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
 
 用户安装KAELz4库后，基于“$KAE_PATH/KAELz4/open\_source/lz4-1.9.4/test”内开源压缩算法的测试脚本以及kunpeng-lzbench测试工具，测试KAELz4压缩库同步功能和性能。
 
-1. 从[Gitee](https://gitee.com/kunpeng_compute/lzbench)仓获取lzbench源码，并在源码路径下使用make命令编译生成二进制工具。
+1. 从Gitee的[lzbench](https://gitee.com/kunpeng_compute/lzbench)仓获取lzbench源码，并在源码路径下使用make命令编译生成二进制工具。
 
 2. 测试LZ4压缩库功能。
 
@@ -1656,7 +1656,7 @@ watch -n 0.1 cat /sys/class/uacce/hisi_hpre-*/available_instances
 
 用户安装KAESnappy库后，可以通过本节提供的操作步骤测试KAESnappy压缩库性能。
   
-1. 从[Gitee](https://gitee.com/kunpeng_compute/lzbench)仓获取lzbench源码，并在源码路径下使用make命令编译生成二进制工具。
+1. 从Gitee的[lzbench](https://gitee.com/kunpeng_compute/lzbench)仓获取lzbench源码，并在源码路径下使用make命令编译生成二进制工具。
 
 2. 测试性能。
     1. 进入lzbench源码路径，查看测试工具所使用的算法库。
