@@ -151,7 +151,7 @@ default_properties = ?provider=kae_provider
 
 通过`OPENSSL_CONF`为应用指定配置文件路径。已使用应用默认配置文件时，直接将内容合入该文件即可。配置中的`module`是完整路径，应用可直接用它定位模块。
 
-#### 通过BoringSSL调用KAE加解密库
+### 通过BoringSSL调用KAE加解密库
 
 KAE支持使用BoringSSL调用，但BoringSSL的Engine机制不能通过设置类似于`OPENSSL_ENGINES`的环境变量来调用KAE，因此KAE提供了相关的对外接口`ENGINE_init_kae`和`ENGINE_free_kae`。
 提供两种BoringSSL调用KAE的方案。
@@ -159,7 +159,7 @@ KAE支持使用BoringSSL调用，但BoringSSL的Engine机制不能通过设置�
 方案二：修改BoringSSL源码，合入相关补丁。
 本章节对两种方案调用前提、原理和调用示例进行详细介绍。
 
-##### 调用前提
+#### 调用前提
 
 使用BoringSSL调用KAE前需要先安装KAE，再进行BoringSSL编译，随后选择调用方案进行调用。
 

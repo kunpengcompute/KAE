@@ -105,7 +105,7 @@ License文件是一种授权文件，依据用户与华为公司签署的合同�
 **回答<a name="section1016841975912"></a>**
 
 - 请从[Kunpeng/KAE](https://gitcode.com/boostkit/KAE/tree/kae2)下载当前维护版本KAE 2.0软件包。
-- KAE1.0为历史版本，不再维护更新。历史版本软件包如需获取，请通过[Release](https://gitcode.com/boostkit/KAE/releases)或历史分支查找。
+- KAE1.0为历史版本，不再维护更新。历史版本软件包如需获取，请通过[KAE 发布网页](https://gitcode.com/boostkit/KAE/releases)或历史分支查找。
 
 ### 如何安装和升级鲲鹏加速引擎？
 
