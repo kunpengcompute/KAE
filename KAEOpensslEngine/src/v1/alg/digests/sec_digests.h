@@ -80,7 +80,12 @@ typedef struct evp_md_ctx_st EVP_MD_CTX;
 #define MAX_SEND_TRY_CNTS 50
 
 #define MIN_DIGEST_LEN 512
-#define INPUT_CACHE_SIZE (512 * 1024)
+#ifdef KAE_920LITE
+/* Avoid 920Lite POE size rejections near 16 KiB. DMA blocks stay at 512 KiB. */
+#define INPUT_CACHE_SIZE (4 * 1024)
+#else
+#define INPUT_CACHE_SIZE DIGEST_BLOCK_SIZE
+#endif
 #define SM3_LEN 32
 #define MAX_OUTLEN 64
 #define MD5_HASH_LEN  16
@@ -99,7 +104,7 @@ struct sec_digest_priv {
 	uint8_t			*last_update_buff;
 	uint8_t			*in;
 	uint8_t			*out;
-	uint32_t                d_mode; // haven't used
+	enum wcrypto_digest_mode d_mode;
 	uint32_t                d_alg;
 	uint32_t                state;
 	uint32_t                last_update_bufflen;
@@ -131,9 +136,12 @@ struct digest_threshold_table {
 void sec_digests_set_enabled(int nid, int enabled);
 int sec_engine_digests(ENGINE *e, const EVP_MD **digest, const int **nids, int nid);
 void sec_digests_free_methods(void);
-int sec_cipher_engine_ctx_poll(void *engnine_ctx);
+int sec_digest_engine_ctx_poll(void *engine_ctx);
 
 int digest_module_init(void);
 void sec_digests_cb(const void *msg, void *tag);
+#ifdef KAE_920LITE
+EVP_PKEY_METHOD *sec_get_hmac_method(void);
+#endif
 #endif
 

@@ -84,7 +84,9 @@ int check_bit_useful(const int bit)
 	switch (bit) {
 	case RSA1024BITS:
 	case RSA2048BITS:
+#ifndef KAE_920LITE
 	case RSA3072BITS:
+#endif
 	case RSA4096BITS:
 		return 1;
 	default:

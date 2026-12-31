@@ -16,7 +16,7 @@
 set -e
 # Get the directory of the current script
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-source ${SCRIPT_DIR}/scripts/buildScript/common.sh
+source "${SCRIPT_DIR}/scripts/buildScript/common.sh"
 
 function build_all_components()
 {
@@ -54,16 +54,16 @@ function clear_all_components()
 function help()
 {
     cat << EOF
-Usage: sh build.sh <command> [options]
+Usage: bash build.sh <command> [options]
 
 Description: Build and manage KAE (Kunpeng Accelerator Engine) components.
 
 Commands:
   General:
-    all                     Install all components (excluding gmssl/tongsuo/boringssl)
+    all                     Install standard Kunpeng components (excluding 920Lite/gmssl/tongsuo/boringssl)
     rpmpack                 Build RPM package (excluding gmssl/tongsuo/boringssl)
     debpack                 Build Ubuntu ARM64 packages for the running 6.8 kernel
-    cleanup                 Clean up all components
+    cleanup                 Clean up the standard Kunpeng components
 
   Driver:
     driver                  Install KAE driver
@@ -78,6 +78,9 @@ Commands:
   OpenSSL Engine:
     engine                  Install KAE OpenSSL engine
     engine clean            Uninstall KAE OpenSSL engine
+    engine_920lite          Build 920Lite kae.so and engine_smoke without installing
+                            Example: UADK_PREFIX=/opt/920lite bash build.sh engine_920lite
+    engine_920lite clean    Remove the two files in kae_output/920lite/
     engine3 <path>          Install KAE OpenSSL 3.0 engine (specify OpenSSL 3.0 install path)
     engine3 clean           Uninstall KAE OpenSSL 3.0 engine
     engine_gmssl            Install KAE GmSSL engine
@@ -101,12 +104,22 @@ Commands:
 EOF
 }
 
-main() {  
-    # Debian package builds need neither a Kunpeng CPU nor a loaded accelerator.
-    if [ "${1:-}" = "debpack" ] || [ "${1:-}" = "deb" ]; then
-        shift
-        exec bash "$SCRIPT_DIR/scripts/buildScript/build_deb.sh" "$@"
-    fi
+main() {
+    # These commands do not depend on the build host's Kunpeng CPU or kernel.
+    case "${1:-}" in
+        ""|help|-h|--help)
+            help
+            return 0
+            ;;
+        engine_920lite)
+            shift
+            exec bash "$SCRIPT_DIR/scripts/buildScript/build_engine_920lite.sh" "$@"
+            ;;
+        debpack|deb)
+            shift
+            exec bash "$SCRIPT_DIR/scripts/buildScript/build_deb.sh" "$@"
+            ;;
+    esac
     check_environment  
     build_check_OS_version
     export LD_LIBRARY_PATH=/usr/local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}

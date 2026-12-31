@@ -15,6 +15,7 @@
  */
 
 #include <openssl/bn.h>
+#include <uadk/v1/wd_bmm.h>
 #include <openssl/asn1t.h>
 #include <openssl/asn1.h>
 #include <openssl/evp.h>
@@ -73,7 +74,7 @@ static EC_KEY *hpre_sm2_get_ec_key(EVP_PKEY_CTX *ctx)
 }
 
 // 回调函数，返回值不按OPENSSL规范
-static int hpre_sm2_get_rand(char *out, size_t out_len, void *usr)
+static int hpre_ecc_get_rand(char *out, size_t out_len, void *usr)
 {
 	int count = SM2_GET_RAND_MAX_CNT;
 	BIGNUM *k;
@@ -108,7 +109,7 @@ static int hpre_sm2_get_rand(char *out, size_t out_len, void *usr)
 	if (count < 0)
 		ret = -1;
 err:
-	BN_free(k);
+	BN_clear_free(k);
 
 	return ret;
 }
@@ -134,47 +135,27 @@ static int hpre_sm2_compute_hash(const char *in, size_t in_len,
 	return ret;
 }
 
-static hpre_sm2_engine_ctx_t *wd_sm2_new_engine_ctx(KAE_QUEUE_DATA_NODE_S *q_node, hpre_sm2_priv_ctx_t *priv_ctx)
+static void hpre_ecc_cb(const void *message, void *tag);
+
+void hpre_ecc_init(hpre_ecc_engine_ctx_t *engine, KAE_QUEUE_DATA_NODE_S *node)
 {
-	hpre_sm2_engine_ctx_t *e_sm2_ctx = NULL;
+	struct wcrypto_ecc_ctx_setup *setup = &engine->setup;
 
-	e_sm2_ctx = (hpre_sm2_engine_ctx_t *)OPENSSL_malloc(sizeof(hpre_sm2_engine_ctx_t));
-	if (e_sm2_ctx == NULL) {
-		US_ERR("OPENSSL_malloc ctx failed");
-		return NULL;
-	}
-	kae_memset(e_sm2_ctx, 0, sizeof(hpre_sm2_engine_ctx_t));
-
-	// 配置setup参数
-	e_sm2_ctx->setup.br.alloc = kae_wd_alloc_blk;
-	e_sm2_ctx->setup.br.free = kae_wd_free_blk;
-	e_sm2_ctx->setup.br.iova_map = kae_dma_map;
-	e_sm2_ctx->setup.br.iova_unmap = kae_dma_unmap;
-    // e_sm2_ctx->setup.br.get_bufsize = wd_blksize;
-	e_sm2_ctx->setup.br.usr = q_node->kae_queue_mem_pool;
-
-	e_sm2_ctx->priv_ctx = priv_ctx;
-	e_sm2_ctx->qlist = q_node;
-	q_node->engine_ctx = e_sm2_ctx;
-
-	return e_sm2_ctx;
+	engine->qlist = node;
+	setup->br.alloc = kae_wd_alloc_blk;
+	setup->br.free = kae_wd_free_blk;
+	setup->br.iova_map = kae_dma_map;
+	setup->br.iova_unmap = kae_dma_unmap;
+	setup->br.get_bufsize = wd_blksize;
+	setup->br.usr = node->kae_queue_mem_pool;
+	setup->rand.cb = hpre_ecc_get_rand;
+	setup->hash.cb = hpre_sm2_compute_hash;
+	setup->hash.type = WCRYPTO_HASH_SM3;
+	setup->hash.usr = (void *)EVP_sm3();
+	setup->cb = hpre_ecc_cb;
 }
 
-static int wd_sm2_init_engine_ctx(hpre_sm2_engine_ctx_t *e_sm2_ctx)
-{
-
-	// 后续考虑放到update中？
-    e_sm2_ctx->setup.key_bits = 256;
-	// sm2算法在UADK的setup_curve_cfg函数中会填充cv信息
-    // e_sm2_ctx->setup.cv.type = WCRYPTO_CV_CFG_ID;
-    // e_sm2_ctx->setup.cv.cfg.id = WCRYPTO_BRAINPOOLP320R1;
-	e_sm2_ctx->setup.rand.cb = hpre_sm2_get_rand;
-	e_sm2_ctx->setup.hash.cb = hpre_sm2_compute_hash;
-	e_sm2_ctx->setup.hash.type = WCRYPTO_HASH_SHA256;
-	return KAE_SUCCESS;
-}
-
-void wd_sm2_put_engine_ctx(hpre_sm2_engine_ctx_t *e_hpre_sm2_ctx)
+void wd_sm2_put_engine_ctx(hpre_ecc_engine_ctx_t *e_hpre_sm2_ctx)
 {
 	if (unlikely(e_hpre_sm2_ctx == NULL)) {
 		US_WARN("sec cipher engine ctx NULL!");
@@ -192,10 +173,10 @@ void wd_sm2_put_engine_ctx(hpre_sm2_engine_ctx_t *e_hpre_sm2_ctx)
 	e_hpre_sm2_ctx = NULL;
 }
 
-hpre_sm2_engine_ctx_t *wd_sm2_get_engine_ctx(hpre_sm2_priv_ctx_t *priv_ctx)
+hpre_ecc_engine_ctx_t *wd_sm2_get_engine_ctx(hpre_sm2_priv_ctx_t *priv_ctx)
 {
 	KAE_QUEUE_DATA_NODE_S *q_node = NULL;
-	hpre_sm2_engine_ctx_t *e_hpre_sm2_ctx = NULL;
+	hpre_ecc_engine_ctx_t *e_hpre_sm2_ctx = NULL;
 
 	if (unlikely(priv_ctx == NULL)) {
 		US_ERR("sm2 cipher priv ctx NULL!");
@@ -209,9 +190,9 @@ hpre_sm2_engine_ctx_t *wd_sm2_get_engine_ctx(hpre_sm2_priv_ctx_t *priv_ctx)
 		return NULL;
 	}
 
-	e_hpre_sm2_ctx = (hpre_sm2_engine_ctx_t *)q_node->engine_ctx;
+	e_hpre_sm2_ctx = (hpre_ecc_engine_ctx_t *)q_node->engine_ctx;
 	if (e_hpre_sm2_ctx == NULL) {
-		e_hpre_sm2_ctx = wd_sm2_new_engine_ctx(q_node, priv_ctx);
+		e_hpre_sm2_ctx = calloc(1, sizeof(*e_hpre_sm2_ctx));
 		if (e_hpre_sm2_ctx == NULL) {
 			US_WARN("sec new engine ctx fail!");
 			(void)kae_put_node_to_pool(g_hpre_sm2_qnode_pool, q_node);
@@ -219,15 +200,12 @@ hpre_sm2_engine_ctx_t *wd_sm2_get_engine_ctx(hpre_sm2_priv_ctx_t *priv_ctx)
 		}
 	}
 
+	q_node->engine_ctx = e_hpre_sm2_ctx;
 	e_hpre_sm2_ctx->priv_ctx = priv_ctx;
-
-	// 初始化一次engine参数
-	if (wd_sm2_init_engine_ctx(e_hpre_sm2_ctx) == KAE_FAIL) { //todo
-		US_WARN("init engine ctx fail!");
-		OPENSSL_free(e_hpre_sm2_ctx);
-		wd_sm2_put_engine_ctx(e_hpre_sm2_ctx);
-		return NULL;
-	}
+	hpre_ecc_init(e_hpre_sm2_ctx, q_node);
+	e_hpre_sm2_ctx->setup.key_bits = 256;
+	e_hpre_sm2_ctx->submit = wcrypto_do_sm2;
+	e_hpre_sm2_ctx->poll = wcrypto_sm2_poll;
 
 	return e_hpre_sm2_ctx;
 }
@@ -361,14 +339,14 @@ static int hpre_sm2_get_hash_type(int nid_hash)
 	}
 }
 
-static void hpre_sm2_cb(const void *message, void *tag)
+static void hpre_ecc_cb(const void *message, void *tag)
 {
 	if (!message || !tag) {
 		US_ERR("hpre sm2 params err!\n");
 		return;
 	}
 	struct wcrypto_ecc_msg *msg = (struct wcrypto_ecc_msg *)message;
-	hpre_sm2_engine_ctx_t *eng_ctx = (hpre_sm2_engine_ctx_t *)tag;
+	hpre_ecc_engine_ctx_t *eng_ctx = (hpre_ecc_engine_ctx_t *)tag;
 
 	eng_ctx->opdata.out = msg->out;
 	eng_ctx->opdata.out_bytes = msg->out_bytes;
@@ -377,7 +355,7 @@ static void hpre_sm2_cb(const void *message, void *tag)
 
 static int hpre_sm2_update_sess(struct hpre_sm2_priv_ctx *smctx)
 {
-	hpre_sm2_engine_ctx_t *e_sm2_ctx;
+	hpre_ecc_engine_ctx_t *e_sm2_ctx;
 	struct wd_queue *queue;
 	BIGNUM *order = NULL;
 	void *sess;
@@ -415,9 +393,7 @@ static int hpre_sm2_update_sess(struct hpre_sm2_priv_ctx *smctx)
 	order = BN_bin2bn((void *)sm2_order, sizeof(sm2_order), NULL);
 	if (!order)
 		goto soft;
-	e_sm2_ctx->setup.rand.cb = hpre_sm2_get_rand;
 	e_sm2_ctx->setup.rand.usr = (void *)order;
-	e_sm2_ctx->setup.cb = (wcrypto_cb)hpre_sm2_cb;
 	sess = wcrypto_create_ecc_ctx(queue, &e_sm2_ctx->setup);
 	if (!sess) {
 		fprintf(stderr, "failed to alloc sess\n");
@@ -1007,7 +983,7 @@ static int hpre_sm2_encrypt_init_iot(void* sess, struct wcrypto_ecc_op_data *opd
 	}
 
 	e.data = (void *)in;
-	e.dsize = inlen;
+	e.bsize = e.dsize = inlen;
 	ecc_in = wcrypto_new_sm2_enc_in(sess, NULL, &e);
 	if (!ecc_in) {
 		fprintf(stderr, "failed to new enc in\n");
@@ -1021,10 +997,10 @@ static int hpre_sm2_encrypt_init_iot(void* sess, struct wcrypto_ecc_op_data *opd
 	return OPENSSL_SUCCESS;
 }
 
-int hpre_sm2_set_public_key(void *sess, const EC_KEY *eckey)
+int hpre_ecc_set_public_key(void *sess, const EC_KEY *eckey)
 {
 	unsigned char *point_bin = NULL;
-	struct wcrypto_ecc_point pubkey;
+	struct wcrypto_ecc_point pubkey = {0};
 	struct wcrypto_ecc_key *ecc_key;
 	const EC_POINT *point;
 	const EC_GROUP *group;
@@ -1046,19 +1022,17 @@ int hpre_sm2_set_public_key(void *sess, const EC_KEY *eckey)
 
 	len /= SM2_ECC_PUBKEY_PARAM_NUM;
 	pubkey.x.data = (char *)point_bin + 1;
-	pubkey.x.dsize = len;
+	pubkey.x.bsize = pubkey.x.dsize = len;
 	pubkey.y.data = pubkey.x.data + len;
-	pubkey.y.dsize = len;
+	pubkey.y.bsize = pubkey.y.dsize = len;
 	ecc_key = wcrypto_get_ecc_key(sess);
 	ret = wcrypto_set_ecc_pubkey(ecc_key, &pubkey);
-	if (ret) {
+	if (ret)
 		fprintf(stderr, "failed to set ecc pubkey\n");
-		ret = OPENSSL_FAIL;
-	}
 
 	OPENSSL_free(point_bin);
 
-	return OPENSSL_SUCCESS;
+	return ret == WD_SUCCESS;
 }
 
 static int hpre_sm2_update_public_key(EVP_PKEY_CTX *ctx)
@@ -1084,7 +1058,7 @@ static int hpre_sm2_update_public_key(EVP_PKEY_CTX *ctx)
 			return OPENSSL_SUCCESS;
 	}
 
-	ret = hpre_sm2_set_public_key(smctx->e_hpre_sm2_ctx->wd_ctx, eckey);
+	ret = hpre_ecc_set_public_key(smctx->e_hpre_sm2_ctx->wd_ctx, eckey);
 	if (!ret)
 		return OPENSSL_FAIL;
 
@@ -1092,34 +1066,32 @@ static int hpre_sm2_update_public_key(EVP_PKEY_CTX *ctx)
 	return OPENSSL_SUCCESS;
 }
 
-static int hpre_sync_do_sm2(struct hpre_sm2_engine_ctx *engine, struct wcrypto_ecc_op_data *opdata)
+static int hpre_sync_do_ecc(struct hpre_ecc_engine_ctx *engine, struct wcrypto_ecc_op_data *opdata)
 {
-	int ret = wcrypto_do_sm2(engine->wd_ctx, opdata, NULL);
-	if(ret != KAE_SUCCESS) {
+	int ret = engine->submit(engine->wd_ctx, opdata, NULL);
+	if (ret != WD_SUCCESS || opdata->status != WD_SUCCESS) {
 		return OPENSSL_FAIL;
 	}
 	return OPENSSL_SUCCESS;
 
 }
 
-static int hpre_async_do_sm2(struct hpre_sm2_engine_ctx *eng_ctx,
+static int hpre_async_do_ecc(struct hpre_ecc_engine_ctx *eng_ctx,
 		struct wcrypto_ecc_op_data *opdata, op_done_t *op_done)
 {
 	int ret = 0;
 	int cnt = 0;
-	enum task_type_wd type = ASYNC_TASK_WD_ECC;
 	void *tag = eng_ctx;
 
 	do {
 		if (cnt > MAX_SEND_TRY_CNTS)
 			break;
-		ret = wcrypto_do_sm2(eng_ctx->wd_ctx, opdata, tag);
+		ret = eng_ctx->submit(eng_ctx->wd_ctx, opdata, tag);
 		if (ret == -WD_EBUSY) {
 			if ((async_wake_job_v1(op_done->job, ASYNC_STATUS_EAGAIN) == 0 ||
 						(async_pause_job_v1(op_done->job, ASYNC_STATUS_EAGAIN) == 0))) {
 				US_ERR("hpre wake job or hpre pause job fail!");
-				ret = 0;
-				break;
+				return OPENSSL_FAIL;
 			}
 			cnt++;
 		}
@@ -1128,18 +1100,16 @@ static int hpre_async_do_sm2(struct hpre_sm2_engine_ctx *eng_ctx,
 	if (ret != WD_SUCCESS)
 		return OPENSSL_FAIL;
 
-	if (async_add_poll_task_v1(eng_ctx, op_done, type) == 0)
-		return OPENSSL_FAIL;
-
 	return OPENSSL_SUCCESS;
 }
 
 
-int hpre_sm2_crypto(struct wcrypto_ecc_op_data *opdata, struct hpre_sm2_priv_ctx *smctx)
+int hpre_ecc_crypto(struct wcrypto_ecc_op_data *opdata, hpre_ecc_engine_ctx_t *engine)
 {
 	op_done_t op;
 	int ret;
 
+	KAE_SET_HPRE_BD(opdata);
 	async_init_op_done_v1(&op);
 
 	if (op.job != NULL && kae_is_async_enabled()) {
@@ -1149,35 +1119,40 @@ int hpre_sm2_crypto(struct wcrypto_ecc_op_data *opdata, struct hpre_sm2_priv_ctx
 			return OPENSSL_FAIL;
 		}
 	} else {
-		US_DEBUG("hpre rsa no async Job or async disable, back to sync!");
+		US_DEBUG("hpre ecc no async Job or async disable, back to sync!");
 		async_cleanup_op_done_v1(&op);
-		return hpre_sync_do_sm2(smctx->e_hpre_sm2_ctx, opdata);
+		return hpre_sync_do_ecc(engine, opdata);
 	}
 
-	if (!hpre_async_do_sm2(smctx->e_hpre_sm2_ctx, opdata, &op))
+	if (!hpre_async_do_ecc(engine, opdata, &op))
 		goto err;
 
-	do {
-		ret = async_pause_job_v1(op.job, ASYNC_STATUS_OK);
-		if (ret == 0) {
-			US_DEBUG("- pthread_yidle -");
-			kae_pthread_yield();
-		}
-	} while (!op.flag || ASYNC_CHK_JOB_RESUMED_UNEXPECTEDLY(ret));
+	if (async_add_poll_task_v1(engine, &op, ASYNC_TASK_WD_ECC)) {
+		do {
+			ret = async_pause_job_v1(op.job, ASYNC_STATUS_OK);
+		} while (!op.flag || ASYNC_CHK_JOB_RESUMED_UNEXPECTEDLY(ret));
+	} else {
+		/* The request is already queued. Drain it before releasing DMA buffers. */
+		do {
+			op.verifyRst = hpre_ecc_poll(engine);
+		} while (!op.verifyRst);
+		async_clear_async_event_notification_v1();
+	}
 
-	if (op.verifyRst <= 0) {
-		US_ERR("hpre sm2 verify result failed with %d", op.verifyRst);
+	opdata->status = engine->opdata.status;
+	if (op.verifyRst <= 0 || opdata->status != WD_SUCCESS) {
+		US_ERR("hpre ecc verify result failed with %d", op.verifyRst);
 		async_cleanup_op_done_v1(&op);
 		return OPENSSL_FAIL;
 	}
 
 	async_cleanup_op_done_v1(&op);
 
-	US_DEBUG("hpre sm2 do async job success!");
+	US_DEBUG("hpre ecc do async job success!");
 	return OPENSSL_SUCCESS;
 
 err:
-	US_ERR("hpre sm2 do async job err");
+	US_ERR("hpre ecc do async job err");
 	(void)async_clear_async_event_notification_v1();
 	async_cleanup_op_done_v1(&op);
 	return OPENSSL_FAIL;
@@ -1187,7 +1162,7 @@ static int sm2_cipher_bin_to_ber(const EVP_MD *md, struct wcrypto_ecc_point *c1,
 			     struct wd_dtb *c2, struct wd_dtb *c3,
 			     unsigned char *ber, size_t *ber_len)
 {
-	struct hpre_sm2_ciphertext ctext_struct;
+	struct hpre_sm2_ciphertext ctext_struct = {0};
 	int ciphertext_leni, ret;
 	BIGNUM *x1, *y1;
 
@@ -1263,6 +1238,8 @@ static int hpre_sm2_encrypt(EVP_PKEY_CTX *ctx,
 		US_ERR("hpre_sm2_encrypt_check failed ,then switch to soft!\n");
 		goto do_soft;
 	}
+	if (!out)
+		return OPENSSL_SUCCESS;
 
 	if (smctx->init_status != HPRE_SM2_INIT_SUCC) {
 		ret = OPENSSL_FAIL;
@@ -1284,7 +1261,7 @@ static int hpre_sm2_encrypt(EVP_PKEY_CTX *ctx,
 		goto uninit_iot;
 	}
 
-	ret = hpre_sm2_crypto(&opdata, smctx); //wcrypto_do_sm2函数返回0是表示成功
+	ret = hpre_ecc_crypto(&opdata, smctx->e_hpre_sm2_ctx); //wcrypto_do_sm2函数返回0是表示成功
 	if (!ret) {
 		ret = OPENSSL_FAIL;
 		fprintf(stderr, "failed to sm2_crypto in encrypt, ret = %d\n", ret);
@@ -1326,7 +1303,7 @@ static int sm2_cipher_ber_to_bin(unsigned char *ber, size_t ber_len,
 			     struct wd_dtb *c3)
 {
 	struct hpre_sm2_ciphertext *ctext_struct;
-	int ret, len, len1;
+	int len, len1;
 
 	ctext_struct = d2i_HPRE_SM2_Ciphertext(NULL, (const unsigned char **)&ber,
 					  ber_len);
@@ -1347,10 +1324,10 @@ static int sm2_cipher_ber_to_bin(unsigned char *ber, size_t ber_len,
 	c2->data = c3->data + ctext_struct->C3->length;
 	memcpy(c2->data, ctext_struct->C2->data, ctext_struct->C2->length);
 	memcpy(c3->data, ctext_struct->C3->data, ctext_struct->C3->length);
-	c2->dsize = ctext_struct->C2->length;
-	c3->dsize = ctext_struct->C3->length;
-	c1->x.dsize = BN_bn2bin(ctext_struct->C1x, (void *)c1->x.data);
-	c1->y.dsize = BN_bn2bin(ctext_struct->C1y, (void *)c1->y.data);
+	c2->bsize = c2->dsize = ctext_struct->C2->length;
+	c3->bsize = c3->dsize = ctext_struct->C3->length;
+	c1->x.bsize = c1->x.dsize = BN_bn2bin(ctext_struct->C1x, (void *)c1->x.data);
+	c1->y.bsize = c1->y.dsize = BN_bn2bin(ctext_struct->C1y, (void *)c1->y.data);
 
     HPRE_SM2_Ciphertext_free(ctext_struct);
 	return OPENSSL_SUCCESS;
@@ -1389,7 +1366,7 @@ static int hpre_sm2_decrypt_init_iot(void* sess,
 	return OPENSSL_SUCCESS;
 }
 
-int hpre_sm2_set_private_key(void * sess, const EC_KEY *eckey)
+int hpre_ecc_set_private_key(void * sess, const EC_KEY *eckey)
 {
 	unsigned char bin[SM2_MAX_KEY_BYTES];
 	struct wcrypto_ecc_key *ecc_key;
@@ -1414,17 +1391,18 @@ int hpre_sm2_set_private_key(void * sess, const EC_KEY *eckey)
 
 	degree = EC_GROUP_get_degree(group);
 	buflen = BITS_TO_BYTES(degree);
+	if (buflen <= 0 || buflen > (int)sizeof(bin) || BN_bn2binpad(d, bin, buflen) != buflen)
+		return OPENSSL_FAIL;
 	ecc_key = wcrypto_get_ecc_key(sess);
 	prikey.data = (void *)bin;
-	prikey.dsize = BN_bn2binpad(d, bin, buflen);
+	prikey.bsize = prikey.dsize = buflen;
 
 	ret = wcrypto_set_ecc_prikey(ecc_key, &prikey);
-	if (ret != KAE_SUCCESS) {
+	OPENSSL_cleanse(bin, sizeof(bin));
+	if (ret != WD_SUCCESS)
 		fprintf(stderr, "failed to set ecc prikey, ret = %d\n", ret);
-		ret = OPENSSL_FAIL;
-	} // 是否考虑下其他返回码
 
-	return OPENSSL_SUCCESS;
+	return ret == WD_SUCCESS;
 }
 
 
@@ -1446,7 +1424,7 @@ static int hpre_sm2_update_private_key(EVP_PKEY_CTX *ctx)
 	if (smctx->prikey && !BN_cmp(d, smctx->prikey))
 		return OPENSSL_SUCCESS;
 
-	ret = hpre_sm2_set_private_key(smctx->e_hpre_sm2_ctx->wd_ctx, eckey);
+	ret = hpre_ecc_set_private_key(smctx->e_hpre_sm2_ctx->wd_ctx, eckey);
 	if (!ret)
 		return OPENSSL_FAIL;
 
@@ -1516,12 +1494,8 @@ static int hpre_sm2_decrypt_check(EVP_PKEY_CTX *ctx,
 		return OPENSSL_FAIL;
 	}
 
-	if (!out) {
-		if (!hpre_sm2_plaintext_size(in, inlen, outlen))
-			return OPENSSL_FAIL;
-		else
-			return OPENSSL_FAIL;
-	}
+	if (!out)
+		return hpre_sm2_plaintext_size(in, inlen, outlen);
 
 	return OPENSSL_SUCCESS;
 }
@@ -1540,6 +1514,8 @@ static int hpre_sm2_decrypt(EVP_PKEY_CTX *ctx,
 	ret = hpre_sm2_decrypt_check(ctx, out, outlen, in, inlen);
 	if (!ret)
 		goto do_soft;
+	if (!out)
+		return OPENSSL_SUCCESS;
 
 	if (smctx->init_status != HPRE_SM2_INIT_SUCC) {
 		goto do_soft;
@@ -1552,8 +1528,8 @@ static int hpre_sm2_decrypt(EVP_PKEY_CTX *ctx,
 		goto do_soft;
 
 	if (c3.dsize != EVP_MD_size(md)) {
-		fprintf(stderr, "c3 dsize != hash_size\n");
-		goto free_c1;
+		free(c1.x.data);
+		return OPENSSL_FAIL;
 	}
 
 	memset(&opdata, 0, sizeof(opdata));
@@ -1566,7 +1542,7 @@ static int hpre_sm2_decrypt(EVP_PKEY_CTX *ctx,
 		goto uninit_iot;
 	}
 
-	ret = hpre_sm2_crypto(&opdata, smctx);
+	ret = hpre_ecc_crypto(&opdata, smctx->e_hpre_sm2_ctx);
 	if (!ret) {
 		fprintf(stderr, "failed to sm2_crypto in decrypt, ret = %d\n", ret);
 		goto uninit_iot;
@@ -1608,7 +1584,7 @@ static int hpre_sm2_sign_init_iot(void * sess, struct wcrypto_ecc_op_data *opdat
 	}
 
 	e.data = (void *)digest;
-	e.dsize = digest_len;
+	e.bsize = e.dsize = digest_len;
 	ecc_in = wcrypto_new_sm2_sign_in(sess, &e, NULL, NULL, 1);
 	if (!ecc_in) {
 		fprintf(stderr, "failed to new sign in\n");
@@ -1777,7 +1753,7 @@ static int hpre_sm2_sign(EVP_PKEY_CTX *ctx, unsigned char *sig, size_t *siglen,
 		goto uninit_iot;
 	}
 
-	ret = hpre_sm2_crypto(&opdata, smctx);
+	ret = hpre_ecc_crypto(&opdata, smctx->e_hpre_sm2_ctx);
 	if (!ret) {
 		fprintf(stderr, "failed to sm2_crypto in sign, ret = %d\n", ret);
 		goto uninit_iot;
@@ -1975,7 +1951,7 @@ static int hpre_sm2_verify(EVP_PKEY_CTX *ctx,
 		return OPENSSL_FAIL;
 
 	e.data = (void *)tbs;
-	e.dsize = tbslen;
+	e.bsize = e.dsize = tbslen;
 	memset(&opdata, 0, sizeof(opdata));
 	ret = hpre_sm2_verify_init_iot(smctx->e_hpre_sm2_ctx->wd_ctx, &opdata, &e, &r, &s);
 	if (!ret)
@@ -1988,7 +1964,7 @@ static int hpre_sm2_verify(EVP_PKEY_CTX *ctx,
 		goto uninit_iot;
 	}
 
-	ret = hpre_sm2_crypto(&opdata, smctx);
+	ret = hpre_ecc_crypto(&opdata, smctx->e_hpre_sm2_ctx);
 	if (!ret) {
 		ret = OPENSSL_FAIL;
 		fprintf(stderr, "failed to sm2_crypto in verify, ret = %d\n", ret);
@@ -2114,7 +2090,7 @@ int hpre_get_sm2_pkey_meths(ENGINE *e, EVP_PKEY_METHOD **pmeth, const int **nids
 
 int wd_sm2_init_qnode_pool(void)
 {
-	kae_queue_pool_destroy(g_hpre_sm2_qnode_pool, NULL);
+	kae_queue_pool_destroy(g_hpre_sm2_qnode_pool, free);
 
 	g_hpre_sm2_qnode_pool = kae_init_queue_pool(WCRYPTO_SM2);
 	if (g_hpre_sm2_qnode_pool == NULL) {
@@ -2137,22 +2113,11 @@ void wd_sm2_uninit_qnode_pool(void)
 	g_hpre_sm2_qnode_pool = NULL;
 }
 
-// async poll thread create
-int sm2_engine_ctx_poll(void *engnine_ctx)
+int hpre_ecc_poll(void *engine_ctx)
 {
-	int ret = 0;
-	struct hpre_sm2_engine_ctx *eng_ctx = (struct hpre_sm2_engine_ctx *)engnine_ctx;
-	struct wd_queue *q = eng_ctx->qlist->kae_wd_queue;
+	hpre_ecc_engine_ctx_t *ctx = engine_ctx;
 
-POLL_AGAIN:
-	ret = wcrypto_sm2_poll(q, 1);
-	if (!ret) {
-		goto POLL_AGAIN;
-	} else if (ret < 0) {
-		US_ERR("sm2 poll failed\n");
-		return ret;
-	}
-	return ret;
+	return ctx->poll(ctx->qlist->kae_wd_queue, 1);
 }
 
 int hpre_module_sm2_init(void) {
@@ -2163,7 +2128,7 @@ int hpre_module_sm2_init(void) {
 	(void)get_sm2_pkey_meth();
 
 	/* register async poll func */
-	async_register_poll_fn_v1(ASYNC_TASK_WD_ECC, sm2_engine_ctx_poll);//ASYNC_TASK_WD_ECC 按SVA代码包含sm2
+	async_register_poll_fn_v1(ASYNC_TASK_WD_ECC, hpre_ecc_poll);
 
     return OPENSSL_SUCCESS;
 }

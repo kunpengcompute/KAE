@@ -44,26 +44,35 @@ struct cipher_info {
 typedef struct cipher_info cipher_info_t;
 
 static cipher_info_t g_sec_ciphers_info[] = {
+#ifdef KAE_920LITE
+	/* Resolve this entry's dynamic NID before publishing the table to OpenSSL. */
+	[0] = {NID_undef, 1, 16, 12, EVP_CIPH_GCM_MODE, 1, NULL},
+#else
 	{NID_aes_128_ecb, 16, 16, 0, EVP_CIPH_ECB_MODE, 1, NULL},
 	{NID_aes_192_ecb, 16, 24, 0, EVP_CIPH_ECB_MODE, 1, NULL},
 	{NID_aes_256_ecb, 16, 32, 0, EVP_CIPH_ECB_MODE, 1, NULL},
+#endif
 	{NID_aes_128_cbc, 16, 16, 16, EVP_CIPH_CBC_MODE, 1, NULL},
 	{NID_aes_192_cbc, 16, 24, 16, EVP_CIPH_CBC_MODE, 1, NULL},
 	{NID_aes_256_cbc, 16, 32, 16, EVP_CIPH_CBC_MODE, 1, NULL},
+#ifndef KAE_920LITE
 	{NID_aes_128_ctr, 1, 16, 16, EVP_CIPH_CTR_MODE, 1, NULL},
 	{NID_aes_192_ctr, 1, 24, 16, EVP_CIPH_CTR_MODE, 1, NULL},
 	{NID_aes_256_ctr, 1, 32, 16, EVP_CIPH_CTR_MODE, 1, NULL},
 	{NID_aes_128_xts, 1, 32, 16, EVP_CIPH_XTS_MODE | EVP_CIPH_CUSTOM_IV, 1, NULL},
 	{NID_aes_256_xts, 1, 64, 16, EVP_CIPH_XTS_MODE | EVP_CIPH_CUSTOM_IV, 1, NULL},
+#endif
 	{NID_aes_128_gcm, 16, 16, 12, EVP_CIPH_GCM_MODE, 0, NULL},
 	{NID_aes_192_gcm, 16, 24, 12, EVP_CIPH_GCM_MODE, 0, NULL},
 	{NID_aes_256_gcm, 16, 32, 12, EVP_CIPH_GCM_MODE, 0, NULL},
 	{NID_aes_128_ofb128, 1, 16, 16, EVP_CIPH_OFB_MODE, 1, NULL},
 	{NID_aes_192_ofb128, 1, 24, 16, EVP_CIPH_OFB_MODE, 1, NULL},
 	{NID_aes_256_ofb128, 1, 32, 16, EVP_CIPH_OFB_MODE, 1, NULL},
+#ifndef KAE_920LITE
 	{NID_aes_128_cfb128, 1, 16, 16, EVP_CIPH_CFB_MODE, 1, NULL},
 	{NID_aes_192_cfb128, 1, 24, 16, EVP_CIPH_CFB_MODE, 1, NULL},
 	{NID_aes_256_cfb128, 1, 32, 16, EVP_CIPH_CFB_MODE, 1, NULL},
+#endif
 #ifdef KAE_GMSSL
     {NID_sms4_ctr, 1, 16, 16, EVP_CIPH_CTR_MODE, 1, NULL},
     {NID_sms4_cbc, 16, 16, 16, EVP_CIPH_CBC_MODE | EVP_CIPH_FLAG_DEFAULT_ASN1, 1, NULL},
@@ -71,51 +80,56 @@ static cipher_info_t g_sec_ciphers_info[] = {
     {NID_sms4_ecb, 16, 16, 0, EVP_CIPH_ECB_MODE, 1, NULL},
 	{NID_sms4_gcm, 1, 16, 12, EVP_CIPH_GCM_MODE, 1, NULL}, // gmssl-gcm是软优化，参数调用
 #else
+#ifndef KAE_920LITE
 	{NID_sm4_ctr, 1, 16, 16, EVP_CIPH_CTR_MODE, 1, NULL},
+#endif
 	{NID_sm4_cbc, 16, 16, 16, EVP_CIPH_CBC_MODE | EVP_CIPH_FLAG_DEFAULT_ASN1, 1, NULL},
 	{NID_sm4_ofb128, 1, 16, 16, EVP_CIPH_OFB_MODE, 1, NULL},
+#ifndef KAE_920LITE
 	{NID_sm4_cfb128, 1, 16, 16, EVP_CIPH_CFB_MODE, 1, NULL},
 	{NID_sm4_ecb, 16, 16, 0, EVP_CIPH_ECB_MODE, 1, NULL},
+#endif
 #endif
 };
 
 #define CIPHERS_COUNT (BLOCKSIZES_OF(g_sec_ciphers_info))
 
-static int g_known_cipher_nids[CIPHERS_COUNT] = {
-	NID_aes_128_ecb,
-	NID_aes_192_ecb,
-	NID_aes_256_ecb,
-	NID_aes_128_cbc,
-	NID_aes_192_cbc,
-	NID_aes_256_cbc,
-	NID_aes_128_ctr,
-	NID_aes_192_ctr,
-	NID_aes_256_ctr,
-	NID_aes_128_xts,
-	NID_aes_256_xts,
-	NID_aes_128_gcm,
-	NID_aes_192_gcm,
-	NID_aes_256_gcm,
-	NID_aes_128_ofb128,
-	NID_aes_192_ofb128,
-	NID_aes_256_ofb128,
-	NID_aes_128_cfb128,
-	NID_aes_192_cfb128,
-	NID_aes_256_cfb128,
-#ifdef KAE_GMSSL
-    NID_sms4_ctr,
-    NID_sms4_cbc,
-    NID_sms4_ofb128,
-    NID_sms4_ecb,
-	NID_sms4_gcm,
-#else
-	NID_sm4_ctr,
-	NID_sm4_cbc,
-	NID_sm4_ofb128,
-	NID_sm4_cfb128,
-	NID_sm4_ecb,
-#endif 
-};
+#ifdef KAE_920LITE
+static cipher_info_t *const sm4_gcm = &g_sec_ciphers_info[0];
+static int sm4_gcm_registered;
+
+static int sec_register_sm4_gcm(void)
+{
+	cipher_info_t *info = sm4_gcm;
+
+	info->nid = OBJ_sn2nid("SM4-GCM");
+	if (info->nid == NID_undef)
+		info->nid = OBJ_create("1.2.156.10197.1.104.8", "SM4-GCM", "sm4-gcm");
+	if (info->nid == NID_undef)
+		return 0;
+	if (!info->cipher)
+		info->cipher = sec_ciphers_set_gcm_method(info->nid, info->keylen);
+	if (!info->cipher)
+		return 0;
+	if (!EVP_get_cipherbyname("SM4-GCM")) {
+		if (!EVP_add_cipher(info->cipher))
+			return 0;
+		sm4_gcm_registered = 1;
+	}
+	return 1;
+}
+#endif
+
+static int g_known_cipher_nids[CIPHERS_COUNT];
+static pthread_once_t cipher_nids_once = PTHREAD_ONCE_INIT;
+
+static void sec_init_cipher_nids(void)
+{
+	unsigned int i;
+
+	for (i = 0; i < CIPHERS_COUNT; i++)
+		g_known_cipher_nids[i] = g_sec_ciphers_info[i].nid;
+}
 
 #define SEC_CIPHERS_RETURN_FAIL_IF(cond, mesg, ret) \
 	do { \
@@ -144,6 +158,13 @@ void sec_ciphers_set_enabled(int nid, int enabled)
 {
 	unsigned int i = 0;
 
+#ifdef KAE_920LITE
+	/* SM4-GCM has its own software fallback, including direct lookup by name. */
+	if (nid == sm4_gcm->nid) {
+		sec_sm4_gcm_set_enabled(enabled);
+		return;
+	}
+#endif
 	for (i = 0; i < CIPHERS_COUNT; i++) {
 		if (g_sec_ciphers_info[i].nid == nid)
 			g_sec_ciphers_info[i].is_enabled = enabled;
@@ -162,6 +183,10 @@ static int sec_ciphers_init_priv_ctx(cipher_priv_ctx_t *priv_ctx, EVP_CIPHER_CTX
 	SEC_CIPHERS_RETURN_FAIL_IF(ctx == NULL || priv_ctx == NULL, "null ctx or priv ctx", KAE_FAIL);
 
 	// init encrypt of private ctx
+	if (priv_ctx->e_cipher_ctx) {
+		wd_ciphers_put_engine_ctx(priv_ctx->e_cipher_ctx);
+		priv_ctx->e_cipher_ctx = NULL;
+	}
 	priv_ctx->encrypt = EVP_CIPHER_CTX_encrypting(ctx);
 	// init offset of private ctx
 	priv_ctx->offset = 0;
@@ -274,16 +299,13 @@ static int sec_ciphers_init(EVP_CIPHER_CTX *ctx, const unsigned char *key,
 
 	if (sec_ciphers_init_priv_ctx(priv_ctx, ctx, key, iv) != KAE_SUCCESS) {
 		US_ERR("init failed. ctx=%p", ctx);
-		goto ERR;
+		return OPENSSL_FAIL;
 	}
 	US_DEBUG("init success, ctx=%p", ctx);
 #ifdef KAE_DEBUG_KEY_ENABLE
 	dump_data("key", priv_ctx->key, priv_ctx->key_len);
 	dump_data("iv", priv_ctx->iv, priv_ctx->iv_len);
 #endif
-	return OPENSSL_SUCCESS;
-ERR:
-	sec_ciphers_cleanup(ctx);
 	return OPENSSL_SUCCESS;
 }
 
@@ -295,16 +317,7 @@ static void sec_ciphers_update_priv_ctx(cipher_priv_ctx_t *priv_ctx)
 	if (do_cipher_len == 0)
 		return;
 
- 	int iv_bytes = priv_ctx->e_cipher_ctx->op_data.iv_bytes; // equels 16
- 	unsigned char K[iv_bytes]; // next iv in OFB c_mode
-	if (priv_ctx->c_mode == OFB) {
-		int ofb_offset = priv_ctx->do_cipher_len - iv_bytes;
-		int i;
-		for (i = 0; i < iv_bytes; i++) {
-			K[i] = *((unsigned char *)priv_ctx->in + ofb_offset + i) ^
-					*((unsigned char *)priv_ctx->out + ofb_offset + i);
-		}
-	}
+	struct wcrypto_cipher_op_data *op = &priv_ctx->e_cipher_ctx->op_data;
 
 	priv_ctx->in += priv_ctx->do_cipher_len;
 	priv_ctx->out += priv_ctx->do_cipher_len;
@@ -313,12 +326,13 @@ static void sec_ciphers_update_priv_ctx(cipher_priv_ctx_t *priv_ctx)
 	switch (priv_ctx->c_mode) {
 	case ECB:
 		break;
-    case CFB:
+	case CFB:
 	case CBC:
+		/* For in-place decryption the original ciphertext is still in DMA. */
 		if (priv_ctx->encrypt == OPENSSL_ENCRYPTION)
-			kae_memcpy(priv_ctx->iv, priv_ctx->out - 16, 16);  // hardware need 16-byte alignment
+			kae_memcpy(priv_ctx->iv, priv_ctx->out - IV_SIZE, IV_SIZE);
 		else
-			kae_memcpy(priv_ctx->iv, priv_ctx->in - 16, 16);  // hardware need 16-byte alignment
+			kae_memcpy(priv_ctx->iv, (uint8_t *)op->in + op->in_bytes - IV_SIZE, IV_SIZE);
 		break;
 	case CTR:
 		increase_counter = (do_cipher_len + priv_ctx->offset) >> 4; // right shift 4
@@ -333,7 +347,13 @@ static void sec_ciphers_update_priv_ctx(cipher_priv_ctx_t *priv_ctx)
 		}
 		break;
 	case OFB:
-		kae_memcpy(priv_ctx->iv, K, priv_ctx->e_cipher_ctx->op_data.iv_bytes);
+		/* DMA retains the input even when EVP updates the buffer in place. */
+		for (unsigned int i = 0; i < 16; i++) {
+			unsigned int pos = op->in_bytes - 16 + i;
+
+			priv_ctx->iv[i] = ((uint8_t *)op->in)[pos] ^ ((uint8_t *)op->out)[pos];
+		}
+		priv_ctx->offset = do_cipher_len % 16;
 		break;
 	default:
 		US_WARN("mode=%d don't support.", priv_ctx->c_mode);
@@ -389,7 +409,7 @@ static int sec_ciphers_do_crypto(EVP_CIPHER_CTX *ctx, cipher_priv_ctx_t *priv_ct
 
 	SEC_CIPHERS_RETURN_FAIL_IF(priv_ctx->inl <= 0, "in length less than or equal to zero.", KAE_FAIL);
 	// packageSize>input_cache_size
-	if (priv_ctx->left_len > INPUT_CACHE_SIZE - priv_ctx->offset) {
+	if (priv_ctx->left_len > SEC_CIPHER_INPUT_SIZE - priv_ctx->offset) {
 		ret = sec_ciphers_sync_do_crypto(ctx, e_cipher_ctx, priv_ctx);
 		if (ret != 0) {
 			US_ERR("sec sync crypto fail");
@@ -424,7 +444,7 @@ static int sec_ciphers_do_crypto(EVP_CIPHER_CTX *ctx, cipher_priv_ctx_t *priv_ct
 		}
 	} while (!op_done.flag || ASYNC_CHK_JOB_RESUMED_UNEXPECTEDLY(job_ret));
 
-	if (op_done.verifyRst < 0) {
+	if (op_done.verifyRst <= 0 || e_cipher_ctx->op_data.status != WD_SUCCESS) {
 		US_ERR("verify result failed with %d", op_done.verifyRst);
 		async_cleanup_op_done_v1(&op_done);
 		return KAE_FAIL;
@@ -501,8 +521,7 @@ static int sec_ciphers_async_do_crypto(cipher_engine_ctx_t *e_cipher_ctx, op_don
 			if ((async_wake_job_v1(op_done->job, ASYNC_STATUS_EAGAIN) == 0 ||
 						async_pause_job_v1(op_done->job, ASYNC_STATUS_EAGAIN) == 0)) {
 				US_ERR("sec wake job or sec pause job fail!\n");
-				ret = 0;
-				break;
+				return KAE_FAIL;
 			}
 			cnt++;
 		}
@@ -523,6 +542,9 @@ static int sec_ciphers_async_do_crypto(cipher_engine_ctx_t *e_cipher_ctx, op_don
 
 static int sec_ciphers_is_check_valid(EVP_CIPHER_CTX *ctx, cipher_priv_ctx_t *priv_ctx)
 {
+	/* OpenSSL consumes any unused bytes of the last OFB keystream block. */
+	if (priv_ctx->c_mode == OFB && priv_ctx->offset)
+		return KAE_FAIL;
 	if (priv_ctx->switch_threshold > (size_t)priv_ctx->inl) {
 		US_WARN_LIMIT("small packet cipher offload, switch to soft cipher, inl %d", (int)priv_ctx->inl);
 		return KAE_FAIL;
@@ -540,6 +562,7 @@ static int sec_ciphers_do_cipher(EVP_CIPHER_CTX *ctx, unsigned char *out, const 
 {
 	int ret = KAE_FAIL;
 	int num = 0;
+	uint32_t tail = 0;
 	cipher_priv_ctx_t *priv_ctx = NULL;
 
 	SEC_CIPHERS_RETURN_FAIL_IF(ctx == NULL, "ctx is NULL", OPENSSL_FAIL);
@@ -568,11 +591,33 @@ static int sec_ciphers_do_cipher(EVP_CIPHER_CTX *ctx, unsigned char *out, const 
 		}
 	}
 
+	/* EVP keeps partial CFB feedback and unused CTR keystream bytes. Finish
+	 * that block in software and pass only whole blocks to the device. */
+	if (priv_ctx->c_mode == CFB || priv_ctx->c_mode == CTR) {
+		uint32_t head = priv_ctx->offset ? IV_SIZE - priv_ctx->offset : 0;
+
+		if (inl < head + IV_SIZE)
+			goto do_soft_cipher;
+		if (head) {
+			priv_ctx->left_len = head;
+			if (sec_ciphers_software_encrypt(ctx, priv_ctx) != KAE_SUCCESS)
+				return OPENSSL_FAIL;
+			priv_ctx->in += head;
+			priv_ctx->out += head;
+			priv_ctx->left_len = inl - head;
+		}
+		tail = priv_ctx->left_len % IV_SIZE;
+		priv_ctx->left_len -= tail;
+	}
+
 	ret = sec_ciphers_do_crypto(ctx, priv_ctx);
+	priv_ctx->left_len += tail;
 	if (ret != KAE_SUCCESS) {
 		US_WARN("sec cipher do ciphers failed, switch to soft cipher");
 		goto do_soft_cipher;
 	}
+	if (tail)
+		return sec_ciphers_software_encrypt(ctx, priv_ctx) == KAE_SUCCESS;
 
 	US_DEBUG("do cipher success. ctx=%p, ctx->num=%d, inl=%d", ctx, num, (int)inl);
 
@@ -722,7 +767,8 @@ static EVP_CIPHER * sec_cipher_create_ciphers(int index)
 		case NID_aes_128_gcm:
 		case NID_aes_192_gcm:
 		case NID_aes_256_gcm:
-			cipher = sec_ciphers_set_gcm_method(g_sec_ciphers_info[index].nid);
+			cipher = sec_ciphers_set_gcm_method(g_sec_ciphers_info[index].nid,
+							   g_sec_ciphers_info[index].keylen);
 			break;
 		case NID_aes_128_cbc:
 		case NID_aes_192_cbc:
@@ -852,6 +898,7 @@ int sec_engine_ciphers(ENGINE *e, const EVP_CIPHER **cipher, const int **nids, i
 
 	/* No specific cipher => return a list of supported nids ... */
 	if (cipher == NULL) {
+		pthread_once(&cipher_nids_once, sec_init_cipher_nids);
 		if (nids != NULL)
 			*nids = g_known_cipher_nids;
 		return BLOCKSIZES_OF(g_sec_ciphers_info);
@@ -887,20 +934,37 @@ int sec_engine_soft_ciphers(ENGINE *e, const EVP_CIPHER **cipher, const int **ni
 
 	/* No specific cipher => return a list of supported nids ... */
 	if (cipher == NULL) {
+		pthread_once(&cipher_nids_once, sec_init_cipher_nids);
 		if (nids != NULL)
 			*nids = g_known_cipher_nids;
 		return BLOCKSIZES_OF(g_sec_ciphers_info);
 	}
 
+#ifdef KAE_920LITE
+	for (unsigned int i = 0; i < CIPHERS_COUNT; i++) {
+		if (g_sec_ciphers_info[i].nid == nid) {
+			*cipher = EVP_get_cipherbynid(nid);
+			return *cipher != NULL;
+		}
+	}
+	*cipher = NULL;
+	return OPENSSL_FAIL;
+#else
 	*cipher = EVP_get_cipherbynid(nid);
-
-	return OPENSSL_SUCCESS;
+	return *cipher != NULL;
+#endif
 }
 
 void sec_ciphers_free_ciphers(void)
 {
 	unsigned int i = 0;
 
+#ifdef KAE_920LITE
+	if (sm4_gcm_registered) {
+		OBJ_NAME_remove("SM4-GCM", OBJ_NAME_TYPE_CIPHER_METH);
+		sm4_gcm_registered = 0;
+	}
+#endif
 	for (i = 0; i < CIPHERS_COUNT; i++) {
 		if (g_sec_ciphers_info[i].cipher != NULL) {
 			EVP_CIPHER_meth_free(g_sec_ciphers_info[i].cipher);
@@ -918,29 +982,31 @@ void sec_ciphers_cb(const void *msg, void *tag)
 	struct wcrypto_cipher_msg *message = (struct wcrypto_cipher_msg *)msg;
 	cipher_engine_ctx_t *eng_ctx = (cipher_engine_ctx_t *)tag;
 
-	kae_memcpy(eng_ctx->priv_ctx->out, message->out, message->out_bytes);
+	eng_ctx->op_data.status = message->result;
+	if (message->out != eng_ctx->op_data.out || message->out_bytes != eng_ctx->op_data.out_bytes)
+		eng_ctx->op_data.status = WD_IN_EPARA;
+	if (eng_ctx->op_data.status == WD_SUCCESS)
+		wd_ciphers_get_output_data(eng_ctx);
 }
 
-// async poll thread create
-int sec_cipher_engine_ctx_poll(void *engnine_ctx)
+int sec_cipher_engine_ctx_poll(void *engine_ctx)
 {
-	int ret = 0;
-	struct cipher_engine_ctx *eng_ctx = (struct cipher_engine_ctx *)engnine_ctx;
-	struct wd_queue *q = eng_ctx->q_node->kae_wd_queue;
+	cipher_engine_ctx_t *ctx = engine_ctx;
 
-POLL_AGAIN:
-	ret = wcrypto_cipher_poll(q, 1);
-	if (!ret) {
-		goto POLL_AGAIN;
-	} else if (ret < 0) {
-		US_ERR("cipher poll failed\n");
-		return ret;
-	}
-	return ret;
+	return wcrypto_cipher_poll(ctx->q_node->kae_wd_queue, 1);
 }
 
 int cipher_module_init(void)
 {
+#ifdef KAE_920LITE
+	int aead = wd_get_nosva_dev_num("aead") > 0;
+
+	if (!sec_register_sm4_gcm())
+		return 0;
+	sec_ciphers_set_enabled(NID_aes_128_gcm, aead);
+	sec_ciphers_set_enabled(NID_aes_192_gcm, aead);
+	sec_ciphers_set_enabled(NID_aes_256_gcm, aead);
+#endif
 	wd_ciphers_init_qnode_pool();
 	wd_aead_init_qnode_pool();
 

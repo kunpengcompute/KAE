@@ -16,6 +16,7 @@
 
 #include <openssl/engine.h>
 #include <openssl/md5.h>
+#include <openssl/sha.h>
 #include <openssl/evp.h>
 
 #include "sec_digests.h"
@@ -32,6 +33,18 @@
 
 #define DIGEST_SM3_SMALL_PACKET_OFFLOAD_THRESHOLD_DEFAULT (512)
 #define DIGEST_MD5_SMALL_PACKET_OFFLOAD_THRESHOLD_DEFAULT (8 * 1024)
+#define DIGEST_SHA256_SMALL_PACKET_OFFLOAD_THRESHOLD_DEFAULT (512)
+
+#ifdef KAE_920LITE
+#define SEC_DIGEST_NID NID_sha256
+static EVP_PKEY_METHOD *hmac_method;
+static _Thread_local bool hmac_initializing;
+static int (*hmac_sw_ctrl)(EVP_PKEY_CTX *, int, int, void *);
+static int (*hmac_sw_signctx_init)(EVP_PKEY_CTX *, EVP_MD_CTX *);
+static EVP_PKEY_METHOD *sec_create_hmac_method(void);
+#else
+#define SEC_DIGEST_NID NID_md5
+#endif
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
 #ifndef EVP_MD_CTX_md_data(ctx)
@@ -47,18 +60,19 @@ struct digest_info {
 
 static struct digest_threshold_table g_digest_pkt_threshold_table[] = {
 	{ NID_sm3, DIGEST_SM3_SMALL_PACKET_OFFLOAD_THRESHOLD_DEFAULT },
+	{ NID_sha256, DIGEST_SHA256_SMALL_PACKET_OFFLOAD_THRESHOLD_DEFAULT },
 	{ NID_md5, DIGEST_MD5_SMALL_PACKET_OFFLOAD_THRESHOLD_DEFAULT },
 };
 
 static struct digest_info g_sec_digests_info[] = {
 	{ NID_sm3, 1, NULL },
-	{ NID_md5, 1, NULL },
+	{ SEC_DIGEST_NID, 1, NULL },
 };
 
 #define DIGESTS_COUNT (BLOCKSIZES_OF(g_sec_digests_info))
 static int g_known_digest_nids[DIGESTS_COUNT] = {
 	NID_sm3,
-	NID_md5,
+	SEC_DIGEST_NID,
 };
 
 #define SEC_DIGESTS_RETURN_FAIL_IF(cond, mesg, ret) \
@@ -107,6 +121,10 @@ static void sec_digests_get_alg(sec_digest_priv_t *md_ctx)
 	case NID_sm3:
 		md_ctx->d_alg = WCRYPTO_SM3;
 		md_ctx->out_len = SM3_LEN;
+		break;
+	case NID_sha256:
+		md_ctx->d_alg = WCRYPTO_SHA256;
+		md_ctx->out_len = SHA256_DIGEST_LENGTH;
 		break;
 	case NID_md5:
 		md_ctx->d_alg = WCRYPTO_MD5;
@@ -194,8 +212,9 @@ do_soft_digest:
 	if (md_ctx->state == SEC_DIGEST_FIRST_UPDATING
 			&& md_ctx->last_update_buff
 			&& md_ctx->last_update_bufflen != 0) {
+		if (sec_digests_soft_init(md_ctx) != OPENSSL_SUCCESS)
+			return OPENSSL_FAIL;
 		md_ctx->switch_flag = 1;
-		sec_digests_soft_init(md_ctx);
 		ret = sec_digests_soft_update(md_ctx, md_ctx->last_update_buff,
 				md_ctx->last_update_bufflen);
 		ret &= sec_digests_soft_update(md_ctx, tmpdata, left_len);
@@ -363,7 +382,7 @@ static int sec_digests_dowork(sec_digest_priv_t *md_ctx)
 		}
 	} while (!op_done.flag || ASYNC_CHK_JOB_RESUMED_UNEXPECTEDLY(job_ret));
 
-	if (op_done.verifyRst < 0) {
+	if (op_done.verifyRst <= 0 || md_ctx->e_digest_ctx->op_data.status != WD_SUCCESS) {
 		US_ERR("verify result failed with %d", op_done.verifyRst);
 		async_cleanup_op_done_v1(&op_done);
 		return KAE_FAIL;
@@ -423,7 +442,6 @@ static int sec_digests_async_dowork(sec_digest_priv_t *md_ctx, op_done_t *op_don
 
     md_ctx->in = md_ctx->last_update_buff;
     md_ctx->do_digest_len = wd_digests_get_do_digest_len(e_digest_ctx, leftlen);
-    e_digest_ctx->op_data.has_next = (md_ctx->state == SEC_DIGEST_FINAL) ? false : true;
     wd_digests_set_input_data(e_digest_ctx);
 
 	do {
@@ -434,8 +452,7 @@ static int sec_digests_async_dowork(sec_digest_priv_t *md_ctx, op_done_t *op_don
 			if ((async_wake_job_v1(op_done->job, ASYNC_STATUS_EAGAIN) == 0 ||
 						async_pause_job_v1(op_done->job, ASYNC_STATUS_EAGAIN) == 0)) {
 				US_ERR("sec wake job or sec pause job fail!\n");
-				ret = 0;
-				break;
+				return KAE_FAIL;
 			}
 			cnt++;
 		}
@@ -488,8 +505,13 @@ static int sec_digests_copy(EVP_MD_CTX *to, const EVP_MD_CTX *from)
 	}
 
 	if (to_ctx->soft_ctx) {
-		to_ctx->soft_ctx = NULL;
-		to_ctx->soft_ctx = EVP_MD_CTX_new();
+		/* EVP copied the pointers. Only the source owns the failed hardware session. */
+		to_ctx->e_digest_ctx = NULL;
+		to_ctx->last_update_buff = NULL;
+		to_ctx->last_update_bufflen = 0;
+		to_ctx->in = NULL;
+		to_ctx->out = NULL;
+		return sec_digests_soft_copy(to, from);
 	}
 
 	if (to_ctx->e_digest_ctx) {
@@ -505,7 +527,8 @@ static int sec_digests_copy(EVP_MD_CTX *to, const EVP_MD_CTX *from)
 		fp = &from_ctx->e_digest_ctx->op_data;
 		memcpy(tp->in, fp->in, from_ctx->last_update_bufflen);
 		memcpy(tp->out, fp->out, fp->out_bytes);
-		memcpy(tp->iv, fp->iv, fp->iv_bytes);
+		if (fp->iv_bytes)
+			memcpy(tp->iv, fp->iv, fp->iv_bytes);
 		tp->in_bytes = from_ctx->last_update_bufflen;
 		tp->out_bytes = fp->out_bytes;
 		tp->status = fp->status;
@@ -543,6 +566,13 @@ static EVP_MD *sec_set_digests_methods(struct digest_info digestinfo)
 
 	if (digestinfo.digest == NULL) {
 		switch (digestinfo.nid) {
+#ifdef KAE_920LITE
+		case NID_sha256:
+			digestinfo.digest = EVP_MD_meth_new(NID_sha256, NID_sha256WithRSAEncryption);
+			md_size = SHA256_DIGEST_LENGTH;
+			blk_size = SHA256_CBLOCK;
+			break;
+#endif
 		case NID_sm3:
 #ifdef KAE_GMSSL		
 			default_digest = EVP_sm3();
@@ -607,48 +637,21 @@ static void sec_create_digests(void)
 			g_sec_digests_info[i].digest = sec_set_digests_methods(g_sec_digests_info[i]);
 	}
 }
-int sw_sec_digests_init(EVP_MD_CTX *ctx)
-{
-    int sts = 0;
-    int (*sw_fn_ptr)(EVP_MD_CTX *) = NULL;
-    sw_fn_ptr = EVP_MD_meth_get_init((EVP_MD *)EVP_sm3());
-    sts = (*sw_fn_ptr)(ctx);
 
-    return sts;
-}
-
-int sw_sec_digests_update(EVP_MD_CTX *ctx)
-{
-    int sts = 0;
-    int (*sw_fn_ptr)(EVP_MD_CTX *) = NULL;
-    sw_fn_ptr = EVP_MD_meth_get_update((EVP_MD *)EVP_sm3());
-    sts = (*sw_fn_ptr)(ctx);
-
-    return sts;
-}
-
-int sw_sec_digests_final(EVP_MD_CTX *ctx)
-{
-    int sts = 0;
-    int (*sw_fn_ptr)(EVP_MD_CTX *) = NULL;
-    sw_fn_ptr = EVP_MD_meth_get_final((EVP_MD *)EVP_sm3());
-    sts = (*sw_fn_ptr)(ctx);
-
-    return sts;
-}
-
-int sw_sm3_md_methods(EVP_MD *c)
+#if OPENSSL_VERSION_NUMBER >= 0x30000000L
+static int sw_sm3_md_methods(EVP_MD *c)
 {
     int res = 1;
     res &= EVP_MD_meth_set_result_size(c, 32);
     res &= EVP_MD_meth_set_input_blocksize(c, SM3_CBLOCK);
     res &= EVP_MD_meth_set_app_datasize(c, sizeof(EVP_MD *) + sizeof(sec_digest_priv_t));
     res &= EVP_MD_meth_set_flags(c, 0);
-    res &= EVP_MD_meth_set_init(c, sw_sec_digests_init);
-    res &= EVP_MD_meth_set_update(c, sw_sec_digests_update);
-    res &= EVP_MD_meth_set_final(c, sw_sec_digests_final);
+    res &= EVP_MD_meth_set_init(c, EVP_MD_meth_get_init(EVP_sm3()));
+    res &= EVP_MD_meth_set_update(c, EVP_MD_meth_get_update(EVP_sm3()));
+    res &= EVP_MD_meth_set_final(c, EVP_MD_meth_get_final(EVP_sm3()));
     return res;
 }
+#endif
 
 /******************************************************************************
  * function:
@@ -686,6 +689,12 @@ int sec_engine_digests(ENGINE *e, const EVP_MD **digest, const int **nids, int n
 
 	for (i = 0; i < DIGESTS_COUNT; i++) {
 		if (g_sec_digests_info[i].nid == nid) {
+#ifdef KAE_920LITE
+			if (hmac_initializing) {
+				*digest = nid == NID_sm3 ? EVP_sm3() : EVP_sha256();
+				return OPENSSL_SUCCESS;
+			}
+#endif
 			if (g_sec_digests_info[i].digest == NULL)
 				sec_create_digests();
 			/*SM3 is disabled*/
@@ -698,7 +707,7 @@ int sec_engine_digests(ENGINE *e, const EVP_MD **digest, const int **nids, int n
                 sw_sm3_md_methods(tmp);
                 *digest = tmp;
 #else
-                *digest = (EVP_MD *)EVP_MD_meth_dup(EVP_sm3());
+                *digest = EVP_sm3();
 #endif
             }
             return OPENSSL_SUCCESS;
@@ -729,6 +738,12 @@ int sec_engine_soft_digests(ENGINE *e, const EVP_MD **digest, const int **nids, 
 		return BLOCKSIZES_OF(g_sec_digests_info);
 	}
 
+#ifdef KAE_920LITE
+    if (nid != NID_sm3 && nid != SEC_DIGEST_NID) {
+        *digest = NULL;
+        return OPENSSL_FAIL;
+    }
+#endif
     *digest = EVP_get_digestbynid(nid);
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
     if (nid == 1143 || nid == 40) {  //sm3 and md5
@@ -738,14 +753,17 @@ int sec_engine_soft_digests(ENGINE *e, const EVP_MD **digest, const int **nids, 
         *digest = tmp;
     }
 #endif
-    return OPENSSL_SUCCESS;
-    return OPENSSL_SUCCESS;
+    return *digest != NULL;
 }
 
 void sec_digests_free_methods(void)
 {
 	unsigned int i = 0;
 
+#ifdef KAE_920LITE
+	/* OpenSSL owns methods returned by the ENGINE pkey callback. */
+	hmac_method = NULL;
+#endif
 	for (i = 0; i < DIGESTS_COUNT; i++) {
 		if (g_sec_digests_info[i].digest != NULL) {
 			EVP_MD_meth_free(g_sec_digests_info[i].digest);
@@ -763,33 +781,183 @@ void sec_digests_cb(const void *msg, void *tag)
 	struct wcrypto_digest_msg *message = (struct wcrypto_digest_msg *)msg;
 	digest_engine_ctx_t *e_digest_ctx = (digest_engine_ctx_t *)tag;
 
-	kae_memcpy(e_digest_ctx->md_ctx->out, message->out, message->out_bytes);
+	e_digest_ctx->op_data.status = message->result;
+	if (message->result == WD_SUCCESS && message->out &&
+	    message->out_bytes == e_digest_ctx->md_ctx->out_len)
+		kae_memcpy(e_digest_ctx->md_ctx->out, message->out, message->out_bytes);
+	else
+		e_digest_ctx->op_data.status = WD_IN_EPARA;
 }
 
-// async poll thread create
-int sec_digest_engine_ctx_poll(void *engnine_ctx)
+int sec_digest_engine_ctx_poll(void *engine_ctx)
 {
-	int ret = 0;
-	digest_engine_ctx_t *e_digest_ctx = (digest_engine_ctx_t *)engnine_ctx;
-	struct wd_queue *q = e_digest_ctx->q_node->kae_wd_queue;
+	digest_engine_ctx_t *ctx = engine_ctx;
 
-POLL_AGAIN:
-	ret = wcrypto_digest_poll(q, 1);
-	if (!ret) {
-		goto POLL_AGAIN;
-	} else if (ret < 0) {
-		US_ERR("digest poll failed\n");
-		return ret;
-	}
-	return ret;
+	return wcrypto_digest_poll(ctx->q_node->kae_wd_queue, 1);
 }
 
 int digest_module_init(void)
 {
 	wd_digests_init_qnode_pool();
 	sec_create_digests();
+#ifdef KAE_920LITE
+	if (!hmac_method)
+		hmac_method = sec_create_hmac_method();
+#endif
 	// reg async interface here
 	async_register_poll_fn_v1(ASYNC_TASK_WD_DIGEST, sec_digest_engine_ctx_poll);
 
 	return 1;
 }
+
+#ifdef KAE_920LITE
+/* Only a complete message can use a fresh keyed hardware session. */
+static int sec_hmac_sm3(const unsigned char *key, size_t keylen, const unsigned char *data,
+			size_t len, unsigned char *mac)
+{
+	sec_digest_priv_t md = {
+		.e_nid = NID_sm3, .d_alg = WCRYPTO_SM3, .d_mode = WCRYPTO_DIGEST_HMAC,
+		.out_len = SM3_DIGEST_LENGTH, .out = mac,
+	};
+	digest_engine_ctx_t *engine;
+	int ret = KAE_FAIL;
+
+	if (!keylen || keylen > SM3_CBLOCK || !g_sec_digests_info[0].is_enabled)
+		return 0;
+	engine = wd_digests_get_engine_ctx(&md);
+	if (!engine)
+		return 0;
+	if (wcrypto_set_digest_key(engine->wd_ctx, (unsigned char *)key, keylen))
+		goto done;
+	md.last_update_buff = engine->op_data.in;
+	while (len > INPUT_CACHE_SIZE) {
+		memcpy(md.last_update_buff, data, INPUT_CACHE_SIZE);
+		md.last_update_bufflen = INPUT_CACHE_SIZE;
+		sec_digests_set_msg_state(&md, false);
+		if (sec_digests_sync_dowork(&md) != KAE_SUCCESS)
+			goto done;
+		len -= INPUT_CACHE_SIZE;
+		data += INPUT_CACHE_SIZE;
+	}
+
+	md.state = SEC_DIGEST_FINAL;
+	sec_digests_set_msg_state(&md, true);
+	if (len) {
+		md.last_update_bufflen = len;
+		memcpy(md.last_update_buff, data, len);
+		ret = sec_digests_dowork(&md);
+	} else {
+		wd_digests_set_input_data(engine);
+		ret = wd_digests_doimpl(engine);
+		if (ret == KAE_SUCCESS)
+			wd_digests_get_output_data(engine);
+	}
+done:
+	wd_digests_put_engine_ctx(engine);
+	return ret == KAE_SUCCESS;
+}
+
+/* OpenSSL passes the PKEY engine to its inner and outer HMAC digests.
+ * Keep those on software so they never submit ordinary digest requests. */
+static int sec_hmac_ctrl(EVP_PKEY_CTX *pctx, int type, int arg, void *ptr)
+{
+	bool saved = hmac_initializing;
+	int ret;
+
+	if (type != EVP_PKEY_CTRL_DIGESTINIT)
+		return hmac_sw_ctrl(pctx, type, arg, ptr);
+	hmac_initializing = true;
+	ret = hmac_sw_ctrl(pctx, type, arg, ptr);
+	hmac_initializing = saved;
+	return ret;
+}
+
+/* OpenSSL 1.1.1's HMAC signctx_init installs its streaming Update callback.
+ * Restore it before forwarding the first chunk, including on copied contexts. */
+static int sec_hmac_first_update(EVP_MD_CTX *ctx, const void *data, size_t len)
+{
+	int (*update)(EVP_MD_CTX *, const void *, size_t);
+
+	if (hmac_sw_signctx_init(EVP_MD_CTX_pkey_ctx(ctx), ctx) <= 0)
+		return 0;
+	update = EVP_MD_CTX_update_fn(ctx);
+	if (!update || update == sec_hmac_first_update)
+		return 0;
+	return update(ctx, data, len);
+}
+
+static int sec_hmac_digest_init(EVP_PKEY_CTX *pctx, EVP_MD_CTX *ctx)
+{
+	UNUSED(pctx);
+	/* The callback is a per-context marker until the first non-empty Update. */
+	if (EVP_MD_CTX_type(ctx) == NID_sm3)
+		EVP_MD_CTX_set_update_fn(ctx, sec_hmac_first_update);
+	return 1;
+}
+
+static int sec_hmac_sign(EVP_MD_CTX *ctx, unsigned char *mac, size_t *maclen,
+			 const unsigned char *data, size_t len)
+{
+	const EVP_MD *md = EVP_MD_CTX_md(ctx);
+	EVP_PKEY *pkey = EVP_PKEY_CTX_get0_pkey(EVP_MD_CTX_pkey_ctx(ctx));
+	const unsigned char *key;
+	size_t keylen;
+	unsigned int size;
+	unsigned char result[SM3_DIGEST_LENGTH];
+
+	if (!md || !pkey || !maclen || (!data && len) || EVP_MD_size(md) <= 0)
+		return 0;
+	size = EVP_MD_size(md);
+	if (mac && *maclen < size)
+		return 0;
+	*maclen = size;
+	if (!mac)
+		return 1;
+	key = EVP_PKEY_get0_hmac(pkey, &keylen);
+	if (!key || keylen > INT_MAX)
+		return 0;
+
+	if (EVP_MD_CTX_update_fn(ctx) == sec_hmac_first_update && size == sizeof(result) &&
+	    sec_hmac_sm3(key, keylen, data, len, result)) {
+		/* Unless the caller requested finalisation, a later Update
+		 * must include these bytes. The output may alias the input. */
+		if (!EVP_MD_CTX_test_flags(ctx, EVP_MD_CTX_FLAG_FINALISE) &&
+		    EVP_DigestSignUpdate(ctx, data, len) != 1)
+			return 0;
+		memcpy(mac, result, sizeof(result));
+		return 1;
+	}
+
+	/* Append the tail exactly once, including on hardware failure. */
+	return EVP_DigestSignUpdate(ctx, data, len) == 1 &&
+	       EVP_DigestSignFinal(ctx, mac, maclen) == 1;
+}
+
+static EVP_PKEY_METHOD *sec_create_hmac_method(void)
+{
+	EVP_PKEY_METHOD *method;
+	const EVP_PKEY_METHOD *sw;
+	int (*ctrl_str)(EVP_PKEY_CTX *, const char *, const char *);
+
+	sw = EVP_PKEY_meth_find(EVP_PKEY_HMAC);
+	if (!sw)
+		return NULL;
+	EVP_PKEY_meth_get_ctrl(sw, &hmac_sw_ctrl, &ctrl_str);
+	EVP_PKEY_meth_get_signctx(sw, &hmac_sw_signctx_init, NULL);
+	if (!hmac_sw_ctrl || !hmac_sw_signctx_init)
+		return NULL;
+	method = EVP_PKEY_meth_new(EVP_PKEY_HMAC, 0);
+	if (method) {
+		EVP_PKEY_meth_copy(method, sw);
+		EVP_PKEY_meth_set_ctrl(method, sec_hmac_ctrl, ctrl_str);
+		EVP_PKEY_meth_set_digest_custom(method, sec_hmac_digest_init);
+		EVP_PKEY_meth_set_digestsign(method, sec_hmac_sign);
+	}
+	return method;
+}
+
+EVP_PKEY_METHOD *sec_get_hmac_method(void)
+{
+	return hmac_method ? hmac_method : (EVP_PKEY_METHOD *)EVP_PKEY_meth_find(EVP_PKEY_HMAC);
+}
+#endif

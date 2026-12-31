@@ -190,6 +190,7 @@ public:
     ASYNC_JOB *inprogress_job;
     ASYNC_WAIT_CTX *wait_ctx;
     unsigned char *out;
+    int result;
 };
 
 class dh_async_evp_arg_t: public dh_async_arg_t
@@ -220,7 +221,7 @@ void* run_evp_thread(void *arg);
 
 class DHTest : public testing::TestWithParam<DHData>
 {
-    static ENGINE *_engine;
+    ENGINE *_engine = nullptr;
     static map<int,DHData> _primes;
 public:
     ENGINE* GetEngine()
@@ -266,10 +267,6 @@ public:
 
     static map<int,DHData> PreparePrimes()
     {
-        init_openssl();
-        OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL);
-        _engine = ENGINE_by_id("kae");
-
         map<int, DHData> ret;
         APPEND_DH_DATA(768,ret);
         APPEND_DH_DATA(1024,ret);
@@ -282,14 +279,13 @@ public:
 
     virtual void SetUp()
     {
-        // init_openssl();
-        // OPENSSL_init_crypto(OPENSSL_INIT_LOAD_CONFIG, NULL);
-        // _engine = ENGINE_by_id("kae");
+        _engine = ENGINE_by_id("kae");
+        ASSERT_NE(_engine, nullptr);
     }
     virtual void TearDown()
     {
-        // ENGINE_free(_engine);
-        // _engine = NULL;
+        ENGINE_free(_engine);
+        _engine = nullptr;
     }
 
     DH* CreateDH(const DHData& data, BIGNUM* priv_key = NULL)
@@ -325,6 +321,26 @@ public:
             }
         }
         return dh;
+    }
+
+    void CheckSharedSecret(const DHData &data, BIGNUM *priv1, BIGNUM *priv2)
+    {
+        unique_ptr<DH, decltype(&DH_free)> hw(CreateDH(data, priv1), DH_free);
+        unique_ptr<DH, decltype(&DH_free)> sw(CreateDH(data, priv2), DH_free);
+        ASSERT_NE(hw, nullptr);
+        ASSERT_NE(sw, nullptr);
+        // CreateDH binds the engine. Set the reference method before key generation
+        // so switching methods cannot invalidate the cached Montgomery context.
+        ASSERT_NE(ENGINE_get_DH(GetEngine()), nullptr);
+        ASSERT_EQ(DH_set_method(sw.get(), DH_get_default_method()), 1);
+        ASSERT_TRUE(generate_key_sync_dh(hw.get()));
+        ASSERT_TRUE(generate_key_sync_dh(sw.get()));
+
+        Bytes actual(DH_size(hw.get())), reference(DH_size(sw.get()));
+        int len = compute_key_sync_dh(hw.get(), GetPubKey(sw.get()), actual.data());
+        ASSERT_GT(len, 0);
+        ASSERT_EQ(compute_key_sync_dh(sw.get(), GetPubKey(hw.get()), reference.data()), len);
+        ASSERT_UCHAR_EQ(len, actual, reference);
     }
 
     BIGNUM *CreatePrivKey(int bits)
@@ -533,7 +549,6 @@ public:
     }
 };
 
-ENGINE* DHTest::_engine = NULL;
 map<int,DHData> DHTest::_primes = DHTest::PreparePrimes();
 
 INSTANTIATE_DH_CASE(768);
@@ -566,40 +581,7 @@ TEST(DHTest,InvalidParameter)
 // 调用API_DH接口，生成公钥私钥测试
 TEST_P(DHTest,ComputeKey_DH)
 {
-    auto dh_data = GetParam();
-    DH* dh = CreateDH(dh_data);
-    ASSERT_TRUE(dh!=NULL);
-    DH* otherDH = CreateDH(dh_data);
-    ASSERT_TRUE(otherDH!=NULL);
-
-    ASSERT_TRUE(generate_key_sync_dh(dh));
-    ASSERT_TRUE(generate_key_sync_dh(otherDH));
-
-    const BIGNUM* pub_key1 = GetPubKey(dh);
-    const BIGNUM* pub_key2 = GetPubKey(otherDH);
-
-    DH_set_method(otherDH, DH_get_default_method());
-
-    auto dh_eng = ENGINE_get_DH(GetEngine());
-    ASSERT_TRUE(dh_eng!=NULL);
-    DH_set_method(dh, dh_eng);
-
-    unsigned char *buf1 = new unsigned char[DH_size(dh)];
-    memset(buf1, 0, DH_size(dh));
-    int compute_len1 = compute_key_sync_dh(dh, pub_key2, buf1);
-    ASSERT_GE(compute_len1, 0);
-    unsigned char *buf2 = new unsigned char[DH_size(otherDH)];
-    memset(buf2, 0, DH_size(dh));
-    int compute_len2 = compute_key_sync_dh(otherDH, pub_key1, buf2);
-    ASSERT_GE(compute_len2, 0);
-    ASSERT_TRUE(compute_len1 == compute_len2);
-
-    ASSERT_UCHAR_EQ(DH_size(dh), buf1, buf2);
-
-    DH_free(dh);
-    DH_free(otherDH);
-    delete[] buf1;
-    delete[] buf2;
+    CheckSharedSecret(GetParam(), nullptr, nullptr);
 }
 
 // 生成公钥，软硬一致性
@@ -629,33 +611,13 @@ TEST_P(DHTest,GenerateKey_DH_HW_SW)
 // 生成共享私钥，软硬一致性
 TEST_P(DHTest,ComputeKey_DH_HW_SW)
 {
-    auto dh_data = GetParam();
-
-    for (int i = 0; i < 200; i++) {
-        auto priv_key = CreatePrivKey(dh_data.bits);
-        DH* dh = CreateDH(dh_data, priv_key);
-        ASSERT_TRUE(dh!=NULL);
-        DH_set_method(dh, ENGINE_get_DH(GetEngine()));
-        auto priv_key2 = CreatePrivKey(dh_data.bits);
-        DH* dh_other = CreateDH(dh_data, priv_key2);
-        ASSERT_TRUE(dh_other!=NULL);
-        DH_set_method(dh_other, DH_get_default_method());
-
-        ASSERT_TRUE(generate_key_sync_dh(dh));
-        ASSERT_TRUE(generate_key_sync_dh(dh_other));
-
-        const BIGNUM* pub_key2 = GetPubKey(dh_other);
-
-        unsigned char *buf_sw = new unsigned char[DH_size(dh_other)];
-        ASSERT_TRUE(compute_key_sync_dh(dh, pub_key2, buf_sw));
-
-        unsigned char *buf_hw = new unsigned char[DH_size(dh)];
-        ASSERT_TRUE(compute_key_sync_dh(dh, pub_key2, buf_hw));
-
-        ASSERT_UCHAR_EQ(DH_size(dh_other), buf_sw, buf_hw);
-
-        DH_free(dh);
-        DH_free(dh_other);
+    const auto &data = GetParam();
+    for (int i = 0; i < 200; ++i) {
+        unique_ptr<BIGNUM, decltype(&BN_free)> priv1(CreatePrivKey(data.bits), BN_free);
+        unique_ptr<BIGNUM, decltype(&BN_free)> priv2(CreatePrivKey(data.bits), BN_free);
+        ASSERT_NE(priv1, nullptr);
+        ASSERT_NE(priv2, nullptr);
+        ASSERT_NO_FATAL_FAILURE(CheckSharedSecret(data, priv1.get(), priv2.get()));
     }
 }
 
@@ -794,7 +756,10 @@ TEST_P(DHTest,ComputeKeyAsync)
 
     for (int i = 0; i < jobs; i++)
     {
-        ASSERT_UCHAR_EQ(DH_size(dh_array_hw[i]->dh), dh_array_hw[i]->out, dh_array_sw[i]->out);
+        // DH_compute_key omits leading zeroes. The rest of the buffer is unwritten.
+        ASSERT_EQ(dh_array_hw[i]->result, dh_array_sw[i]->result);
+        ASSERT_LE(dh_array_hw[i]->result, DH_size(dh_array_hw[i]->dh));
+        ASSERT_UCHAR_EQ(dh_array_hw[i]->result, dh_array_hw[i]->out, dh_array_sw[i]->out);
     }
 
     FreeAsyncArg(dh_array_hw);
@@ -833,22 +798,18 @@ TEST_P(DHTest,AsyncConfigTest_GenerateKey)
     auto dh_array = PrepareAsyncData(dh_data, GetEngine(),jobs, priv_key);
     ASSERT_TRUE(!dh_array.empty());
 
-    ENGINE_ctrl_cmd_string(GetEngine(), "KAE_CMD_ENABLE_ASYNC", "0", 0); 
-    if (!run_async_jobs(dh_array, jobs, run_generate_key))
-    {
-        FAIL();
-    }
-    auto pub_off = BN_dup(GetPubKey(dh_array[0]->dh));
-
-    ENGINE_ctrl_cmd_string(GetEngine(), "KAE_CMD_ENABLE_ASYNC", "1", 0); 
-    if (!run_async_jobs(dh_array, jobs, run_generate_key))
-    {
-        FAIL();
-    }
+    ASSERT_EQ(ENGINE_ctrl_cmd_string(GetEngine(), "KAE_CMD_ENABLE_ASYNC", "0", 0), 1);
+    int result = run_async_jobs(dh_array, jobs, run_generate_key);
+    ASSERT_EQ(ENGINE_ctrl_cmd_string(GetEngine(), "KAE_CMD_ENABLE_ASYNC", "1", 0), 1);
+    ASSERT_EQ(result, 1);
+    unique_ptr<BIGNUM, decltype(&BN_free)> pub_off(BN_dup(GetPubKey(dh_array[0]->dh)), BN_free);
+    ASSERT_NE(pub_off, nullptr);
+    ASSERT_EQ(run_async_jobs(dh_array, jobs, run_generate_key), 1);
     auto pub_on = GetPubKey(dh_array[0]->dh);
 
-    ASSERT_EQ(BN_cmp(pub_on, pub_off), 0);
+    ASSERT_EQ(BN_cmp(pub_on, pub_off.get()), 0);
     FreeAsyncArg(dh_array);
+    BN_free(priv_key);
 }
 
 TEST_P(DHTest,AsyncConfigTest_ComputeKey)
@@ -860,20 +821,17 @@ TEST_P(DHTest,AsyncConfigTest_ComputeKey)
     auto dh_array = PrepareAsyncCompKeyData(dh_data, GetEngine(),jobs, priv_key1,priv_key2);
     ASSERT_TRUE(!dh_array.empty());
 
-    ENGINE_ctrl_cmd_string(GetEngine(), "KAE_CMD_ENABLE_ASYNC", "0", 0); 
-    if (!run_async_jobs(dh_array, jobs, run_compute_key))
-    {
-        FAIL();
-    }
-    unsigned char* out_off = (unsigned char*)OPENSSL_malloc(DH_size(dh_array[0]->dh));
-    memcpy(out_off, dh_array[0]->out, DH_size(dh_array[0]->dh));
+    ASSERT_EQ(ENGINE_ctrl_cmd_string(GetEngine(), "KAE_CMD_ENABLE_ASYNC", "0", 0), 1);
+    int result = run_async_jobs(dh_array, jobs, run_compute_key);
+    ASSERT_EQ(ENGINE_ctrl_cmd_string(GetEngine(), "KAE_CMD_ENABLE_ASYNC", "1", 0), 1);
+    ASSERT_EQ(result, 1);
+    int len = dh_array[0]->result;
+    ASSERT_LE(len, DH_size(dh_array[0]->dh));
+    vector<unsigned char> out_off(dh_array[0]->out, dh_array[0]->out + len);
 
-    ENGINE_ctrl_cmd_string(GetEngine(), "KAE_CMD_ENABLE_ASYNC", "1", 0); 
-    if (!run_async_jobs(dh_array, jobs, run_compute_key))
-    {
-        FAIL();
-    }
-    ASSERT_UCHAR_EQ(DH_size(dh_array[0]->dh), out_off, dh_array[0]->out);
+    ASSERT_EQ(run_async_jobs(dh_array, jobs, run_compute_key), 1);
+    ASSERT_EQ(len, dh_array[0]->result);
+    ASSERT_UCHAR_EQ(len, out_off, dh_array[0]->out);
 
     FreeAsyncArg(dh_array);
     BN_free(priv_key1);
@@ -986,7 +944,7 @@ TEST_P(DHTest, QueueRelease_EVP)
 
 int run_async_jobs(vector<dh_async_arg_t*> dh_array, int jobs, int (*loop_function)(void *))
 {
-    int job_op_count = 0;
+    size_t arg_size = loop_function == run_evp ? sizeof(dh_async_evp_arg_t) : sizeof(dh_async_arg_t);
     int num_inprogress = 0;
     size_t num_job_fds = 0;
     OSSL_ASYNC_FD job_fd = 0;
@@ -995,15 +953,14 @@ int run_async_jobs(vector<dh_async_arg_t*> dh_array, int jobs, int (*loop_functi
     {
         dh_async_arg_t* looparg_item = dh_array[i];
         ret = ASYNC_start_job(&dh_array[i]->inprogress_job, dh_array[i]->wait_ctx,
-                              &job_op_count, loop_function,
-                              (void *)looparg_item, sizeof(dh_async_evp_arg_t));
+                              &looparg_item->result, loop_function, looparg_item, arg_size);
         switch (ret)
         {
         case ASYNC_PAUSE:
             ++num_inprogress;
             break;
         case ASYNC_FINISH:
-            if (job_op_count == -1)
+            if (looparg_item->result <= 0)
             {
                 return 0;
             }
@@ -1070,15 +1027,14 @@ int run_async_jobs(vector<dh_async_arg_t*> dh_array, int jobs, int (*loop_functi
             if (num_job_fds == 1 && !FD_ISSET(job_fd, &waitfdset))
                 continue;
             ret = ASYNC_start_job(&dh_array[i]->inprogress_job,
-                                  dh_array[i]->wait_ctx, &job_op_count,
-                                  loop_function, (void *)(dh_array[i]),
-                                  sizeof(dh_async_evp_arg_t));
+                                  dh_array[i]->wait_ctx, &dh_array[i]->result,
+                                  loop_function, dh_array[i], arg_size);
             switch (ret)
             {
             case ASYNC_PAUSE:
                 break;
             case ASYNC_FINISH:
-                if (job_op_count == -1)
+                if (dh_array[i]->result <= 0)
                 {
                     return 0;
                 }
@@ -1146,21 +1102,9 @@ int run_compute_key(void *arg)
 {
     dh_async_arg_t *dh_arg = (dh_async_arg_t *)arg;
     if(dh_arg->evp)
-    {
-        if(!compute_key_sync_evp(dh_arg->dh_key, dh_arg->dh_other_key, dh_arg->e, dh_arg->out))
-        {
-            return 0;
-        }
-    }
-    else
-    {
-        if(!compute_key_sync_dh(dh_arg->dh,dh_arg->other_pub_key,dh_arg->out))
-        {
-            return 0;
-        }
-    }
+        return compute_key_sync_evp(dh_arg->dh_key, dh_arg->dh_other_key, dh_arg->e, dh_arg->out);
 
-    return 1;
+    return compute_key_sync_dh(dh_arg->dh, dh_arg->other_pub_key, dh_arg->out);
 }
 
 int compute_key_sync_dh(DH *dh, const BIGNUM *other_pub_key, unsigned char *out)

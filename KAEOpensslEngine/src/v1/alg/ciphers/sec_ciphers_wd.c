@@ -15,6 +15,7 @@
  */
 
 #include "sec_ciphers_wd.h"
+#include <string.h>
 #include "sec_ciphers_utils.h"
 #include "../../wdmngr/wd_queue_memory.h"
 #include "../../../utils/engine_utils.h"
@@ -123,7 +124,8 @@ static int wd_ciphers_init_engine_ctx(cipher_engine_ctx_t *e_cipher_ctx)
 		return KAE_FAIL;
 	}
 
-	wcrypto_set_cipher_key(e_cipher_ctx->wd_ctx, priv_ctx->key, priv_ctx->key_len);
+	if (wcrypto_set_cipher_key(e_cipher_ctx->wd_ctx, priv_ctx->key, priv_ctx->key_len))
+		return KAE_FAIL;
 
 	return KAE_SUCCESS;
 }
@@ -207,7 +209,7 @@ int wd_ciphers_do_crypto_impl(cipher_engine_ctx_t *e_cipher_ctx)
 
 again:
 	ret = wcrypto_do_cipher(e_cipher_ctx->wd_ctx, &e_cipher_ctx->op_data, NULL);
-	if (ret != WD_SUCCESS) {
+	if (ret != WD_SUCCESS || e_cipher_ctx->op_data.status != WD_SUCCESS) {
 		if (ret == -WD_EBUSY && trycount <= 5) { // try 5 times
 			US_WARN("do cipher busy, retry again!");
 			trycount++;
@@ -233,10 +235,18 @@ void wd_ciphers_set_input_data(cipher_engine_ctx_t *e_cipher_ctx)
 	else
 		e_cipher_ctx->op_data.op_type = WCRYPTO_CIPHER_DECRYPTION;
 
+	e_cipher_ctx->op_data.status = -WD_EINVAL;
 	e_cipher_ctx->op_data.in_bytes = priv_ctx->do_cipher_len + priv_ctx->offset;
+	/* Complete the last OFB block so EVP can carry its keystream to the next Update. */
+	if (priv_ctx->c_mode == OFB && priv_ctx->do_cipher_len % 16) {
+		unsigned int pad = 16 - priv_ctx->do_cipher_len % 16;
+
+		memset((uint8_t *)e_cipher_ctx->op_data.in + priv_ctx->do_cipher_len, 0, pad);
+		e_cipher_ctx->op_data.in_bytes += pad;
+	}
 
 	// the real out data start at opdata.out + offset
-	e_cipher_ctx->op_data.out_bytes = priv_ctx->offset + priv_ctx->do_cipher_len;
+	e_cipher_ctx->op_data.out_bytes = e_cipher_ctx->op_data.in_bytes;
 	kae_memcpy(e_cipher_ctx->op_data.iv, priv_ctx->iv, priv_ctx->iv_len);
 	e_cipher_ctx->op_data.iv_bytes = priv_ctx->iv_len;
 }

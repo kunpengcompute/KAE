@@ -1,5 +1,8 @@
 #include "testsuit_common.h"
 
+#ifdef KAE_920LITE
+using Sm4CipherTestGroup = CipherTest;
+#else
 class Sm4CipherTestGroup:public testing::Test
 {
 protected:
@@ -11,7 +14,9 @@ protected:
     {
     }  
 };
+#endif
 
+#ifndef KAE_920LITE
 //小包加解密,sm4_ctr
 int case1_sm4_ctr_small_cipher_mode1(void)
 {
@@ -182,6 +187,7 @@ TEST_F(Sm4CipherTestGroup, case3_sm4_ctr_big_cipher_mode3)
 {
     EXPECT_EQ(case3_sm4_ctr_big_cipher_mode3(),0);
 }
+#endif
 
 //小包加解密,sm4_ofb
 int case1_sm4_ofb_small_cipher_mode1(void)
@@ -526,6 +532,7 @@ TEST_F(Sm4CipherTestGroup, case3_sm4_cbc_big_cipher_mode3)
     EXPECT_EQ(case3_sm4_cbc_big_cipher_mode3(),0);
 }
 
+#ifndef KAE_920LITE
 //小包加解密,sm4_ecb
 int case1_sm4_ecb_small_cipher_mode1(void)
 {
@@ -697,86 +704,50 @@ TEST_F(Sm4CipherTestGroup, case3_sm4_ecb_big_cipher_mode3)
 {
     EXPECT_EQ(case3_sm4_ecb_big_cipher_mode3(),0);
 }
+#endif
 
+#ifdef KAE_920LITE
+TEST_F(Sm4CipherTestGroup, sm4_cbc_ofb_fork)
+#else
 TEST_F(Sm4CipherTestGroup, case3_sm4_cbc_big_cipher_mode3_fork)
+#endif
 {
-    pid_t pid = fork();
-    if (pid > 0)
-    {
-        EXPECT_EQ(case1_sm4_ctr_small_cipher_mode1(),0);
-        EXPECT_EQ(case1_sm4_ctr_small_cipher_mode2(),0);
-        EXPECT_EQ(case1_sm4_ctr_small_cipher_mode3(),0);
-        EXPECT_EQ(case2_sm4_ctr_normal_big_cipher_mode1(),0);
-        EXPECT_EQ(case2_sm4_ctr_normal_big_cipher_mode2(),0);
-        EXPECT_EQ(case2_sm4_ctr_normal_big_cipher_mode3(),0);
-        EXPECT_EQ(case3_sm4_ctr_big_cipher_mode1(),0);
-        EXPECT_EQ(case3_sm4_ctr_big_cipher_mode2(),0);
-        EXPECT_EQ(case3_sm4_ctr_big_cipher_mode3(),0);
-        EXPECT_EQ(case1_sm4_ofb_small_cipher_mode1(),0);
-        EXPECT_EQ(case1_sm4_ofb_small_cipher_mode2(),0);
-        EXPECT_EQ(case1_sm4_ofb_small_cipher_mode3(),0);
-        EXPECT_EQ(case2_sm4_ofb_normal_big_cipher_mode1(),0);
-        EXPECT_EQ(case2_sm4_ofb_normal_big_cipher_mode2(),0);
-        EXPECT_EQ(case2_sm4_ofb_normal_big_cipher_mode3(),0);
-        EXPECT_EQ(case3_sm4_ofb_big_cipher_mode1(),0);
-        EXPECT_EQ(case3_sm4_ofb_big_cipher_mode2(),0);
-        EXPECT_EQ(case3_sm4_ofb_big_cipher_mode3(),0);
-        EXPECT_EQ(case1_sm4_cbc_small_cipher_mode1(),0);
-        EXPECT_EQ(case1_sm4_cbc_small_cipher_mode2(),0);
-        EXPECT_EQ(case1_sm4_cbc_small_cipher_mode3(),0);
-        EXPECT_EQ(case2_sm4_cbc_normal_big_cipher_mode1(),0);
-        EXPECT_EQ(case2_sm4_cbc_normal_big_cipher_mode2(),0);
-        EXPECT_EQ(case2_sm4_cbc_normal_big_cipher_mode3(),0);
-        EXPECT_EQ(case3_sm4_cbc_big_cipher_mode1(),0);
-        //EXPECT_EQ(case3_sm4_cbc_big_cipher_mode2(),0);
-        EXPECT_EQ(case3_sm4_ecb_big_cipher_mode3(),0);
-        EXPECT_EQ(case1_sm4_ecb_small_cipher_mode1(),0);
-        EXPECT_EQ(case1_sm4_ecb_small_cipher_mode2(),0);
-        EXPECT_EQ(case1_sm4_ecb_small_cipher_mode3(),0);
-        EXPECT_EQ(case2_sm4_ecb_normal_big_cipher_mode1(),0);
-        EXPECT_EQ(case2_sm4_ecb_normal_big_cipher_mode2(),0);
-        EXPECT_EQ(case2_sm4_ecb_normal_big_cipher_mode3(),0);
-        EXPECT_EQ(case3_sm4_ecb_big_cipher_mode1(),0);
-        //EXPECT_EQ(case3_sm4_ecb_big_cipher_mode2(),0);
-        EXPECT_EQ(case3_sm4_ecb_big_cipher_mode3(),0);
-    }
-    else
-    {
-        EXPECT_EQ(case1_sm4_ctr_small_cipher_mode1(),0);
-        EXPECT_EQ(case1_sm4_ctr_small_cipher_mode2(),0);
-        EXPECT_EQ(case1_sm4_ctr_small_cipher_mode3(),0);
-        EXPECT_EQ(case2_sm4_ctr_normal_big_cipher_mode1(),0);
-        EXPECT_EQ(case2_sm4_ctr_normal_big_cipher_mode2(),0);
-        EXPECT_EQ(case2_sm4_ctr_normal_big_cipher_mode3(),0);
-        EXPECT_EQ(case3_sm4_ctr_big_cipher_mode1(),0);
-        EXPECT_EQ(case3_sm4_ctr_big_cipher_mode2(),0);
-        EXPECT_EQ(case3_sm4_ctr_big_cipher_mode3(),0);
-        EXPECT_EQ(case1_sm4_ofb_small_cipher_mode1(),0);
-        EXPECT_EQ(case1_sm4_ofb_small_cipher_mode2(),0);
-        EXPECT_EQ(case1_sm4_ofb_small_cipher_mode3(),0);
-        EXPECT_EQ(case2_sm4_ofb_normal_big_cipher_mode1(),0);
-        EXPECT_EQ(case2_sm4_ofb_normal_big_cipher_mode2(),0);
-        EXPECT_EQ(case2_sm4_ofb_normal_big_cipher_mode3(),0);
-        EXPECT_EQ(case3_sm4_ofb_big_cipher_mode1(),0);
-        EXPECT_EQ(case3_sm4_ofb_big_cipher_mode2(),0);
-        EXPECT_EQ(case3_sm4_ofb_big_cipher_mode3(),0);
-        EXPECT_EQ(case1_sm4_cbc_small_cipher_mode1(),0);
-        EXPECT_EQ(case1_sm4_cbc_small_cipher_mode2(),0);
-        EXPECT_EQ(case1_sm4_cbc_small_cipher_mode3(),0);
-        EXPECT_EQ(case2_sm4_cbc_normal_big_cipher_mode1(),0);
-        EXPECT_EQ(case2_sm4_cbc_normal_big_cipher_mode2(),0);
-        EXPECT_EQ(case2_sm4_cbc_normal_big_cipher_mode3(),0);
-        EXPECT_EQ(case3_sm4_cbc_big_cipher_mode1(),0);
-        //EXPECT_EQ(case3_sm4_cbc_big_cipher_mode2(),0);
-        EXPECT_EQ(case3_sm4_ecb_big_cipher_mode3(),0);
-        EXPECT_EQ(case1_sm4_ecb_small_cipher_mode1(),0);
-        EXPECT_EQ(case1_sm4_ecb_small_cipher_mode2(),0);
-        EXPECT_EQ(case1_sm4_ecb_small_cipher_mode3(),0);
-        EXPECT_EQ(case2_sm4_ecb_normal_big_cipher_mode1(),0);
-        EXPECT_EQ(case2_sm4_ecb_normal_big_cipher_mode2(),0);
-        EXPECT_EQ(case2_sm4_ecb_normal_big_cipher_mode3(),0);
-        EXPECT_EQ(case3_sm4_ecb_big_cipher_mode1(),0);
-        //EXPECT_EQ(case3_sm4_ecb_big_cipher_mode2(),0);
-        EXPECT_EQ(case3_sm4_ecb_big_cipher_mode3(),0);
-    }
+    run_sec_fork([] {
+        EXPECT_EQ(case1_sm4_ofb_small_cipher_mode1(), 0);
+        EXPECT_EQ(case1_sm4_ofb_small_cipher_mode2(), 0);
+        EXPECT_EQ(case1_sm4_ofb_small_cipher_mode3(), 0);
+        EXPECT_EQ(case2_sm4_ofb_normal_big_cipher_mode1(), 0);
+        EXPECT_EQ(case2_sm4_ofb_normal_big_cipher_mode2(), 0);
+        EXPECT_EQ(case2_sm4_ofb_normal_big_cipher_mode3(), 0);
+        EXPECT_EQ(case3_sm4_ofb_big_cipher_mode1(), 0);
+        EXPECT_EQ(case3_sm4_ofb_big_cipher_mode2(), 0);
+        EXPECT_EQ(case3_sm4_ofb_big_cipher_mode3(), 0);
+        EXPECT_EQ(case1_sm4_cbc_small_cipher_mode1(), 0);
+        EXPECT_EQ(case1_sm4_cbc_small_cipher_mode2(), 0);
+        EXPECT_EQ(case1_sm4_cbc_small_cipher_mode3(), 0);
+        EXPECT_EQ(case2_sm4_cbc_normal_big_cipher_mode1(), 0);
+        EXPECT_EQ(case2_sm4_cbc_normal_big_cipher_mode2(), 0);
+        EXPECT_EQ(case2_sm4_cbc_normal_big_cipher_mode3(), 0);
+        EXPECT_EQ(case3_sm4_cbc_big_cipher_mode1(), 0);
+        EXPECT_EQ(case3_sm4_cbc_big_cipher_mode3(), 0);
+#ifndef KAE_920LITE
+        EXPECT_EQ(case1_sm4_ctr_small_cipher_mode1(), 0);
+        EXPECT_EQ(case1_sm4_ctr_small_cipher_mode2(), 0);
+        EXPECT_EQ(case1_sm4_ctr_small_cipher_mode3(), 0);
+        EXPECT_EQ(case2_sm4_ctr_normal_big_cipher_mode1(), 0);
+        EXPECT_EQ(case2_sm4_ctr_normal_big_cipher_mode2(), 0);
+        EXPECT_EQ(case2_sm4_ctr_normal_big_cipher_mode3(), 0);
+        EXPECT_EQ(case3_sm4_ctr_big_cipher_mode1(), 0);
+        EXPECT_EQ(case3_sm4_ctr_big_cipher_mode2(), 0);
+        EXPECT_EQ(case3_sm4_ctr_big_cipher_mode3(), 0);
+        EXPECT_EQ(case1_sm4_ecb_small_cipher_mode1(), 0);
+        EXPECT_EQ(case1_sm4_ecb_small_cipher_mode2(), 0);
+        EXPECT_EQ(case1_sm4_ecb_small_cipher_mode3(), 0);
+        EXPECT_EQ(case2_sm4_ecb_normal_big_cipher_mode1(), 0);
+        EXPECT_EQ(case2_sm4_ecb_normal_big_cipher_mode2(), 0);
+        EXPECT_EQ(case2_sm4_ecb_normal_big_cipher_mode3(), 0);
+        EXPECT_EQ(case3_sm4_ecb_big_cipher_mode1(), 0);
+        EXPECT_EQ(case3_sm4_ecb_big_cipher_mode3(), 0);
+#endif
+    });
 }

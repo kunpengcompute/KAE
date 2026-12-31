@@ -45,6 +45,8 @@ KAE（Kunpeng Accelerator Engine，鲲鹏加速引擎）是基于鲲鹏处理器
 
 ### 算法支持与规格
 
+> 以下规格适用于常规鲲鹏构建。920Lite 支持的算法、调用约定和编译方法见 [920Lite OpenSSL Engine](./KAEOpensslEngine/README_920lite.md)。
+
 详细介绍KAE加解密模块及KAE解压缩模块（含KAEZlib、KAEZstd、KAELz4、KAESnappy）所支持的算法与模型，并列出各算法兼容的处理器型号。
 
 **KAE加解密<a name="section420191313182"></a>**

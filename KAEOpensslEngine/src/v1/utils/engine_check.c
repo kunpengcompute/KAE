@@ -27,7 +27,9 @@
 #include "../alg/digests/sec_digests_wd.h"
 #include "../alg/pkey/hpre_wd.h"
 #include "../alg/pkey/hpre_sm2.h"
+#ifndef KAE_920LITE
 #include "../alg/dh/hpre_dh_wd.h"
+#endif
 #include "engine_check.h"
 #include "../../utils/engine_utils.h"
 #include "../../utils/engine_log.h"
@@ -84,9 +86,13 @@ static void *kae_checking_q_loop_fn(void *args)
 		kae_queue_pool_check_and_release(wd_digests_get_qnode_pool(), wd_digests_free_engine_ctx);
 		kae_queue_pool_check_and_release(wd_hpre_get_qnode_pool(), NULL);
 #ifndef KAE_GMSSL
-		kae_queue_pool_check_and_release(wd_hpre_sm2_get_qnode_pool(), NULL);
+		kae_queue_pool_check_and_release(wd_hpre_sm2_get_qnode_pool(), free);
 #endif
+#ifdef KAE_920LITE
+		kae_queue_pool_check_and_release(g_ecdsa_pool, NULL);
+#else
 		kae_queue_pool_check_and_release(wd_hpre_dh_get_qnode_pool(), NULL);
+#endif
 	}
 	US_INFO("check thread exit normally.");
 
@@ -97,7 +103,11 @@ void kae_checking_q_sync_destroy(void)
 {
 	(void)wd_digests_uninit_qnode_pool();
 	(void)wd_ciphers_uninit_qnode_pool();
+#ifdef KAE_920LITE
+	hpre_ecdsa_free_pool();
+#else
 	(void)wd_hpre_dh_uninit_qnode_pool();
+#endif
 	(void)wd_hpre_uninit_qnode_pool();
 #ifndef KAE_GMSSL
 	(void)wd_sm2_uninit_qnode_pool();
@@ -110,14 +120,7 @@ static void kae_checking_q_thread_destroy(void)
 	kae_set_exit_flag();
 	pthread_join(g_kae_check_q_task.thread_id, NULL);
 
-	(void)wd_digests_uninit_qnode_pool();
-	(void)wd_ciphers_uninit_qnode_pool();
-	(void)wd_hpre_dh_uninit_qnode_pool();
-	(void)wd_hpre_uninit_qnode_pool();
-#ifndef KAE_GMSSL
-	(void)wd_sm2_uninit_qnode_pool();
-#endif
-	(void)wd_aead_uninit_qnode_pool();
+	kae_checking_q_sync_destroy();
 }
 
 static void kae_check_thread_init(void)

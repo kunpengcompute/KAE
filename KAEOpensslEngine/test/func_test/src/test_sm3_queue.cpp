@@ -1,5 +1,18 @@
 #include "testsuit_common.h"
 
+#ifdef KAE_920LITE
+using Sm3QueueTestGroup = QueueTest;
+
+TEST_F(Sm3QueueTestGroup, sm3_digest_queue_multiplexing)
+{
+    check_sec_queues(Algorithm::Digest, Scenario::Reuse, 1);
+}
+
+TEST_F(Sm3QueueTestGroup, sm3_digest_queue_unmultiplexing)
+{
+    check_sec_queues(Algorithm::Digest, Scenario::Release, 1);
+}
+#else
 class Sm3QueueTestGroup:public testing::Test
 {
 protected:
@@ -57,3 +70,4 @@ TEST_F(Sm3QueueTestGroup, sm3_digest_queue_unmultiplexing)
 {
     EXPECT_EQ(sm3_digest_queue_unmultiplexing(),0);
 }
+#endif

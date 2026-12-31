@@ -57,10 +57,8 @@ int async_poll_task_init_v1(void)
 {
 	int ret;
 
-	kae_memset(&g_async_poll_queue, 0, sizeof(g_async_poll_queue));
-
 	g_async_poll_queue.async_poll_task_queue_head =
-		(async_poll_task *)malloc(sizeof(async_poll_task) * ASYNC_POLL_TASK_NUM);
+		OPENSSL_malloc(sizeof(async_poll_task) * ASYNC_POLL_TASK_NUM);
 	if (g_async_poll_queue.async_poll_task_queue_head == NULL) {
 		US_ERR("no enough memory for task queue, errno=%d", errno);  //lint !e666
 		return 0;

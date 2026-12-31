@@ -1,5 +1,7 @@
 # KAEOpensslEngine
+
 - KAE加解密是鲲鹏加速引擎的加解密模块，使用鲲鹏硬加速引擎实现RSA/SM2/SM3/SM4/DH/MD5/AES算法，结合无损用户态驱动框架，提供高性能对称加解密、非对称加解密算法能力，兼容OpenSSL 1.1.1x、OpenSSL 3.0.x系列版本、Tongsuo 8.4.0、BoringSSL，支持同步&异步机制。
+- 920Lite 通过 UADK v1 为 OpenSSL 1.1.1 提供对称加解密、摘要、消息认证和公钥运算加速。支持的算法、调用约定和编译方法见 [920Lite OpenSSL Engine 使用说明](./README_920lite.md)。
 - 更多信息请参考：https://www.hikunpeng.com/document/detail/zh/kunpengaccel/kae/usermanual/kunpengaccel_16_0002.html。
 
 # 许可证与版权

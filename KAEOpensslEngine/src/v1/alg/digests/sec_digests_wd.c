@@ -96,7 +96,7 @@ static int wd_digests_init_engine_ctx(digest_engine_ctx_t *e_digest_ctx)
 	}
 
 	e_digest_ctx->setup.alg  = (enum wcrypto_digest_alg)md_ctx->d_alg;    // for example: WD_SM3;
-	e_digest_ctx->setup.mode = WCRYPTO_DIGEST_NORMAL;
+	e_digest_ctx->setup.mode = md_ctx->d_mode;
 	e_digest_ctx->setup.cb = (wcrypto_cb)sec_digests_cb;
 	e_digest_ctx->wd_ctx = wcrypto_create_digest_ctx(q, &e_digest_ctx->setup);
 	if (e_digest_ctx->wd_ctx == NULL) {
@@ -135,6 +135,7 @@ digest_engine_ctx_t *wd_digests_get_engine_ctx(sec_digest_priv_t *md_ctx)
 
 	e_digest_ctx->md_ctx = md_ctx;
 	md_ctx->e_digest_ctx = e_digest_ctx;
+	e_digest_ctx->op_data.priv = NULL;
 
 	if (wd_digests_init_engine_ctx(e_digest_ctx) == KAE_FAIL) {
 		US_WARN("init engine ctx fail!");
@@ -175,7 +176,7 @@ int wd_digests_doimpl(digest_engine_ctx_t *e_digest_ctx)
 
 again:
 	ret = wcrypto_do_digest(e_digest_ctx->wd_ctx, &e_digest_ctx->op_data, NULL);
-	if (ret != WD_SUCCESS) {
+	if (ret != WD_SUCCESS || e_digest_ctx->op_data.status != WD_SUCCESS) {
 		if (ret == -WD_EBUSY && trycount <= 5) { // try 5 times
 			US_WARN("do digest busy, retry again!");
 			trycount++;
@@ -203,14 +204,15 @@ void wd_digests_get_output_data(digest_engine_ctx_t *e_digest_ctx)
 	sec_digest_priv_t *md_ctx = e_digest_ctx->md_ctx;
 
 	// the real out data start at opdata.out + offset
-	if (e_digest_ctx->op_data.has_next == false)
+	if (e_digest_ctx->op_data.has_next == WCRYPTO_DIGEST_END ||
+	    e_digest_ctx->op_data.has_next == WCRYPTO_DIGEST_STREAM_END)
 		kae_memcpy(md_ctx->out, (uint8_t *)e_digest_ctx->op_data.out, md_ctx->out_len);
 }
 
 uint32_t wd_digests_get_do_digest_len(digest_engine_ctx_t *e_digest_ctx, int leftlen)
 {
 	uint32_t do_digest_len = 0;
-	int max_input_datalen = DIGEST_BLOCK_SIZE;
+	int max_input_datalen = INPUT_CACHE_SIZE;
 
 	/*
 	 * Note: Small encrypted block can be encrypted once.

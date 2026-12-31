@@ -36,6 +36,10 @@ extern int sec_engine_digests(ENGINE *e, const EVP_MD **digest, const int **nids
 extern RSA_METHOD *hpre_get_rsa_methods(void);
 extern int hpre_module_init(void);
 extern void hpre_destroy(void);
+#ifdef KAE_920LITE
+int hpre_bind_ecdsa(ENGINE *engine);
+void hpre_destroy_ecdsa(void);
+#endif
 
 extern const DH_METHOD *hpre_get_dh_methods(void);
 extern int hpre_module_dh_init(void);

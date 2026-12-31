@@ -32,6 +32,7 @@ enum task_type_wd {
 	ASYNC_TASK_WD_MAX
 };
 
+/* One nonblocking poll. Zero means the request is still in flight. */
 typedef int (*async_recv_t)(void *engine_ctx);
 
 struct async_wd_polling_arg {

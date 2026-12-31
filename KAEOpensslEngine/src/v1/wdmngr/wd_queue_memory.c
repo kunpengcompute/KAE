@@ -117,13 +117,16 @@ struct wd_queue_mempool *create_alg_wd_queue_mempool(int algtype, struct wd_queu
 		block_num = DIGEST_BLOCK_NUM;
 		break;
 #ifndef KAE_GMSSL
+#ifdef KAE_920LITE
+	case WCRYPTO_ECDSA:
+#endif
 	case WCRYPTO_SM2:
 		block_size = SM2_BLOCK_SIZE;//4352
 		block_num = SM2_BLOCK_NUM;
 		break;
 	case WCRYPTO_AEAD:
-		block_size = (600 * 1024);
-		block_num = 16;
+		block_size = CIPHER_BLOCK_SIZE;
+		block_num = 10; /* input, output, IV, keys and libwd scratch blocks */
 		break;
 #endif
 	case WCRYPTO_COMP:
@@ -181,6 +184,8 @@ void *kae_wd_alloc_blk(void *pool, size_t size)
 	}
 	return wd_queue_pool_alloc_buf((struct wd_queue_mempool *)pool);
 #else
+	if (size > wd_blksize(pool))
+		return NULL;
 	return wd_alloc_blk(pool);
 #endif
 }
@@ -194,38 +199,45 @@ void kae_wd_free_blk(void *pool, void *blk)
 #endif
 }
 
-KAE_QUEUE_POOL_HEAD_S *kae_init_queue_pool(int algtype)
+static int init_pool(KAE_QUEUE_POOL_HEAD_S *kae_pool, int algtype)
 {
-	KAE_QUEUE_POOL_HEAD_S *kae_pool = NULL;
-
-	kae_pool = (KAE_QUEUE_POOL_HEAD_S *)kae_malloc(sizeof(KAE_QUEUE_POOL_HEAD_S));
-	if (kae_pool == NULL) {
-		US_ERR("malloc pool head fail!");
-		return NULL;
-	}
-
 	/* fill data of head */
 	kae_pool->algtype = algtype;
 	kae_pool->next = NULL;
 	kae_pool->pool_use_num = 0;
-	kae_pool->is_destroyed = 0;
 
 	/* malloc a pool */
 	kae_pool->kae_queue_pool = (KAE_QUEUE_POOL_NODE_S *)
 		kae_malloc(KAE_QUEUE_POOL_MAX_SIZE * sizeof(KAE_QUEUE_POOL_NODE_S));
 	if (kae_pool->kae_queue_pool == NULL) {
 		US_ERR("malloc failed");
-		kae_free(kae_pool);
-		return NULL;
+		return 0;
 	}
 	kae_memset(kae_pool->kae_queue_pool, 0, KAE_QUEUE_POOL_MAX_SIZE * sizeof(KAE_QUEUE_POOL_NODE_S));
 
 	pthread_mutex_init(&kae_pool->kae_queue_mutex, NULL);
 	pthread_mutex_init(&kae_pool->destroy_mutex, NULL);
+	kae_pool->is_destroyed = 0;
 
 	US_DEBUG("kae init %s queue success", g_alg_type[algtype]);
+	return 1;
+}
 
-	return kae_pool;
+KAE_QUEUE_POOL_HEAD_S *kae_init_queue_pool(int algtype)
+{
+	/* A late get/put may still refer to a destroyed head. Give each algorithm
+	 * a stable head and allocate only the overflow pools on the heap. */
+	static KAE_QUEUE_POOL_HEAD_S heads[WCRYPTO_MAX_ALG];
+	KAE_QUEUE_POOL_HEAD_S *head;
+
+	if (algtype < 0 || algtype >= WCRYPTO_MAX_ALG)
+		return NULL;
+	head = &heads[algtype];
+	pthread_mutex_lock(&g_kae_pool_list_mutex);
+	if (!head->kae_queue_pool && !init_pool(head, algtype))
+		head = NULL;
+	pthread_mutex_unlock(&g_kae_pool_list_mutex);
+	return head;
 }
 
 static KAE_QUEUE_DATA_NODE_S *kae_get_queue_data_from_list(KAE_QUEUE_POOL_HEAD_S *pool_head)
@@ -397,8 +409,9 @@ int kae_put_node_to_pool(KAE_QUEUE_POOL_HEAD_S *pool_head,  KAE_QUEUE_DATA_NODE_
 		if (temp_pool == NULL) {
 			pthread_mutex_lock(&last_pool->destroy_mutex);
 			if (last_pool->next == NULL) {
-				temp_pool = kae_init_queue_pool(last_pool->algtype);
-				if (temp_pool == NULL) {
+				temp_pool = kae_malloc(sizeof(*temp_pool));
+				if (!temp_pool || !init_pool(temp_pool, last_pool->algtype)) {
+					kae_free(temp_pool);
 					(void)pthread_mutex_unlock(&last_pool->destroy_mutex);
 					break;
 				}
@@ -430,7 +443,10 @@ void kae_queue_pool_destroy(KAE_QUEUE_POOL_HEAD_S *pool_head, release_engine_ctx
 		return;
 
 	pthread_mutex_lock(&g_kae_pool_list_mutex);
-	pool_head->is_destroyed = 1;
+	if (pool_head->is_destroyed) {
+		pthread_mutex_unlock(&g_kae_pool_list_mutex);
+		return;
+	}
 	while (cur_pool != NULL) {
 		cur_pool->is_destroyed = 1;
 		error = pthread_mutex_lock(&cur_pool->destroy_mutex);
@@ -470,11 +486,10 @@ void kae_queue_pool_destroy(KAE_QUEUE_POOL_HEAD_S *pool_head, release_engine_ctx
 		temp_pool = cur_pool->next;
 		cur_pool->next = NULL;
 
-		if (cur_pool != pool_head) {
-			pthread_mutex_destroy(&cur_pool->kae_queue_mutex);
-			pthread_mutex_destroy(&cur_pool->destroy_mutex);
+		pthread_mutex_destroy(&cur_pool->kae_queue_mutex);
+		pthread_mutex_destroy(&cur_pool->destroy_mutex);
+		if (cur_pool != pool_head)
 			kae_free(cur_pool);
-		}
 
 		cur_pool = temp_pool;
 	}
