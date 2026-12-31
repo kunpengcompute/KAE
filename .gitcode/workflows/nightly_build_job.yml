@@ -1,0 +1,45 @@
+name: Nightly Build Job
+
+on:
+  workflow_call:
+    inputs:
+      runs_on_flavor:
+        required: true
+        type: string
+      docker_img:
+        required: true
+        type: string
+
+jobs:
+  JOB_Compile:
+    name: Compile
+    select: selected_by_default
+    runs-on: [ self-hosted, os=euler, arch=arm64, type=version, "${{ inputs.runs_on_flavor }}" ]
+    container:
+      image: ${{ inputs.docker_img }} 
+    steps:
+      - name: checkout
+        uses: checkout
+      - name: build
+        run: |-
+            echo 'hello'
+            echo "container hostname: $(hostname)"
+            ls -lart
+
+            yum install gcc make kernel-devel libtool numactl-devel openssl-devel chrpath patch perl bzip2 make automake autoconf libtool m4 pkg-config  -y
+            
+            export OPENSSL_ENGINES=/usr/local/lib/engines-1.1
+            export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib
+            
+            chmod +x build.sh
+            
+            sh build.sh uadk
+            sh build.sh engine
+            sh build.sh zlib
+            sh build.sh gzip
+            
+            ls /usr/local/
+            ls /usr/local/lib
+            ls /usr/local/lib/engines-1.1/kae.so
+            ls /usr/local/kaezip/lib/libkaezip.so.*
+            ls /usr/local/kaegzip/gzip

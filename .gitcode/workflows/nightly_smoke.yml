@@ -1,0 +1,78 @@
+name: Nightly Smoke
+
+# 可复用测试任务：clone 自动化用例仓 -> pytest
+# 与可视化流水线 Build_KAE2_release 的测试脚本对齐
+on:
+  workflow_call:
+    inputs:
+      test_case_dir:
+        required: false
+        type: string
+        default: "tests/kunpeng_accelerator/kae_and_compress/KAE_2.0/hrep加速器/dh算法/功能测试/同步"
+    secrets:
+      PR_LABEL_USER:
+        required: true
+      PR_LABEL_TOKEN:
+        required: true
+      TEST_ACCLIB_ARM_USER:
+        required: true
+      TEST_ACCLIB_ARM_PWD:
+        required: true
+      TEST_ACCLIB_ARM_IP:
+        required: true
+
+jobs:
+  UT:
+    name: ut
+    select: selected_by_default
+    permissions:
+      repository: read
+      id-token: write
+    runs-on: [ self-hosted, os=euler, acclib, arch=arm64, type=test ]
+    steps:
+      - name: checkout
+        uses: checkout
+      - name: run pytest
+        id: meta
+        env:
+          PR_LABEL_USER: ${{ secrets.PR_LABEL_USER }}
+          PR_LABEL_TOKEN: ${{ secrets.PR_LABEL_TOKEN }}
+          TEST_ACCLIB_ARM_USER: ${{ secrets.TEST_ACCLIB_ARM_USER }}
+          TEST_ACCLIB_ARM_PWD: ${{ secrets.TEST_ACCLIB_ARM_PWD }}
+          TEST_ACCLIB_ARM_IP: ${{ secrets.TEST_ACCLIB_ARM_IP }}
+          TEST_CASE_DIR: ${{ inputs.test_case_dir }}
+        run: |
+          set -euo pipefail
+          export LANG=C.UTF-8 PYTHONUTF8=1
+
+          WORK_DIR="${HOME}/smoke_test_kae"
+          mkdir -p "${WORK_DIR}"
+          cd "${WORK_DIR}"
+          rm -rf Kunpeng_Boostkit_Automation_test
+
+          git -c credential.helper='!f() { printf "username=%s\npassword=%s\n" "$PR_LABEL_USER" "$PR_LABEL_TOKEN"; }; f' \
+          clone --depth 1 --single-branch -- https://gitcode.com/boostkit/Kunpeng_Boostkit_Automation_test.git
+          # clone 完成后立即从当前 shell 抹掉，避免后面跑远端用例时被 os.environ 读走
+          unset PR_LABEL_TOKEN PR_LABEL_USER
+
+          cd Kunpeng_Boostkit_Automation_test
+          git remote set-url origin https://gitcode.com/boostkit/Kunpeng_Boostkit_Automation_test.git
+
+          export PYTHONPATH="${WORK_DIR}/Kunpeng_Boostkit_Automation_test"
+          python3 -m pytest "${TEST_CASE_DIR}" --collect-only
+
+          # 用 python 拼 JSON, 避免引号/转义问题
+          json_str=$(python3 -c 'import json,os; print(json.dumps({"client": {"username": os.environ["TEST_ACCLIB_ARM_USER"], "password": os.environ["TEST_ACCLIB_ARM_PWD"], "ip": os.environ["TEST_ACCLIB_ARM_IP"]}}))')
+
+          REPORT_DIR="${ATOMGIT_WORKSPACE}/ci_reports"
+          mkdir -p "${REPORT_DIR}"
+
+          python3 -m pytest -vvv -s --showlocals --tb=long "${TEST_CASE_DIR}" \
+            --json_str="${json_str}" \
+            --junitxml="${REPORT_DIR}/test_result.xml"
+            # --upload-results
+      - name: upload report
+        if: ${{ always() }}
+        uses: openlibing/test-action/upload-reports@v1.0.16
+        with:
+          files: ci_reports/test_result.xml

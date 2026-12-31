@@ -1,0 +1,58 @@
+name: Nightly-CI-Component_KAE
+
+on:
+  workflow_dispatch: # 手动执行
+  schedule:
+    - cron: '0 6 * * *'
+
+concurrency:
+  enable: true
+  max: 1
+  exceed-action: QUEUE
+
+stages:
+  # 环境准备
+  stage_prepare:
+    name: 生成构建标签
+    select: selected_by_default
+    jobs:
+      prepare:
+        name: prepare
+        runs-on: [self-hosted, os=euler, arch=arm64, type=version, flavor=small]
+        outputs:
+          build_tag: ${{ steps.tag.outputs.build_tag }}
+        steps:
+          - name: generate build tag
+            id: tag
+            run: |
+              set -euo pipefail
+              build_tag="$(TZ=Asia/Shanghai date +%Y%m%d%H%M%S)"
+              printf 'build_tag=%s\n' "${build_tag}" >> "$ATOMGIT_OUTPUT"
+              printf 'build tag: %s\n' "${build_tag}"
+  # 构建
+  stage_build:
+    name: Build_KAE
+    select: selected_by_default
+    jobs:
+      Build:
+        name: build
+        uses: .gitcode/workflows/nightly_build_job.yml
+        with:
+          runs_on_flavor: "flavor=small"
+          docker_img: "swr.cn-north-4.myhuaweicloud.com/cloud_boostkit/openeuler22.03_lts_sp3:arm64_001"
+  # 测试
+  stage_test:
+    name: test
+    select: selected_by_default
+    jobs:
+      test:
+        name: ut
+        uses: .gitcode/workflows/nightly_smoke.yml
+        with:
+          # test_case_dir: 
+        secrets:
+          PR_LABEL_USER: ${{ secrets.PR_LABEL_USER }}
+          PR_LABEL_TOKEN: ${{ secrets.PR_LABEL_TOKEN }}
+          TEST_ACCLIB_ARM_USER: ${{ secrets.TEST_ACCLIB_ARM_USER }}
+          TEST_ACCLIB_ARM_PWD: ${{ secrets.TEST_ACCLIB_ARM_PWD }}
+          TEST_ACCLIB_ARM_IP: ${{ secrets.TEST_ACCLIB_ARM_IP }}
